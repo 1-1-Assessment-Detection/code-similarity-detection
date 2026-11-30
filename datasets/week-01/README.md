@@ -16,3 +16,9 @@ python verify/verify_dataset.py
 ```
 
 Verifier kiểm tra các ví dụ, ca biên, 200 đầu vào ngẫu nhiên cố định, giá trị đã biết và `n = 5.000.000` (kết quả `348513`).
+
+## Bộ C++ bổ sung
+
+`cpp/` chứa 10 file C++ cho bài toán đếm số nguyên tố nhỏ hơn `n`: `Nguyen ban.cpp`, `1.cpp` đến `5.cpp`, `DoiTenBien.cpp`, `DoiVongLap.cpp`, `DoiCauTruc.cpp` và `NhoAI.cpp`. Tên và nội dung file được giữ nguyên từ bộ dữ liệu được cung cấp.
+
+`ground-truth.csv` và `verify/verify_dataset.py` ở trên chỉ áp dụng cho bộ Python. Bộ C++ chưa có nhãn ground truth hoặc bộ kiểm tra tự động trong repository.
