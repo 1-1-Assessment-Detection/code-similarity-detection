@@ -2,7 +2,7 @@
 
 Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho bài tập lập trình nộp một file. Hệ thống nhận bài qua HTTP API từ Nhóm 1.2 hoặc qua giao diện upload `.zip` để kiểm thử độc lập, loại bỏ code khung mẫu, phân tích mức độ tương đồng và trả kết quả cho Nhóm 1.2. Phạm vi ban đầu tập trung vào C++ và Python.
 
-> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md) và [JSON ví dụ](docs/api/api-scans-sample.json), `.gitignore` và `AGENTS.md`; chưa có ứng dụng để build hoặc chạy.
+> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md) và [JSON ví dụ](docs/api/api-scans-sample.json), `.gitignore`, `AGENTS.md` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
 
 ## Cấu trúc thư mục dự kiến
 
@@ -85,7 +85,18 @@ Mỗi thực nghiệm nên ghi phiên bản code/phương pháp, cấu hình, t�
 3. Chỉ tạo nhánh thư mục khi có nội dung thực tế; không commit thư mục trống. Khi cấu trúc được triển khai, cập nhật bảng này nếu trách nhiệm thư mục thay đổi.
 4. Thư mục hiện có `docs/requirments/` là đường dẫn cũ của tài liệu mentor. Khi nhóm quyết định chuyển sang `docs/01-requirements/`, chuyển file bằng một thay đổi riêng và cập nhật mọi liên kết, đặc biệt trong `AGENTS.md` và README này.
 
-Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm trong [`AGENTS.md`](AGENTS.md). Hướng dẫn cài đặt/chạy dự án sẽ được bổ sung khi backend và frontend thực sự được khởi tạo.
+Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm trong [`AGENTS.md`](AGENTS.md).
+
+## Build `CodeSimilarity.Core`
+
+Project class library hiện ở `srcs/backend/CodeSimilarity.Core/` và dùng .NET 8. Chạy từ thư mục gốc repository:
+
+```powershell
+dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj
+dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-restore
+```
+
+Chưa có project test hoặc ứng dụng backend để chạy.
 
 ## GitHub Actions
 

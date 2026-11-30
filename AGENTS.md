@@ -37,7 +37,7 @@ Không mặc định các framework, phiên bản, package hoặc nhà cung cấ
 
 ## 4. Repository Structure
 
-Hiện repository mới có `docs/` và `.gitignore`. Cấu trúc dự kiến khi bắt đầu triển khai:
+Repository hiện có tài liệu, dữ liệu thực nghiệm và `srcs/backend/CodeSimilarity.Core/`. Cấu trúc dưới đây là dự kiến cho các phần còn lại:
 
 - `src/backend/`: Backend, API, xử lý quét và truy cập dữ liệu.
 - `src/frontend/`: Ứng dụng web React.
@@ -94,7 +94,7 @@ Hiện repository mới có `docs/` và `.gitignore`. Cấu trúc dự kiến kh
 
 ## 10. Build & Development Commands
 
-Repository **chưa có** `.sln`/`.csproj`/`package.json`, nên chưa có lệnh chạy được xác nhận. Khi project được tạo, ghi lệnh và working directory chính xác vào `README.md` rồi cập nhật mục này. Định hướng kiểm tra:
+Repository hiện có `srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj` (class library .NET 8). Từ thư mục gốc repository, dùng `dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj` và `dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-restore`. Chưa có project test cho thư viện này. Khi tạo thêm project, ghi lệnh và working directory chính xác vào `README.md` rồi cập nhật mục này. Định hướng kiểm tra:
 
 - Backend: `dotnet restore`, `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` với solution/project và cấu hình thực tế.
 - Frontend: dùng script `install`/`dev`/`build`/`lint`/`test` thực sự có trong `src/frontend/package.json` và package manager đã chốt.
