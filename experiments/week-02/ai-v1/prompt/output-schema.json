@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["risk_level", "matched_lines", "ai_explanation"],
+  "properties": {
+    "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
+    "matched_lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from_line", "to_line"],
+        "properties": {
+          "from_line": {"type": "integer", "minimum": 1},
+          "to_line": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "ai_explanation": {"type": "string", "minLength": 1, "pattern": "\\S"}
+  }
+}
