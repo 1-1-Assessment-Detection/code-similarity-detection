@@ -117,7 +117,21 @@ API dùng Entity Framework Core với PostgreSQL và **không khởi động** n
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
 ```
 
-Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`. `AppDbContext` hiện chưa có entity hay migration.
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`.
+
+### Migration và dữ liệu mẫu
+
+`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` (`dotnet tool install --global dotnet-ef`). Chạy từ thư mục gốc repository:
+
+```powershell
+# Tạo database (nếu chưa có) và áp dụng migration
+dotnet ef database update --project srcs/backend/CodeSimilarity.Api
+
+# Thêm dữ liệu mẫu rồi thoát (chỉ chạy ở môi trường Development, chạy lại không tạo trùng)
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http -- --seed
+```
+
+Dữ liệu mẫu là dữ liệu tự tạo; điểm tương đồng và giải thích AI trong đó không phải kết quả phát hiện thật. Khi đổi entity, tạo migration mới bằng `dotnet ef migrations add <Tên> --project srcs/backend/CodeSimilarity.Api --output-dir Data/Migrations` và cập nhật `schema.dbml`.
 
 Chưa có project test.
 

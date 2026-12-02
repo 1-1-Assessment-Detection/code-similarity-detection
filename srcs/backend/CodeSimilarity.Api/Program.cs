@@ -1,5 +1,4 @@
 using CodeSimilarity.Api.Data;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,13 +9,26 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Missing connection string 'ConnectionStrings:DefaultConnection'. Set it with user secrets or an environment variable (see README.md).");
 }
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddAppDatabase(connectionString);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+if (args.Contains("--seed"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Sample data can only be seeded in the Development environment.");
+    }
+
+    using var scope = app.Services.CreateScope();
+    var seeded = await SampleDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    app.Logger.LogInformation(seeded ? "Sample data added." : "Sample data already exists.");
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {
