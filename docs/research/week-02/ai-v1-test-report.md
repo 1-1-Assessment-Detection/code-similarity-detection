@@ -36,6 +36,17 @@
 | `TC10` | CSV thiếu cột bắt buộc (`pair_id`/`path_a`/`path_b`), rỗng hoặc thiếu dấu ngoặc kép đóng | Báo lỗi CSV và dừng trước khi gọi API | Đọc `Inputs.cs:67-90, 128`: cả 3 trường hợp đều bị chặn báo lỗi sớm (chưa chạy thực tế) | Đạt (đọc code) | - |
 | `TC11` | `pair_id` bị trùng hoặc có ký tự lạ | Báo lỗi và không cho chạy | Đọc `Inputs.cs:80-82`: chỉ nhận chữ/số ASCII, `_`, `-` và có check trùng ID (chưa chạy thực tế) | Đạt (đọc code) | - |
 
+### 3. Kiểm tra validator JSON và kiểu dữ liệu
+
+| Mã test | Trường hợp kiểm tra | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt | Issue lỗi |
+| --- | --- | --- | --- | --- | --- |
+| `TC12` | AI trả chuỗi rỗng, JSON bị hỏng hoặc có key bị lặp trong JSON | Báo lỗi `empty_response` (status `error`) hoặc `invalid_json` (status `invalid`) | Đọc `ResponseValidator.cs:17-21, 57-62`: chuỗi rỗng trả `empty_response`, JSON sai cú pháp hoặc trùng key đều trả `invalid_json` (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC13` | AI bọc JSON trong Markdown (` ```json ... ``` `) hoặc thêm lời dẫn bên ngoài | Ghi nhận lỗi `markdown_wrapped` (đánh `invalid`), vẫn thử đọc phần JSON bên trong | Đọc `ResponseValidator.cs:22-35`: cắt từ dấu `{` đầu tiên để đọc tiếp và gắn mã lỗi `markdown_wrapped` (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC14` | JSON không phải object (vd: trả mảng `[...]`), thiếu 1 trong 3 trường bắt buộc hoặc thừa trường lạ | Báo `not_object`, `missing_field:<tên>` hoặc `extra_field:<tên>` | Đọc `ResponseValidator.cs:68-71`: kiểm tra đúng 3 trường `risk_level`, `matched_lines`, `ai_explanation` (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC15` | `risk_level` sai giá trị (ngoài `low`/`medium`/`high`) hoặc `ai_explanation` rỗng/không phải chuỗi | Báo `invalid_risk_level` hoặc `invalid_explanation` | Đọc `ResponseValidator.cs:72, 87`: có kiểm tra chặt tập giá trị của `risk_level` và nội dung của `ai_explanation` (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC16` | `matched_lines` không phải mảng, thiếu/thừa key, hoặc `from_line`/`to_line` sai kiểu (`"1"`, `1.0`, `true`, `1e2`) | Từ chối và báo `invalid_matched_lines` | Đọc `ResponseValidator.cs:42-48, 73-82`: hàm `TryInteger` chỉ chấp nhận số nguyên JSON thuần, các kiểu chuỗi/thập phân/bool đều bị loại (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC17` | Khoảng dòng sai (`from_line < 1`, `to_line < 1`, `from_line > to_line`) hoặc `to_line` vượt số dòng bài A | Báo `line_range_invalid` hoặc `line_out_of_range` | Đọc `ResponseValidator.cs:83-84`: kiểm tra cả 2 điều kiện và gắn đúng mã lỗi (chưa chạy thực tế) | Đạt (đọc code) | - |
+
 ---
 
 ## Chi tiết lỗi phát hiện
