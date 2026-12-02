@@ -25,6 +25,17 @@
 | `TC04` | Chạy khô mặc định (không truyền `--run`) và truyền `--help` (`Program.cs`, `ExperimentRunner.cs`) | Chạy khô không gọi API, thoát mã `0`; `--help` in hướng dẫn rồi thoát `0` | Đọc code `Program.cs` và `ExperimentRunner.cs`: phần đọc cấu hình API nằm sau nhánh `if (!options.Run) return 0;` (chưa chạy thực tế) | Đạt (đọc code) | - |
 | `TC05` | Truyền chung `--show-prompt <pair_id>` với `--run` (`ExperimentRunner.cs:94-116`) | Theo README, `--show-prompt` chỉ in prompt để xem rồi dừng, không gọi API | Đọc code `ExperimentRunner.cs:94-109`: in prompt xong không `return 0;`, nên nếu có thêm `--run` sẽ chạy tiếp xuống phần gọi API | Chưa tái hiện (đọc code) | BUG-01 (#29) |
 
+### 2. Kiểm tra đọc danh sách cặp, mã nguồn và đầu vào lỗi
+
+| Mã test | Trường hợp kiểm tra | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt | Issue lỗi |
+| --- | --- | --- | --- | --- | --- |
+| `TC06` | Đọc file CSV hợp lệ (`pairs-dev.csv`, `pairs-acceptance.csv`) và đếm dòng | Đọc đủ cột UTF-8, đếm dòng thống nhất giữa prompt và validator | Đọc `Inputs.cs:65-91, 139-144`: đọc đúng UTF-8, hỗ trợ ô có dấu phẩy trong ngoặc kép, đếm dòng thống nhất (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC07` | Dựng prompt gửi cho AI | Đánh số dòng cho 2 bài, không đưa `expected_risk`, `level`, `reason` vào prompt | Đọc `Inputs.cs:147-154`: chỉ lấy nội dung 2 bài để dựng prompt, không lộ các cột nhãn (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC08` | Thiếu file mã nguồn trong CSV | Báo lỗi và dừng, không gọi API | Đọc `Inputs.cs:42-43` và `Program.cs:20-24`: kiểm tra file tồn tại, thiếu thì báo lỗi và thoát mã `3` (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC09` | Đường dẫn sai hoặc nhạy cảm (`\`, tuyệt đối, `../`, symlink ra ngoài repo, `.env*`, `.git`, sai đuôi, > 200 KB) | Chặn không cho đọc file | Đọc `Inputs.cs:27-49`: có check đủ các ca trên, chỉ nhận `.py/.cpp/.c/.h/.java` tối đa 200 KB (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC10` | CSV thiếu cột bắt buộc (`pair_id`/`path_a`/`path_b`), rỗng hoặc thiếu dấu ngoặc kép đóng | Báo lỗi CSV và dừng trước khi gọi API | Đọc `Inputs.cs:67-90, 128`: cả 3 trường hợp đều bị chặn báo lỗi sớm (chưa chạy thực tế) | Đạt (đọc code) | - |
+| `TC11` | `pair_id` bị trùng hoặc có ký tự lạ | Báo lỗi và không cho chạy | Đọc `Inputs.cs:80-82`: chỉ nhận chữ/số ASCII, `_`, `-` và có check trùng ID (chưa chạy thực tế) | Đạt (đọc code) | - |
+
 ---
 
 ## Chi tiết lỗi phát hiện
