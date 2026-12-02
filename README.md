@@ -109,6 +109,16 @@ dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http
 
 Swagger UI chỉ bật ở môi trường Development, tại `http://localhost:5193/swagger`.
 
+### Cấu hình kết nối PostgreSQL
+
+API dùng Entity Framework Core với PostgreSQL và **không khởi động** nếu thiếu connection string `ConnectionStrings:DefaultConnection`. Mỗi thành viên lưu chuỗi kết nối của máy mình bằng user secrets (nằm ngoài repository, chỉ được nạp ở môi trường Development):
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
+```
+
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`. `AppDbContext` hiện chưa có entity hay migration.
+
 Chưa có project test.
 
 ## GitHub Actions
