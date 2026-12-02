@@ -3,12 +3,13 @@
 ## Thông tin chung
 
 - **Nhánh:** `feat/week-02-ai-v1`
-- **Commit kiểm thử:** `5c70dd9`
+- **Commit kiểm thử:** `5c70dd9`; kiểm tra lại `BUG-01` sau khi sửa ở `cf5c5d3`.
 - **Máy kiểm thử:** Windows, .NET SDK `11.0.100`, runtime `10.0.15` (chưa có runtime `.NET 8.0`).
 - **Ghi chú:**
   - `dotnet restore` và `dotnet build` chạy bình thường trên máy (`0` lỗi, `0` cảnh báo).
   - Khi chạy `dotnet test` / `dotnet run` thì báo thiếu `.NET 8.0`; bật thêm `DOTNET_ROLL_FORWARD=Major` vẫn bị chặn lúc nạp `AiV1Experiment.dll` (`An Application Control policy has blocked this file (0x800711C7)`).
   - Do chưa chạy được file `.dll` trên máy này nên bộ test xUnit có sẵn **chưa có kết quả pass**, các ca kiểm tra lệnh/CLI dưới đây chủ yếu dựa trên đọc code; phần 5 cặp chính thức sẽ đối chiếu thẳng trên các file kết quả đã chạy ở commit `5c70dd9`.
+  - Kiểm tra lại sau khi sửa `BUG-01` (commit `cf5c5d3`): với `DOTNET_ROLL_FORWARD=Major`, `dotnet test` chạy được và pass `72/72`, `dotnet run` chạy được (PowerShell, không bị chặn `.dll`). Kết quả `TC02` ở bảng dưới là lần kiểm thử gốc ở `5c70dd9`.
   - Không đưa API key vào báo cáo.
 
 ---
@@ -23,7 +24,7 @@
 | `TC02` | Chạy `dotnet test` và `dotnet run` đúng lệnh trong README trên máy chỉ có `.NET 10/11` | Chạy được test và chạy khô theo hướng dẫn | Báo thiếu `.NET 8.0`; bật `DOTNET_ROLL_FORWARD=Major` bị lỗi `FileLoadException: An Application Control policy has blocked this file (0x800711C7)` khi nạp `AiV1Experiment.dll` | Chưa chạy được (môi trường) | - |
 | `TC03` | Đọc file `.env.local`, ưu tiên biến môi trường hệ thống và che API key (`Configuration.cs`, `ExperimentRunner.cs`) | `.env.local` chỉ điền biến chưa có, không đè biến môi trường; không ghi key thật ra log/file | Đọc code `Configuration.cs:66-93` và `ExperimentRunner.cs:155-166`: biến môi trường ghi đè `.env.local`, khi lưu JSON thì `ResultStore.Write` thay key (kể cả đã escape) bằng `[REDACTED]` (chưa chạy thực tế) | Đạt (đọc code) | - |
 | `TC04` | Chạy khô mặc định (không truyền `--run`) và truyền `--help` (`Program.cs`, `ExperimentRunner.cs`) | Chạy khô không gọi API, thoát mã `0`; `--help` in hướng dẫn rồi thoát `0` | Đọc code `Program.cs` và `ExperimentRunner.cs`: phần đọc cấu hình API nằm sau nhánh `if (!options.Run) return 0;` (chưa chạy thực tế) | Đạt (đọc code) | - |
-| `TC05` | Truyền chung `--show-prompt <pair_id>` với `--run` (`ExperimentRunner.cs:94-116`) | Theo README, `--show-prompt` chỉ in prompt để xem rồi dừng, không gọi API | Đọc code `ExperimentRunner.cs:94-109`: in prompt xong không `return 0;`, nên nếu có thêm `--run` sẽ chạy tiếp xuống phần gọi API | Chưa tái hiện (đọc code) | BUG-01 (#29) |
+| `TC05` | Truyền chung `--show-prompt <pair_id>` với `--run` (`ExperimentRunner.cs:94-116`) | Theo README, `--show-prompt` chỉ in prompt để xem rồi dừng, không gọi API | Đọc code `ExperimentRunner.cs:94-109`: in prompt xong không `return 0;`, nên nếu có thêm `--run` sẽ chạy tiếp xuống phần gọi API | Không đạt ở `5c70dd9` (đọc code); đã sửa ở `cf5c5d3`, kiểm tra lại: Đạt | BUG-01 (#29) |
 
 ### 2. Kiểm tra đọc danh sách cặp, mã nguồn và đầu vào lỗi
 
@@ -73,7 +74,7 @@ Kiểm tra trực tiếp trên 6 file kết quả đã chạy ở `experiments/w
 
 ### `BUG-01` - Truyền `--show-prompt` kèm `--run` không dừng sau khi in prompt
 
-- **Trạng thái:** Mới phát hiện khi đọc code (`ExperimentRunner.cs:94-109`), chưa chạy tái hiện được trên máy do lỗi `0x800711C7`.
+- **Trạng thái:** Đã sửa ở `cf5c5d3` và kiểm tra lại đạt. Phát hiện ban đầu khi đọc code (`ExperimentRunner.cs:94-109`), chưa tái hiện được lúc đó do lỗi `0x800711C7`.
 - **Đầu vào:** `experiments/week-02/ai-v1/pairs/pairs-dev.csv` (cặp `DEV01`), dùng biến môi trường giả (`AI_ENDPOINT`, `AI_API_KEY`, `AI_MODEL`) để không gọi API thật.
 - **Lệnh tái hiện:**
   ```powershell
@@ -84,4 +85,8 @@ Kiểm tra trực tiếp trên 6 file kết quả đã chạy ở `experiments/w
   ```
 - **Mong đợi:** Theo `experiments/week-02/ai-v1/README.md` (dòng 82: *"In prompt của một cặp rồi thoát, không gọi mạng"*), lệnh phải in prompt của `DEV01` rồi thoát mã `0`, không đọc cấu hình API và không gửi request.
 - **Thực tế (theo code):** Sau khi in prompt không có `return 0;`, chương trình chạy tiếp vào `EnvConfig.Load(root)` rồi gọi `RunAsync(...)` tới `AI_ENDPOINT` (nếu máy có sẵn key thật thì sẽ gọi API luôn).
-- **Kiểm tra lại sau khi sửa:** Chờ `#29` xử lý.
+- **Cách sửa:** Thêm `return 0;` ngay sau khi in prompt trong nhánh `--show-prompt` (`ExperimentRunner.cs`); thêm ca kiểm tra `--show-prompt` kèm `--run` vào `InputTests.cs`, và bỏ yêu cầu dòng "Chế độ khô" khi chỉ dùng `--show-prompt`.
+- **Kiểm tra lại sau khi sửa (commit `cf5c5d3`):** Đạt.
+  - Chạy lại đúng lệnh tái hiện ở trên trong PowerShell, thêm `$env:DOTNET_ROLL_FORWARD = "Major"`.
+  - Kết quả: in System Prompt và User Prompt của `DEV01` rồi thoát, không báo lỗi kết nối tới `127.0.0.1:9`, không gọi API.
+  - `dotnet test` (`DOTNET_ROLL_FORWARD=Major`): `72/72` pass, gồm ca mới cho `--show-prompt` kèm `--run`.
