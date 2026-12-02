@@ -164,7 +164,10 @@ public class InputTests
         Assert.Equal(0, await ExperimentRunner.ExecuteAsync(options, repo.Root, output));
         Assert.Contains("=== SYSTEM PROMPT ===", output.ToString());
         Assert.Contains("=== USER PROMPT ===", output.ToString());
-        Assert.Contains("Chế độ khô: 1 cặp hợp lệ; không gọi API.", output.ToString());
+        Assert.DoesNotContain("Chế độ khô", output.ToString());
+        Assert.False(Directory.Exists(repo.Out));
+        // BUG-01: --show-prompt kèm --run phải dừng sau khi in prompt, không nạp cấu hình hay gọi API.
+        Assert.Equal(0, await ExperimentRunner.ExecuteAsync(options with { Run = true }, repo.Root, new StringWriter()));
         Assert.False(Directory.Exists(repo.Out));
         Assert.False(Directory.Exists(Path.Combine(here, "results")));
         await Assert.ThrowsAsync<ArgumentException>(() => ExperimentRunner.ExecuteAsync(options with { Only = "missing" }, repo.Root, output));

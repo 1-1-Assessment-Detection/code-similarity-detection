@@ -99,6 +99,7 @@ public sealed class ExperimentRunner(IChatClient client)
             output.Write(LoadPrompt());
             output.WriteLine("\n=== USER PROMPT ===");
             output.WriteLine(PromptBuilder.Build(selected.SourceA, selected.SourceB));
+            return 0; // Theo README: in prompt rồi thoát, kể cả khi truyền kèm --run.
         }
         if (!options.Run)
         {
