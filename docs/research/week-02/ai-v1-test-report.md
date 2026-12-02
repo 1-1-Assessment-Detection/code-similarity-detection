@@ -47,6 +47,26 @@
 | `TC16` | `matched_lines` không phải mảng, thiếu/thừa key, hoặc `from_line`/`to_line` sai kiểu (`"1"`, `1.0`, `true`, `1e2`) | Từ chối và báo `invalid_matched_lines` | Đọc `ResponseValidator.cs:42-48, 73-82`: hàm `TryInteger` chỉ chấp nhận số nguyên JSON thuần, các kiểu chuỗi/thập phân/bool đều bị loại (chưa chạy thực tế) | Đạt (đọc code) | - |
 | `TC17` | Khoảng dòng sai (`from_line < 1`, `to_line < 1`, `from_line > to_line`) hoặc `to_line` vượt số dòng bài A | Báo `line_range_invalid` hoặc `line_out_of_range` | Đọc `ResponseValidator.cs:83-84`: kiểm tra cả 2 điều kiện và gắn đúng mã lỗi (chưa chạy thực tế) | Đạt (đọc code) | - |
 
+### 4. Đối chiếu kết quả chạy 5 cặp chính thức (`ACC01`–`ACC05`)
+
+Kiểm tra trực tiếp trên 6 file kết quả đã chạy ở `experiments/week-02/ai-v1/results/deepseek-flash/` (`summary.csv` và `ACC01.json`..`ACC05.json`, commit `5c70dd9`) và đối chiếu với từng file bài nộp thật trong `datasets/week-02/`:
+
+| Mã test | Trường hợp kiểm tra | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt | Issue lỗi |
+| --- | --- | --- | --- | --- | --- |
+| `TC18` | Kiểm tra cấu trúc `summary.csv`, 5 file JSON và kiểm tra không lộ API key | Đủ 5/5 cặp, JSON hợp lệ, không chứa API key, số liệu khớp bảng Mục 8.1 trong README của `#29` | Đủ 5/5 cặp đều `status: ok`, `errors: []`, `finish_reason: stop`, không lộ API key; tổng `5.683` prompt tokens và `846` completion tokens khớp bảng Mục 8.1 | Đạt | - |
+| `TC19` | Đối chiếu `ACC01` (`solution-07.py` 19 dòng vs `solution-09.py`, tự làm độc lập, kỳ vọng `low`) | `risk_level = low`; khoảng `matched_lines` nằm trong 1–19 và chỉ đúng đoạn trùng của Bài A | AI trả `low` (khớp); đánh dấu dòng `6–8` của `solution-07.py` khớp đúng phần `def countPrimes` và `if n <= 2: return 0` | Đạt | - |
+| `TC20` | Đối chiếu `ACC02` (`copy-06-level-1.py` 19 dòng vs `solution-06.py`, Mức 1, kỳ vọng `high`) | `risk_level = high`; `matched_lines` nằm trong 1–19 của Bài A | Tọa độ `1–19` và JSON hợp lệ, nhưng AI trả `low` (bỏ sót Mức 1 dù hai bài gần như giống hệt — đã ghi nhận ở Mục 8.2 của `#29`) | Đạt định dạng & tọa độ; sai lệch dự đoán AI | - |
+| `TC21` | Đối chiếu `ACC03` (`copy-07-level-2.py` 19 dòng vs `solution-07.py`, Mức 2, kỳ vọng `high`) | `risk_level = high`; `matched_lines` nằm trong 1–19 và nêu đúng đổi tên biến/hàm | AI trả `high` (khớp); tọa độ `1–19` đúng phạm vi Bài A, giải thích nêu đúng các cặp đổi tên (`arr->flags`, `d->p`, `bound->limit`, `cnt->ans`) | Đạt | - |
+| `TC22` | Đối chiếu `ACC04` (`copy-08-level-3.py` 35 dòng vs `solution-08.py`, Mức 3, kỳ vọng `high`) | `risk_level = high`; `matched_lines` nằm trong 1–35 và mô tả đúng hướng thay đổi | AI trả `high` (khớp), tọa độ `1–35` đúng phạm vi Bài A; lời giải thích bị ngược chiều (*"Bài B chuyển while sang for"* trong khi Bài A mới dùng `while` — đã ghi nhận ở Mục 8.2 của `#29`) | Đạt định dạng, tọa độ & mức rủi ro; giải thích ngược chiều | - |
+| `TC23` | Đối chiếu `ACC05` (`copy-10-level-4.py` 28 dòng vs `solution-10.py`, Mức 4, kỳ vọng `high`) | `risk_level = high`; `matched_lines` nằm trong 1–28 và chỉ đúng phần tương đồng của Bài A | Tọa độ `4–28` khớp đúng từ dòng `class Solution:` tới hết file (dòng 1 là `import math`, dòng 2–3 trống); AI hạ mức xuống `medium` (đã ghi nhận ở Mục 8.2 của `#29`) | Đạt định dạng & tọa độ; hạ mức dự đoán AI | - |
+
+---
+
+## Tóm tắt
+
+- **Kết quả kiểm tra script (`TC01`–`TC17`):** Build pass trên máy kiểm thử; phần đọc CSV, kiểm tra đường dẫn, dựng prompt và validator JSON đều chặt khi đọc code; phát hiện **1 lỗi thật (`BUG-01`)** ở cờ `--show-prompt` kèm `--run` và đã báo sang `#29`.
+- **Kết quả đối chiếu 5 cặp chính thức (`TC18`–`TC23`):** Lưu kết quả đạt 5/5, không lộ API key, 5/5 khoảng `matched_lines` khớp đúng dòng thực tế của Bài A; độ khớp mức rủi ro của AI v1 là 3/5 (bỏ sót `ACC02` Mức 1 và hạ mức `ACC05` Mức 4, đúng như ghi nhận thực nghiệm ở Mục 8.2 của `#29`).
+
 ---
 
 ## Chi tiết lỗi phát hiện
