@@ -10,7 +10,8 @@ Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho b
 code-similarity-detection/
 ├── docs/                         # Tài liệu dự án
 │   ├── 01-requirements/          # Yêu cầu và phạm vi
-│   ├── 02-design/                # Thiết kế hệ thống
+│   ├── design/                   # Thiết kế hệ thống (đã tạo)
+│   ├── database/                 # Thiết kế cơ sở dữ liệu (đã tạo)
 │   ├── api/                      # Hợp đồng API
 │   ├── 04-research/              # Nghiên cứu phương pháp
 │   ├── 05-project-management/    # Quản lý công việc
@@ -37,7 +38,8 @@ code-similarity-detection/
 | Thư mục | Nội dung nên lưu |
 | --- | --- |
 | `01-requirements/` | Yêu cầu từ mentor, phạm vi MVP, tiêu chí chấp nhận và các yêu cầu đã được nhóm thống nhất. |
-| `02-design/` | Sơ đồ kiến trúc, luồng xử lý quét, mô hình dữ liệu và quyết định thiết kế. |
+| `design/` | Sơ đồ kiến trúc, luồng xử lý quét và quyết định thiết kế. |
+| `database/` | Mô hình dữ liệu PostgreSQL; [`schema.dbml`](docs/database/schema.dbml) xem được dạng ERD trên dbdiagram.io. |
 | `api/` | Hợp đồng HTTP API với Nhóm 1.2: endpoint, xác thực, mẫu request/response, trạng thái và mã lỗi đã thống nhất. |
 | `04-research/` | Tài liệu tham khảo, khảo sát Tree-sitter/Winnowing, phương án phát hiện tương đồng và lý do chọn phương pháp. |
 | `research/` | Đề bài mẫu tuần 1 tại `sample-problem.md`, theo đường dẫn đã được người phụ trách yêu cầu. |
