@@ -8,14 +8,14 @@
 | --- | --- |
 | Phiên bản prompt | `v1` ([`prompt/system-prompt-v1.txt`](prompt/system-prompt-v1.txt)) |
 | Đầu ra AI | `risk_level`, `matched_lines`, `ai_explanation` ([schema](prompt/output-schema.json)) |
-| Model dự kiến | `deepseek-flash`, `thinking: disabled` (API trả phí) |
-| Dữ liệu hiện dùng | [`pairs/pairs-dev.csv`](pairs/pairs-dev.csv): 5 cặp **phát triển tạm** từ Tuần 1 |
+| Model đã chạy | `deepseek-flash`, `thinking: disabled` (API trả phí) |
+| Dữ liệu | [`pairs/pairs-acceptance.csv`](pairs/pairs-acceptance.csv): 5 cặp **nghiệm thu** từ #28; [`pairs/pairs-dev.csv`](pairs/pairs-dev.csv): 5 cặp phát triển tạm từ Tuần 1 |
 | Chưa có | Self-check tự sửa, 3 công cụ tra cứu, tích hợp Backend/API |
 
-> **Trạng thái:** `pairs-dev.csv` khác với 5 cặp nghiệm thu của #28 và nhãn
-> `expected_risk` trong đó chỉ là nhận định tạm của dev. Khi có bộ nghiệm thu, chạy
-> với `--pairs` và `--out` mới. Chưa có đánh giá chất lượng AI cho đến khi chạy thật
-> trên bộ đã thống nhất.
+> **Trạng thái:** đã chạy một lượt trên 5 cặp nghiệm thu (2026-12-02): định dạng
+> đạt 5/5, mức rủi ro đúng 3/5. Chi tiết và lỗi thực nghiệm ở
+> [mục 8](#8-ghi-nhận-lỗi-thực-nghiệm). Nhãn trong `pairs-dev.csv` chỉ là nhận định
+> tạm của dev, không dùng để đánh giá chất lượng.
 
 ## Mục lục
 
@@ -236,4 +236,51 @@ Lỗi vận chuyển/API được ghi riêng với status `error` và được t
 
 ## 8. Ghi nhận lỗi thực nghiệm
 
-Chưa có kết quả trên bộ nghiệm thu; điền sau khi chạy 5 cặp từ #28.
+### 8.1. Lượt chạy nghiệm thu
+
+| Mục | Giá trị |
+| --- | --- |
+| Ngày chạy | 2026-12-02 (UTC) |
+| Dữ liệu | [`pairs/pairs-acceptance.csv`](pairs/pairs-acceptance.csv) (5 cặp, #28) |
+| Model / cấu hình | `deepseek-flash`, `thinking: disabled`, `temperature: 0`, prompt `v1` |
+| Kết quả | [`results/deepseek-flash/`](results/deepseek-flash/) (`summary.csv` và `<pair_id>.json`) |
+| Số lượt | 1 lượt, chưa chạy lặp để kiểm tra độ ổn định |
+| Token | 5.683 prompt + 846 completion cho 5 cặp |
+| Thời gian | 1,45–2,45 giây mỗi cặp |
+
+| Cặp | Mức sao chép | Kỳ vọng | AI trả | Khớp | `matched_lines` (bài A) | Nhận xét |
+| --- | --- | --- | --- | --- | --- | --- |
+| ACC01 | Tự làm độc lập | low | low | ✅ | 6–8 | Chỉ ra đúng đoạn trùng `if n <= 2: return 0` và coi là trùng thông dụng |
+| ACC02 | 1 | high | **low** | ❌ | 1–19 | Bỏ sót: hai bài gần như nguyên văn nhưng AI cho là "cài đặt chuẩn, kinh điển" |
+| ACC03 | 2 | high | high | ✅ | 1–19 | Nêu đúng các cặp tên bị đổi (`arr→flags`, `cnt→ans`, …) |
+| ACC04 | 3 | high | high | ✅ | 1–35 | Kết luận đúng, nhưng mô tả ngược bài nào đổi `for`/`while` |
+| ACC05 | 4 | high | medium | ❌ | 4–28 | Nhận ra cấu trúc rất giống nhưng hạ mức vì khác cách cài đặt |
+
+**Tổng hợp:** định dạng JSON đạt 5/5 (không có lỗi validator, `finish_reason` đều là
+`stop`, mọi khoảng dòng nằm trong bài A); mức rủi ro khớp 3/5; 2 ca bỏ sót bài sao
+chép, không có ca báo nhầm bài tự làm.
+
+### 8.2. Lỗi thực nghiệm
+
+1. **Bỏ sót sao chép Mức 1 (ACC02, nghiêm trọng).** `copy-06-level-1.py` và
+   `solution-06.py` chỉ khác nhau một dòng (gộp `if n <= 2: return 0`) sau khi bỏ dòng
+   trống và comment, nhưng AI trả `low` dù đánh dấu trùng toàn bộ dòng 1–19.
+   *Giả thuyết:* prompt v1 nhấn mạnh "không coi cùng thuật toán là đủ để kết luận rủi ro
+   cao" nhưng không có quy tắc ngược lại cho code gần như nguyên văn, nên model nghiêng
+   về bỏ sót khi thuật toán phổ biến.
+2. **Hạ mức ca viết lại giữ ý tưởng (ACC05).** Mức 4 là ca khó; AI liệt kê đủ chi tiết
+   đặc thù (hàm phụ tạo sàng nhỏ, `math.isqrt(n-1)`, sàng từ `p*p`) nhưng vẫn chọn
+   `medium` vì khác `bytearray`/`array` và cách gán slice.
+3. **Mô tả sai chiều thay đổi (ACC04, nhẹ).** Giải thích nói "Bài B chuyển while sang
+   for", trong khi bài A (bản sao) mới là bài dùng `while`. Không ảnh hưởng
+   `risk_level` nhưng giải thích chưa chính xác.
+
+### 8.3. Hướng xử lý đề xuất (chưa thực hiện)
+
+- Giữ nguyên prompt v1, nhãn kỳ vọng và kết quả lượt này để làm mốc so sánh.
+- Chạy lặp ACC02 và ACC05 (`--force`, `--out` riêng) để xem lỗi có ổn định không.
+- Không sửa v1 để "chữa" ACC02: theo mục 4 tài liệu yêu cầu, v1 là bản thô của
+  Phương án B, còn `v2` → `v3` thuộc Phương án C (lọc code mẫu + Lớp 1 + công cụ tra
+  cứu + Self-check), ngoài phạm vi #25. Khi làm v2, đưa vào quy tắc "code gần như
+  nguyên văn hoặc chỉ khác định dạng, comment, tên biến thì là `high` dù thuật toán phổ
+  biến", lưu thành file prompt riêng, chạy với `--out` mới và so với v1 trên cùng dữ liệu.
