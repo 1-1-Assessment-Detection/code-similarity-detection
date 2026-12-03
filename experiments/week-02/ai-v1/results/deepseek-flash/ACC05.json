@@ -1,0 +1,30 @@
+{
+  "pair_id": "ACC05",
+  "path_a": "datasets/week-02/copied/copy-10-level-4.py",
+  "path_b": "datasets/week-02/original/solution-10.py",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "prompt_version": "v1",
+  "timestamp": "2026-12-02T13:35:21.4655840+00:00",
+  "latency": 2.447428,
+  "usage": {
+    "prompt_tokens": 1311,
+    "completion_tokens": 194,
+    "reasoning_tokens": null
+  },
+  "http_status": 200,
+  "finish_reason": "stop",
+  "status": "ok",
+  "errors": [],
+  "raw_response": "{\"risk_level\":\"medium\",\"matched_lines\":[{\"from_line\":4,\"to_line\":28}],\"ai_explanation\":\"Hai bài cùng dùng thuật toán sàng Eratosthenes phân đoạn với cấu trúc rất giống: hàm phụ tạo sàng nhỏ, countPrimes xử lý n<=2, dùng math.isqrt(n-1), khởi tạo mảng đánh dấu, đặt vị trí 0 và 1 bằng 0, rồi sàng từ p*p và đếm số 1. Tuy nhiên Bài B dùng vòng lặp lồng thay vì gán slice và dùng array thay bytearray, tên biến khác, nên mức tương đồng chưa đủ rõ ràng để kết luận cao.\"}",
+  "parsed": {
+    "risk_level": "medium",
+    "matched_lines": [
+      {
+        "from_line": 4,
+        "to_line": 28
+      }
+    ],
+    "ai_explanation": "Hai bài cùng dùng thuật toán sàng Eratosthenes phân đoạn với cấu trúc rất giống: hàm phụ tạo sàng nhỏ, countPrimes xử lý n<=2, dùng math.isqrt(n-1), khởi tạo mảng đánh dấu, đặt vị trí 0 và 1 bằng 0, rồi sàng từ p*p và đếm số 1. Tuy nhiên Bài B dùng vòng lặp lồng thay vì gán slice và dùng array thay bytearray, tên biến khác, nên mức tương đồng chưa đủ rõ ràng để kết luận cao."
+  }
+}
