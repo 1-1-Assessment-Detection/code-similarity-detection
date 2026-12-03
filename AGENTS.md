@@ -97,6 +97,7 @@ Repository hiện có tài liệu, dữ liệu thực nghiệm, `srcs/backend/Co
 Repository hiện có `srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj` (class library .NET 8). Từ thư mục gốc repository, dùng `dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj` và `dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-restore`. Web API `srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj` (.NET 8) build bằng `dotnet build srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj` và chạy bằng `dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http`. Migration database áp dụng bằng `dotnet ef database update --project srcs/backend/CodeSimilarity.Api` (xem `README.md`). Chưa có project test. Khi tạo thêm project, ghi lệnh và working directory chính xác vào `README.md` rồi cập nhật mục này. Định hướng kiểm tra:
 
 - Backend: `dotnet restore`, `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` với solution/project và cấu hình thực tế.
+- Thực nghiệm Lớp 1 nằm tại `experiments/week-02/layer-1/Layer1Experiment/Layer1Experiment.csproj`. Từ thư mục gốc repository, dùng `--check` để kiểm tra hành vi và `--run` để chạy dữ liệu mẫu. Lệnh đầy đủ nằm trong [README.md](README.md#kiểm-thử-và-thực-nghiệm-bộ-lọc-lớp-1).
 - Frontend: dùng script `install`/`dev`/`build`/`lint`/`test` thực sự có trong `src/frontend/package.json` và package manager đã chốt.
 - Database: dùng quy trình migration và database test riêng đã được nhóm công bố.
 
