@@ -1,12 +1,12 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="113.255" height="77.0628" viewBox="0 0 113.255 77.0628" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="116" height="76" viewBox="0 0 116 76" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="display">
-<path id="Vector" d="M5.25483 10.0628L94.2548 0.0627924C99.2548 -0.437208 102.255 2.06279 103.255 7.06279L113.255 63.0628L15.2548 77.0628L0.254834 18.0628C-0.745166 13.5628 1.25483 10.5628 5.25483 10.0628Z" fill="#60A5FA"/>
-<path id="Vector_2" d="M8.25483 16.0628L96.2548 6.06279L106.255 58.0628L20.2548 71.0628L8.25483 16.0628Z" fill="#152D50"/>
+<path id="Vector" d="M5 4.57764e-05H111C114.333 4.57764e-05 116 1.66671 116 5.00005V76H0V5.00005C0 1.66671 1.66667 4.57764e-05 5 4.57764e-05Z" fill="#60A5FA"/>
+<path id="Vector_2" d="M8 6.00005H108C109.333 6.00005 110 6.66671 110 8.00005V68C110 69.3334 109.333 70 108 70H8C6.66667 70 6 69.3334 6 68V8.00005C6 6.66671 6.66667 6.00005 8 6.00005Z" fill="#152D50"/>
 <g id="code-strokes">
-<path id="Vector_3" d="M19.2548 24.0628L36.2548 22.0628M43.2548 21.0628L56.2548 19.5628" stroke-width="3" stroke-linecap="round" stroke="#9BC7FF"/>
-<path id="Vector_4" d="M64.2548 18.5628L80.2548 16.5628M22.2548 34.0628L30.2548 33.0628" stroke-width="3" stroke-linecap="round" stroke="#60A5FA"/>
-<path id="Vector_5" d="M38.2548 32.0628L71.2548 28.0628M30.2548 43.0628L44.2548 41.0628M51.2548 40.0628L82.2548 36.0628" stroke-width="3" stroke-linecap="round" stroke="#6DD9D0"/>
-<path id="Vector_6" d="M29.2548 54.0628L54.2548 51.0628M62.2548 50.0628L75.2548 48.0628" stroke-width="3" stroke-linecap="round" stroke="#60A5FA"/>
+<path id="Vector_3" d="M16 18H33M40 18H55M16 30H25M16 42H30" stroke-width="3" stroke="#9BC7FF"/>
+<path id="Vector_4" d="M32 30H65M32 42H79M32 54H57" stroke-width="3" stroke="#60A5FA"/>
+<path id="Vector_5" d="M62 18H78M62 54H76" stroke-width="3" stroke="#6DD9D0"/>
+<path id="Vector_6" d="M19 54H44M52 54H65" stroke-width="3" stroke="#60A5FA"/>
 </g>
 </g>
 </svg>

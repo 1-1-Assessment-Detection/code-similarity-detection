@@ -298,14 +298,14 @@ pre {
 .day-sun { left: 117.5px; top: 17.5px; }
 .day-cloud { left: 22.25px; top: 29px; }
 .day-plant { left: 17.8px; top: 125px; }
-.day-display { left: 39.75px; top: 64px; }
-.day-base { left: 30.6px; top: 123px; }
+.day-display { left: 42px; top: 72px; }
+.day-base { left: 26px; top: 148px; }
 .night-shadow { left: 24px; top: 164px; }
 .night-moon { left: 127.6px; top: 23px; }
 .night-stars { left: 21px; top: 29px; }
 .night-plant { left: 17px; top: 127px; }
-.night-display { left: 38.75px; top: 67px; }
-.night-base { left: 29.6px; top: 125px; }
+.night-display { left: 42px; top: 72px; }
+.night-base { left: 26px; top: 148px; }
 
 .scope-card {
   padding: 12px;
