@@ -1,0 +1,6 @@
+pair_id,status,errors,risk_level,matched_line_count,expected_risk,level,risk_match,latency_seconds,prompt_tokens,completion_tokens,reasoning_tokens,finish_reason
+ACC01,ok,,low,3,low,,true,1.5867,1049,170,,stop
+ACC02,ok,,low,19,high,1,false,1.59976,1008,158,,stop
+ACC03,ok,,high,19,high,2,true,1.450311,1046,152,,stop
+ACC04,ok,,high,35,high,3,true,1.460122,1269,172,,stop
+ACC05,ok,,medium,25,high,4,false,2.447428,1311,194,,stop

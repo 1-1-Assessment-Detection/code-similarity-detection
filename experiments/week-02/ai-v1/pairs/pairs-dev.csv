@@ -1,0 +1,6 @@
+pair_id,path_a,path_b,expected_risk,level,reason
+DEV01,datasets/week-01/original/solution-02.py,datasets/week-01/original/solution-04.py,low,,Dữ liệu phát triển tạm: hai bài độc lập; nhãn dev dự kiến
+DEV02,datasets/week-01/copied/copy-01-level-1.py,datasets/week-01/original/solution-01.py,high,1,Dữ liệu phát triển tạm: mức 1; nhãn dev dự kiến
+DEV03,datasets/week-01/copied/copy-02-level-2.py,datasets/week-01/original/solution-02.py,high,2,Dữ liệu phát triển tạm: mức 2; nhãn dev dự kiến
+DEV04,datasets/week-01/copied/copy-03-level-3.py,datasets/week-01/original/solution-03.py,high,3,Dữ liệu phát triển tạm: mức 3; nhãn dev dự kiến
+DEV05,datasets/week-01/copied/copy-05-level-4.py,datasets/week-01/original/solution-05.py,high,4,Dữ liệu phát triển tạm: mức 4; nhãn dev dự kiến

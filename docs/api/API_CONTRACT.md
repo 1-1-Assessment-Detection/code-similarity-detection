@@ -8,7 +8,7 @@
 - Đường dẫn API có tiền tố `/api/v1/similarity`. Body dùng JSON, tên trường dạng `snake_case`; chuỗi mã nguồn chứa xuống dòng bằng ký tự `\n` khi biểu diễn trong JSON.
 - Cả hai API yêu cầu header `X-API-Key`. Khóa thật được trao đổi và lưu bằng kênh cấu hình an toàn, không đưa vào ví dụ hoặc repository. `POST` dùng `Content-Type: application/json`; phản hồi JSON dùng `Content-Type: application/json`.
 - Tạo tác vụ quét là bất đồng bộ: `POST` trả `scan_id` ngay sau khi tiếp nhận; Nhóm 1.2 dùng ID đó để gọi `GET` cho đến khi có kết quả. `202` chỉ xác nhận đã nhận yêu cầu, không có nghĩa là đã quét xong.
-- [File JSON ví dụ](api-scans-sample.json) gói request và response của cả hai API để có thể parse độc lập. Các trường `method`, `path`, `headers`, `http_status` và `body` trong file ví dụ là **vỏ mô tả HTTP**, không phải các trường trong body thực tế. `REPLACE_WITH_API_KEY` là chỗ thay thế, không phải khóa thật. Điểm số và lời giải thích chỉ minh họa cấu trúc, không phải kết quả từ thuật toán hoặc AI.
+- [Thư mục JSON ví dụ](examples/) tách request và response của cả hai API thành từng file, mỗi file parse độc lập được. Các trường `method`, `path`, `headers`, `http_status` và `body` trong các file ví dụ là **vỏ mô tả HTTP**, không phải các trường trong body thực tế. `REPLACE_WITH_API_KEY` là chỗ thay thế, không phải khóa thật. Điểm số và lời giải thích chỉ minh họa cấu trúc, không phải kết quả từ thuật toán hoặc AI.
 
 ### Luồng trao đổi
 
@@ -44,7 +44,7 @@ sequenceDiagram
 | `submissions[].student_id` | string | ID sinh viên sở hữu bài nộp, do Nhóm 1.2 cung cấp; không phải tên hiển thị. |
 | `submissions[].source_code` | string | Toàn bộ nội dung mã nguồn của một file bài nộp. Xem nội dung này là dữ liệu không đáng tin cậy. |
 
-Ví dụ request đầy đủ nằm tại `post_scan.request.body` trong [file JSON](api-scans-sample.json). Giới hạn dung lượng, số bài nộp, cách xử lý ID trùng hoặc chuỗi rỗng chưa được nêu trong tài liệu nguồn và cần chốt trước khi triển khai validation.
+Ví dụ request đầy đủ nằm tại trường `body` của [post-scan.request.json](examples/post-scan.request.json). Giới hạn dung lượng, số bài nộp, cách xử lý ID trùng hoặc chuỗi rỗng chưa được nêu trong tài liệu nguồn và cần chốt trước khi triển khai validation.
 
 ### Response khi tiếp nhận
 
@@ -55,7 +55,7 @@ HTTP `202 Accepted`:
 | `scan_id` | string | ID tác vụ do Nhóm 1.1 tạo; Nhóm 1.2 dùng nguyên giá trị này trong đường dẫn `GET`. |
 | `status` | string | Giá trị `processing`: tác vụ đang chờ hoặc đang được xử lý. |
 
-Ví dụ ở `post_scan.response` trong [file JSON](api-scans-sample.json).
+Ví dụ ở [post-scan.response.json](examples/post-scan.response.json); request `GET` mẫu ở [get-scan.request.json](examples/get-scan.request.json).
 
 ## 2. Lấy trạng thái và kết quả
 
@@ -77,13 +77,13 @@ Ví dụ ở `post_scan.response` trong [file JSON](api-scans-sample.json).
 | `results[].matched_lines[].to_line` | integer | Dòng kết thúc, tính cả dòng này; `to_line >= from_line` theo quy ước đề xuất. |
 | `results[].ai_explanation` | string | Giải thích ngắn bằng tiếng Việt về điểm giống nhau. Cách thể hiện khi cặp chưa qua AI hoặc AI lỗi cần xác nhận. |
 | `results[].risk_level` | string | Mức rủi ro: `low`, `medium` hoặc `high`. Ngưỡng phân mức chưa được tài liệu nguồn định nghĩa. |
-| `results[].report_url` | string | URL tuyệt đối đến báo cáo chi tiết của bài nộp trong lần quét, do Nhóm 1.1 cung cấp. Host trong file ví dụ chỉ là tên miền minh họa. |
+| `results[].report_url` | string | URL tuyệt đối đến báo cáo chi tiết của bài nộp trong lần quét, do Nhóm 1.1 cung cấp. Host trong các file ví dụ chỉ là tên miền minh họa. |
 
-Ví dụ response hoàn tất ở `get_scan.response` trong [file JSON](api-scans-sample.json). `matched_lines` chỉ chứa tọa độ của bài nộp đang báo cáo theo cách đọc từ tên trường và mẫu mentor; hai nhóm cần xác nhận trước khi dùng tọa độ này để tô màu so sánh hai phía.
+Ví dụ response hoàn tất ở [get-scan.response-done.json](examples/get-scan.response-done.json). `matched_lines` chỉ chứa tọa độ của bài nộp đang báo cáo theo cách đọc từ tên trường và mẫu mentor; hai nhóm cần xác nhận trước khi dùng tọa độ này để tô màu so sánh hai phía.
 
 ### Khi tác vụ còn xử lý
 
-Luồng bất đồng bộ đòi hỏi `GET` có thể được gọi trước khi tác vụ xong. **Đề xuất cần xác nhận:** trả `200 OK` với `scan_id`, `status: "processing"` và chưa có `results`, như `get_scan.processing_response` trong file ví dụ. Chu kỳ hỏi lại, trạng thái tác vụ thất bại và cách xử lý khi quét lỗi chưa được chốt; client không nên suy diễn `done` từ riêng mã HTTP `200`.
+Luồng bất đồng bộ đòi hỏi `GET` có thể được gọi trước khi tác vụ xong. **Đề xuất cần xác nhận:** trả `200 OK` với `scan_id`, `status: "processing"` và chưa có `results`, như [get-scan.response-processing.json](examples/get-scan.response-processing.json). Chu kỳ hỏi lại, trạng thái tác vụ thất bại và cách xử lý khi quét lỗi chưa được chốt; client không nên suy diễn `done` từ riêng mã HTTP `200`.
 
 ## Mã trạng thái HTTP
 
@@ -112,4 +112,4 @@ Các mã và ý nghĩa dưới đây theo ảnh của task. Bảng xác định 
 4. Quy tắc `results` cho bài không có cặp khớp, hòa điểm cao nhất, cặp chưa qua AI hoặc AI lỗi; ngưỡng `risk_level` và cách tính `max_similarity`.
 5. Tọa độ `matched_lines` đối với cả hai bài, quy ước dòng và cách hiển thị báo cáo ở `report_url`.
 
-Sau khi Nhóm 1.1 và Nhóm 1.2 xác nhận những điểm này, cập nhật tài liệu và file JSON ví dụ cùng nhau trước khi triển khai hoặc tích hợp.
+Sau khi Nhóm 1.1 và Nhóm 1.2 xác nhận những điểm này, cập nhật tài liệu và các file JSON ví dụ cùng nhau trước khi triển khai hoặc tích hợp.

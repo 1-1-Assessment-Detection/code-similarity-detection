@@ -1,0 +1,30 @@
+{
+  "pair_id": "ACC04",
+  "path_a": "datasets/week-02/copied/copy-08-level-3.py",
+  "path_b": "datasets/week-02/original/solution-08.py",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "prompt_version": "v1",
+  "timestamp": "2026-12-02T13:35:20.0036039+00:00",
+  "latency": 1.460122,
+  "usage": {
+    "prompt_tokens": 1269,
+    "completion_tokens": 172,
+    "reasoning_tokens": null
+  },
+  "http_status": 200,
+  "finish_reason": "stop",
+  "status": "ok",
+  "errors": [],
+  "raw_response": "{\"risk_level\":\"high\",\"matched_lines\":[{\"from_line\":1,\"to_line\":35}],\"ai_explanation\":\"Hai bài dùng cùng thuật toán sàng số nguyên tố 6k±1 với nhiều chi tiết đặc thư trùng khớp: xử lý n<3/n==3/n<=5 trả 0/1/2, bytearray([1])*n, int(n**0.5), khởi tạo res/cnt=2, duyệt cur/x từ 5 bước 6 và kiểm tra cur+2/x+2 < n. Bài B chỉ đổi tên biến và chuyển while sang for, cấu trúc và các hằng số đặc thù vẫn tương ứng.\"}",
+  "parsed": {
+    "risk_level": "high",
+    "matched_lines": [
+      {
+        "from_line": 1,
+        "to_line": 35
+      }
+    ],
+    "ai_explanation": "Hai bài dùng cùng thuật toán sàng số nguyên tố 6k±1 với nhiều chi tiết đặc thư trùng khớp: xử lý n<3/n==3/n<=5 trả 0/1/2, bytearray([1])*n, int(n**0.5), khởi tạo res/cnt=2, duyệt cur/x từ 5 bước 6 và kiểm tra cur+2/x+2 < n. Bài B chỉ đổi tên biến và chuyển while sang for, cấu trúc và các hằng số đặc thù vẫn tương ứng."
+  }
+}
