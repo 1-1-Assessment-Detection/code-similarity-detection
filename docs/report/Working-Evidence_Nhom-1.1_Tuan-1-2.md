@@ -155,28 +155,42 @@
 
 ## Task 4 — Báo cáo đánh giá 2 cách phát hiện code tương đồng *(Vũ, Nguyên)*
 
-**Link gợi ý:** [PR #20](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/20) · commit [`1bebd06`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1bebd06), [`8b4bde1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8b4bde1), [`50589f1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/50589f1), [`63da178`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/63da178), [`083388c`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/083388c)
+**Link gợi ý:** [PR #20](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/20) · commit [`1bebd06`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1bebd06), [`1da1a21`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1da1a21), [`8b4bde1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8b4bde1), [`50589f1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/50589f1), [`63da178`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/63da178), [`083388c`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/083388c)
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `docs/research/week-01/error-analysis.md` | Thêm mới | Báo cáo đối chiếu so khớp văn bản và hỏi trực tiếp AI theo 4 mức sao chép: kết quả, nguyên nhân lỗi, ưu nhược điểm, hướng cải thiện |
 
-**Kết luận của báo cáo:** *(so sánh ưu nhược điểm, hướng cải thiện)*
+**Kết luận của báo cáo:**
+
+| Tiêu chí | So khớp văn bản | Hỏi trực tiếp AI |
+| --- | --- | --- |
+| Phát hiện 5 cặp sao chép | `Equals`/`Contains` 0/5; Levenshtein 1/5 (2/5 trên bộ dữ liệu đã xóa comment ở `copy-01`) | 5/5 |
+| Báo nhầm trên 40 cặp còn lại | 0 | 0 |
+| Giải thích | Không có | Có, nhưng còn lỗi (không nêu số dòng, đoán ngược chiều sao chép, lẫn ký tự ngoại ngữ) |
+| Tốc độ, chi phí | Chạy cục bộ, không tốn phí API | Khoảng 21,4 phút và 60.973 token cho 45 cặp |
+
+- Cả hai cách làm thô đều không thể dùng riêng lẻ cho sản phẩm hoàn chỉnh.
+- Hướng cải thiện: kiến trúc 2 lớp, gồm Lớp 1 (tách code khung, Tree-sitter/Winnowing) lọc cặp nghi vấn và Lớp 2 (AI Harness với JSON Schema, Tool Calling, Self-check Loop) đánh giá ca khó.
 
 ---
 
 ## Task 5 — Viết file JSON mẫu request/response theo API đã thống nhất *(Hiền)*
 
-**Link gợi ý:** [PR #9](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/9) · commit [`1ac5436`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1ac5436), [`954dcbd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/954dcbd), [`eac2830`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/eac2830)
+**Link gợi ý:** [PR #9](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/9) · commit [`1ac5436`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1ac5436), [`954dcbd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/954dcbd), [`eac2830`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/eac2830) · cập nhật mẫu JSON ở commit [`4fd7cce`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/4fd7cce)
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/api/API_CONTRACT.md` | | |
-| `docs/api/api-scans-sample.json` | | |
+| `docs/api/API_CONTRACT.md` | Thêm mới | Hợp đồng API giữa Nhóm 1.1 và Nhóm 1.2 cho việc tạo phiên quét và lấy kết quả |
+| `docs/api/examples/post-scan.request.json` | Thêm mới | Mẫu request tạo phiên quét |
+| `docs/api/examples/post-scan.response.json` | Thêm mới | Mẫu response tạo phiên quét |
+| `docs/api/examples/get-scan.request.json` | Thêm mới | Mẫu request lấy kết quả quét |
+| `docs/api/examples/get-scan.response-processing.json` | Thêm mới | Mẫu response khi phiên quét đang xử lý |
+| `docs/api/examples/get-scan.response-done.json` | Thêm mới | Mẫu response khi phiên quét đã hoàn tất |
 
 ---
 
@@ -186,10 +200,12 @@
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/api/diagrams/inter-system-api-workflow-sequence.mmd` | | |
-| `docs/api/diagrams/inter-system-api-workflow-sequence.svg` | | |
+| `docs/api/diagrams/inter-system-api-workflow-sequence.mmd` | Thêm mới | Mã nguồn Mermaid của sơ đồ tuần tự giao tiếp giữa hai hệ thống, kèm chi tiết các trường |
+| `docs/api/diagrams/inter-system-api-workflow-sequence.svg` | Thêm mới | Ảnh xuất của sơ đồ tuần tự |
+
+![Sơ đồ tuần tự giao tiếp giữa 2 hệ thống](../api/diagrams/inter-system-api-workflow-sequence.svg)
 
 ---
 
@@ -199,42 +215,55 @@
 
 **Mô tả:** Tìm thêm 10 đề, tạo 20 file giải bằng Python và C++. Dựa trên bộ dữ liệu đó xây dựng hàm lọc template code nhưng giữ nguyên phần lời giải.
 
-**Link gợi ý:** [PR #32](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/32) · commit [`d1d8302`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d1d8302), [`8ed56e5`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ed56e5) *(2 commit này trên git do tài khoản `HuyShark2709` đẩy lên, hãy kiểm tra lại người phụ trách)*
+**Link gợi ý:** [PR #32](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/32) · commit [`d1d8302`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d1d8302), [`8ed56e5`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ed56e5)
 
 **Source code**
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `srcs/backend/CodeSimilarity.Core/Preprocessing/` | | |
-| `datasets/code_templates/` | | |
+| `srcs/backend/CodeSimilarity.Core/Preprocessing/TemplateFilter.cs` | Thêm mới | Hàm `TemplateFilter.Filter` cho Python và C++: che phần code khung bằng khoảng trắng, giữ nguyên lời giải và số dòng, trả về các vùng đã bỏ qua |
+
+**Dữ liệu**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `datasets/code_templates/templates/` | Thêm mới | 10 file code khung của 5 đề LeetCode (Two Sum, Valid Parentheses, Merge Sorted Array, Contains Duplicate, Binary Search), mỗi đề có bản Python và C++ |
+| `datasets/code_templates/source_code/` | Thêm mới | 10 file bài giải tương ứng (Python và C++) |
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/preprocessing/template-filter.md` | | |
+| `docs/preprocessing/template-filter.md` | Thêm mới | Mô tả 5 đề, vùng bị che và kết quả sau lọc |
+
+**Kết quả lọc:** cả 10 cặp (code khung, bài giải) đều đạt khi đối chiếu vùng che, nội dung sau lọc và số dòng.
 
 ---
 
 ## Task 8 — Thiết kế DB, cài ORM, thiết kế entity, chạy migration *(Hiền)*
 
-**Link gợi ý:** branch `24-khởi-tạo-database-xác-thực-api-key-và-triển-khai-http-api` (chưa merge) · commit [`ea5bbf0`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/ea5bbf0), [`d9a606a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d9a606a), [`3fa0a7a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3fa0a7a), [`10bf449`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/10bf449)
+**Link gợi ý:** [PR #34](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/34) · commit [`ea5bbf0`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/ea5bbf0), [`d9a606a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d9a606a), [`3fa0a7a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3fa0a7a), [`10bf449`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/10bf449)
 
 **Source code**
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `srcs/backend/CodeSimilarity.Api/` | | |
-| `.../Data/Entities/` | | |
-| `.../Data/AppDbContext.cs` | | |
-| `.../Data/Migrations/` | | |
-| `.../Data/SampleDataSeeder.cs` | | |
+| `srcs/backend/CodeSimilarity.Api/Program.cs` | Thêm mới | Điểm khởi động Web API, đăng ký database |
+| `srcs/backend/CodeSimilarity.Api/appsettings.json` | Thêm mới | Cấu hình ứng dụng |
+| `srcs/backend/CodeSimilarity.Api/appsettings.Development.json` | Thêm mới | Cấu hình môi trường phát triển |
+| `srcs/backend/CodeSimilarity.Api/Properties/launchSettings.json` | Thêm mới | Cấu hình chạy ứng dụng |
+| `srcs/backend/CodeSimilarity.Api/Data/AppDbContext.cs` | Thêm mới | `DbContext` của Entity Framework Core, cấu hình bảng và quan hệ |
+| `srcs/backend/CodeSimilarity.Api/Data/DatabaseServiceCollectionExtensions.cs` | Thêm mới | Đăng ký kết nối PostgreSQL |
+| `srcs/backend/CodeSimilarity.Api/Data/Entities/` | Thêm mới | Các entity `Scan`, `Submission`, `PairMatch`, `MatchSegment`, `AiAttempt` và các enum |
+| `srcs/backend/CodeSimilarity.Api/Data/Migrations/` | Thêm mới | Migration `InitialCreate` và model snapshot |
+| `srcs/backend/CodeSimilarity.Api/Data/SampleDataSeeder.cs` | Thêm mới | Nạp dữ liệu mẫu |
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/database/schema.dbml` | | |
+| `docs/database/schema.dbml` | Thêm mới | Thiết kế schema (ERD) cho PostgreSQL |
+| `AGENTS.md` | Sửa | Bổ sung lệnh build và migration |
 
 ---
 
@@ -244,28 +273,35 @@
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/design/high-level-design/so-do-hld.jpg` | | |
-| `docs/design/low-level-design/so-do-lld.png` | | |
+| `docs/design/high-level-design/so-do-hld.jpg` | Thêm mới | Kiến trúc tổng thể: Web UI và Nhóm 1.2 gọi Web API, hàng đợi và worker xử lý, PostgreSQL, DeepSeek API |
+| `docs/design/low-level-design/so-do-lld-chi-tiet.png` | Thêm mới | Thiết kế chi tiết theo 5 phần (trình bày, ứng dụng và điều phối, Lớp 1, Lớp 2 AI Harness, lưu trữ): lớp, interface, phương thức, quan hệ phụ thuộc; đánh dấu phần đã có và phần dự kiến |
+
+![Sơ đồ HLD](../design/high-level-design/so-do-hld.jpg)
+
+![Sơ đồ LLD](../design/low-level-design/so-do-lld-chi-tiet.png)
 
 ---
 
 ## Task 10 — Thêm 10 bài vào dataset *(Nguyên)*
 
-**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`3a5a117`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3a5a117), [`66a68fd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/66a68fd)
+**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`3a5a117`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3a5a117), [`66a68fd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/66a68fd), [`3cf59f2`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3cf59f2)
 
 **Dữ liệu**
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `datasets/week-02/` | | |
+| `datasets/week-02/original/` | Thêm mới | 5 bài gốc `solution-06` đến `solution-10`, mỗi bài một cách cài đặt sàng khác nhau |
+| `datasets/week-02/copied/` | Thêm mới | 5 bản sao `copy-06` đến `copy-10` ở các mức 1, 2, 3, 3, 4 |
+| `experiments/week-02/ai-v1/pairs/pairs-acceptance.csv` | Thêm mới | 5 cặp nghiệm thu: 1 cặp độc lập và 4 cặp sao chép từ mức 1 đến mức 4 |
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `datasets/week-02/README.md` | | |
+| `datasets/week-02/ground-truth.csv` | Thêm mới | Đáp án chuẩn: cặp sao chép, mức và mô tả thay đổi |
+| `datasets/week-02/submissions.csv` | Thêm mới | Danh sách 20 bài nộp (gồm cả bộ tuần 1) và nguồn gốc |
 
 ---
 
@@ -279,18 +315,32 @@
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `experiments/week-02/ai-v1/AiV1Experiment/` | | |
-| `experiments/week-02/ai-v1/AiV1Experiment.Tests/` | | |
-| `experiments/week-02/ai-v1/prompt/` | | |
+| `experiments/week-02/ai-v1/prompt/system-prompt-v1.txt` | Thêm mới | System prompt `v1` |
+| `experiments/week-02/ai-v1/prompt/output-schema.json` | Thêm mới | Schema JSON đầu ra: `risk_level`, `matched_lines` (`from_line`, `to_line`), `ai_explanation` |
+| `experiments/week-02/ai-v1/AiV1Experiment/` | Thêm mới | Chương trình chạy thử: đọc cấu hình và danh sách cặp, đánh số dòng, gọi DeepSeek, kiểm tra JSON và phạm vi dòng, chạy tiếp được và ghi kết quả |
+| `experiments/week-02/ai-v1/AiV1Experiment.Tests/` | Thêm mới | Test xUnit dùng client giả, không gọi API thật |
 
-**Docs / Kết quả**
+**Dữ liệu / Kết quả**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `experiments/week-02/ai-v1/README.md` | | |
-| `experiments/week-02/ai-v1/results/` | | |
+| `experiments/week-02/ai-v1/pairs/pairs-dev.csv` | Thêm mới | 5 cặp tạm dùng khi phát triển |
+| `experiments/week-02/ai-v1/results/deepseek-flash/` | Thêm mới | Kết quả từng cặp (`ACC01.json` đến `ACC05.json`) và bảng tổng hợp `summary.csv` |
 
-**Lỗi đã sửa:** *(ví dụ BUG-01: `--show-prompt` kèm `--run` không dừng sau khi in prompt)*
+**Kết quả chạy 5 cặp nghiệm thu** (model `deepseek-flash`, temperature 0):
+
+| Cặp | Mức sao chép | Mức rủi ro mong đợi | AI trả về | Khớp |
+| --- | --- | --- | --- | --- |
+| `ACC01` | Độc lập | low | low | Có |
+| `ACC02` | 1 | high | low | Không |
+| `ACC03` | 2 | high | high | Có |
+| `ACC04` | 3 | high | high | Có |
+| `ACC05` | 4 | high | medium | Không |
+
+- JSON hợp lệ 5/5; mức rủi ro đúng 3/5. Phần giải thích của `ACC04` mô tả ngược chiều thay đổi.
+- Thời gian 1,45–2,45 giây mỗi cặp; tổng 5.683 token vào và 846 token ra.
+
+**Lỗi đã sửa:** BUG-01, dùng `--show-prompt` kèm `--run` không dừng sau khi in prompt (sửa ở commit [`cf5c5d3`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/cf5c5d3)).
 
 ---
 
@@ -298,22 +348,21 @@
 
 **Mô tả:** Test các trường hợp: đầu vào lỗi, CSV thiếu cột, JSON sai định dạng. Tổng hợp và viết báo cáo.
 
-**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`6150158`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/6150158), [`3b0ebf1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3b0ebf1), [`764651d`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/764651d), [`12f52ae`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12f52ae), [`3cf59f2`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3cf59f2)
-
-**Source code**
-
-| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
-| --- | --- | --- |
-| | | |
+**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`6150158`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/6150158), [`3b0ebf1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3b0ebf1), [`764651d`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/764651d), [`12f52ae`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12f52ae)
 
 **Docs**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/research/week-02/` | | |
-| `experiments/week-02/ai-v1/pairs/` | | |
+| `docs/research/week-02/ai-v1-test-report.md` | Thêm mới | Báo cáo kiểm thử 23 ca (`TC01`–`TC23`): đầu vào lỗi, CSV thiếu cột, JSON sai định dạng và kiểm tra file kết quả |
 
-**Kết quả kiểm thử:** *(tóm tắt)*
+**Kết quả kiểm thử:**
+
+- `TC01` (build) đạt. `TC02` chưa chạy được ở lần đầu do môi trường (thiếu runtime .NET 8, bị Application Control chặn).
+- `TC03`–`TC04` và `TC06`–`TC17` được đánh giá đạt bằng cách đọc code.
+- `TC05` phát hiện lỗi BUG-01; đã sửa và kiểm tra lại.
+- Khi chạy lại với `DOTNET_ROLL_FORWARD=Major`, `dotnet test` đạt 72/72.
+- `TC18`–`TC23` kiểm tra file kết quả: định dạng và số dòng hợp lệ 5/5, mức rủi ro đúng 3/5.
 
 ---
 
