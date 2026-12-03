@@ -2,7 +2,7 @@
 
 Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho bài tập lập trình nộp một file. Hệ thống nhận bài qua HTTP API từ Nhóm 1.2 hoặc qua giao diện upload `.zip` để kiểm thử độc lập, loại bỏ code khung mẫu, phân tích mức độ tương đồng và trả kết quả cho Nhóm 1.2. Phạm vi ban đầu tập trung vào C++ và Python.
 
-> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md) và [các JSON ví dụ](docs/api/examples/), `.gitignore`, `AGENTS.md` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
+> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md) và [các JSON ví dụ](docs/api/examples/), `.gitignore`, `AGENTS.md`, class library `CodeSimilarity.Core` và project Web API `CodeSimilarity.Api` (khung ban đầu, chưa có endpoint) trong `srcs/backend/`.
 
 ## Cấu trúc thư mục dự kiến
 
@@ -10,7 +10,8 @@ Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho b
 code-similarity-detection/
 ├── docs/                         # Tài liệu dự án
 │   ├── 01-requirements/          # Yêu cầu và phạm vi
-│   ├── 02-design/                # Thiết kế hệ thống
+│   ├── design/                   # Thiết kế hệ thống (đã tạo)
+│   ├── database/                 # Thiết kế cơ sở dữ liệu (đã tạo)
 │   ├── api/                      # Hợp đồng API
 │   ├── 04-research/              # Nghiên cứu phương pháp
 │   ├── 05-project-management/    # Quản lý công việc
@@ -37,7 +38,8 @@ code-similarity-detection/
 | Thư mục | Nội dung nên lưu |
 | --- | --- |
 | `01-requirements/` | Yêu cầu từ mentor, phạm vi MVP, tiêu chí chấp nhận và các yêu cầu đã được nhóm thống nhất. |
-| `02-design/` | Sơ đồ kiến trúc, luồng xử lý quét, mô hình dữ liệu và quyết định thiết kế. |
+| `design/` | Sơ đồ kiến trúc, luồng xử lý quét và quyết định thiết kế. |
+| `database/` | Mô hình dữ liệu PostgreSQL; [`schema.dbml`](docs/database/schema.dbml) xem được dạng ERD trên dbdiagram.io. |
 | `api/` | Hợp đồng HTTP API với Nhóm 1.2: endpoint, xác thực, mẫu request/response, trạng thái và mã lỗi đã thống nhất. |
 | `04-research/` | Tài liệu tham khảo, khảo sát Tree-sitter/Winnowing, phương án phát hiện tương đồng và lý do chọn phương pháp. |
 | `research/` | Đề bài mẫu tuần 1 tại `sample-problem.md`, theo đường dẫn đã được người phụ trách yêu cầu. |
@@ -96,7 +98,42 @@ dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj
 dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-restore
 ```
 
-Chưa có project test hoặc ứng dụng backend để chạy.
+## Chạy `CodeSimilarity.Api`
+
+Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 8 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
+
+```powershell
+dotnet build srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http
+```
+
+Swagger UI chỉ bật ở môi trường Development, tại `http://localhost:5193/swagger`.
+
+### Cấu hình kết nối PostgreSQL
+
+API dùng Entity Framework Core với PostgreSQL và **không khởi động** nếu thiếu connection string `ConnectionStrings:DefaultConnection`. Mỗi thành viên lưu chuỗi kết nối của máy mình bằng user secrets (nằm ngoài repository, chỉ được nạp ở môi trường Development):
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
+```
+
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`.
+
+### Migration và dữ liệu mẫu
+
+`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` (`dotnet tool install --global dotnet-ef`). Chạy từ thư mục gốc repository:
+
+```powershell
+# Tạo database (nếu chưa có) và áp dụng migration
+dotnet ef database update --project srcs/backend/CodeSimilarity.Api
+
+# Thêm dữ liệu mẫu rồi thoát (chỉ chạy ở môi trường Development, chạy lại không tạo trùng)
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http -- --seed
+```
+
+Dữ liệu mẫu là dữ liệu tự tạo; điểm tương đồng và giải thích AI trong đó không phải kết quả phát hiện thật. Khi đổi entity, tạo migration mới bằng `dotnet ef migrations add <Tên> --project srcs/backend/CodeSimilarity.Api --output-dir Data/Migrations` và cập nhật `schema.dbml`.
+
+Chưa có project test.
 
 ## GitHub Actions
 
