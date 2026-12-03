@@ -313,17 +313,17 @@
 4. So sánh code side-by-side.
 5. Cluster graph.
 
-**Link Figma:** *(bổ sung)*
+**Link Figma:** [Code Similarity Detection — Light & Dark Dashboard](https://www.figma.com/design/98xn4Yg9U5RUDOIQdrVFZN/Code-Similarity-Detection-%E2%80%94-Light---Dark-Dashboard?node-id=0-1)
 
 **Thiết kế**
 
-| Màn hình | Thêm mới / Sửa | Ý nghĩa |
+| Màn hình | Light | Dark |
 | --- | --- | --- |
-| Tạo phiên quét | | |
-| Danh sách phiên quét | | |
-| Xếp hạng cặp nghi vấn | | |
-| So sánh code side-by-side | | |
-| Cluster graph | | |
+| Tạo phiên quét | ![Tạo phiên quét - light](evidence/figma-wireframe-design/light/01%20Tạo%20phiên%20quét%20ZIP.png) | ![Tạo phiên quét - dark](evidence/figma-wireframe-design/dark/01%20Tạo%20phiên%20quét%20ZIP.png) |
+| Danh sách phiên quét | ![Danh sách phiên quét - light](evidence/figma-wireframe-design/light/02%20Danh%20sách%20phiên%20quét.png) | ![Danh sách phiên quét - dark](evidence/figma-wireframe-design/dark/02%20Danh%20sách%20phiên%20quét.png) |
+| Xếp hạng cặp nghi vấn | ![Xếp hạng cặp nghi vấn - light](evidence/figma-wireframe-design/light/03%20Xếp%20hạng%20cặp%20nghi%20vấn.png) | ![Xếp hạng cặp nghi vấn - dark](evidence/figma-wireframe-design/dark/03%20Xếp%20hạng%20cặp%20nghi%20vấn.png) |
+| So sánh code side-by-side | ![So sánh code side-by-side - light](evidence/figma-wireframe-design/light/04%20So%20sánh%20code%20Side-by-Side.png) | ![So sánh code side-by-side - dark](evidence/figma-wireframe-design/dark/04%20So%20sánh%20code%20Side-by-Side.png) |
+| Cluster graph | ![Cluster graph - light](evidence/figma-wireframe-design/light/05%20Cluster%20Graph.png) | ![Cluster graph - dark](evidence/figma-wireframe-design/dark/05%20Cluster%20Graph.png) |
 
 ---
 
