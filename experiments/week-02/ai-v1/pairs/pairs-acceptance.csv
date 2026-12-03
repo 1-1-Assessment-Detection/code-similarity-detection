@@ -1,0 +1,6 @@
+pair_id,path_a,path_b,expected_risk,level,reason
+ACC01,datasets/week-02/original/solution-07.py,datasets/week-02/original/solution-09.py,low,,"Hai bài tự làm khác cách viết: bài A tách hàm đánh dấu rồi cộng mảng, bài B đếm số hợp số rồi lấy tổng trừ ngược"
+ACC02,datasets/week-02/copied/copy-06-level-1.py,datasets/week-02/original/solution-06.py,high,1,"Mức 1: chỉ thêm dòng trống, 1 dòng comment và gộp lệnh if n <= 2, giữ nguyên code và tên biến"
+ACC03,datasets/week-02/copied/copy-07-level-2.py,datasets/week-02/original/solution-07.py,high,2,"Mức 2: chỉ đổi tên hàm phụ với các biến bên trong, logic và vòng lặp giữ nguyên"
+ACC04,datasets/week-02/copied/copy-08-level-3.py,datasets/week-02/original/solution-08.py,high,3,"Mức 3: vẫn sàng theo bước 6 (6k ± 1), nhưng đổi vòng for sang while và đảo thứ tự xét p + 2 lên trước"
+ACC05,datasets/week-02/copied/copy-10-level-4.py,datasets/week-02/original/solution-10.py,high,4,"Mức 4: viết lại dùng bytearray với cắt mảng, nhưng vẫn giữ cách tìm danh sách số nguyên tố nhỏ tới căn bậc hai trước rồi mới sàng mảng lớn"

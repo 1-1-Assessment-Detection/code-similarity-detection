@@ -1,0 +1,30 @@
+{
+  "pair_id": "ACC01",
+  "path_a": "datasets/week-02/original/solution-07.py",
+  "path_b": "datasets/week-02/original/solution-09.py",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "prompt_version": "v1",
+  "timestamp": "2026-12-02T13:35:16.9518169+00:00",
+  "latency": 1.5867,
+  "usage": {
+    "prompt_tokens": 1049,
+    "completion_tokens": 170,
+    "reasoning_tokens": null
+  },
+  "http_status": 200,
+  "finish_reason": "stop",
+  "status": "ok",
+  "errors": [],
+  "raw_response": "{\"risk_level\":\"low\",\"matched_lines\":[{\"from_line\":6,\"to_line\":8}],\"ai_explanation\":\"Cả hai bài đều dùng sàng Eratosthenes để đếm số nguyên tố, nhưng chỉ trùng phần kiểm tra điều kiện biên n <= 2 trả về 0, vốn là cách xử lý thông dụng. Cấu trúc còn lại khác biệt: Bài A dùng mảng đánh dấu 1/0 và hàm phụ _mark, Bài B đếm số hợp số, xử lý số chẵn riêng và bước nhảy 2*p. Không có chi tiết đặc thù nào bị sao chép.\"}",
+  "parsed": {
+    "risk_level": "low",
+    "matched_lines": [
+      {
+        "from_line": 6,
+        "to_line": 8
+      }
+    ],
+    "ai_explanation": "Cả hai bài đều dùng sàng Eratosthenes để đếm số nguyên tố, nhưng chỉ trùng phần kiểm tra điều kiện biên n <= 2 trả về 0, vốn là cách xử lý thông dụng. Cấu trúc còn lại khác biệt: Bài A dùng mảng đánh dấu 1/0 và hàm phụ _mark, Bài B đếm số hợp số, xử lý số chẵn riêng và bước nhảy 2*p. Không có chi tiết đặc thù nào bị sao chép."
+  }
+}

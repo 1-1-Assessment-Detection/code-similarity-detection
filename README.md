@@ -10,7 +10,8 @@ Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho b
 code-similarity-detection/
 ├── docs/                         # Tài liệu dự án
 │   ├── 01-requirements/          # Yêu cầu và phạm vi
-│   ├── 02-design/                # Thiết kế hệ thống
+│   ├── design/                   # Thiết kế hệ thống (đã tạo)
+│   ├── database/                 # Thiết kế cơ sở dữ liệu (đã tạo)
 │   ├── api/                      # Hợp đồng API
 │   ├── 04-research/              # Nghiên cứu phương pháp
 │   ├── 05-project-management/    # Quản lý công việc
@@ -37,7 +38,8 @@ code-similarity-detection/
 | Thư mục | Nội dung nên lưu |
 | --- | --- |
 | `01-requirements/` | Yêu cầu từ mentor, phạm vi MVP, tiêu chí chấp nhận và các yêu cầu đã được nhóm thống nhất. |
-| `02-design/` | Sơ đồ kiến trúc, luồng xử lý quét, mô hình dữ liệu và quyết định thiết kế. |
+| `design/` | Sơ đồ kiến trúc, luồng xử lý quét và quyết định thiết kế. |
+| `database/` | Mô hình dữ liệu PostgreSQL; [`schema.dbml`](docs/database/schema.dbml) xem được dạng ERD trên dbdiagram.io. |
 | `api/` | Hợp đồng HTTP API với Nhóm 1.2: endpoint, xác thực, mẫu request/response, trạng thái và mã lỗi đã thống nhất. |
 | `04-research/` | Tài liệu tham khảo, khảo sát Tree-sitter/Winnowing, phương án phát hiện tương đồng và lý do chọn phương pháp. |
 | `research/` | Đề bài mẫu tuần 1 tại `sample-problem.md`, theo đường dẫn đã được người phụ trách yêu cầu. |
@@ -114,7 +116,56 @@ dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj
 dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-restore
 ```
 
-Chưa có project test hoặc ứng dụng backend để chạy.
+## Chạy `CodeSimilarity.Api`
+
+Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 8 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
+
+```powershell
+dotnet build srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http
+```
+
+Swagger UI chỉ bật ở môi trường Development, tại `http://localhost:5193/swagger`.
+
+### Cấu hình kết nối PostgreSQL
+
+API dùng Entity Framework Core với PostgreSQL và **không khởi động** nếu thiếu connection string `ConnectionStrings:DefaultConnection`. Mỗi thành viên lưu chuỗi kết nối của máy mình bằng user secrets (nằm ngoài repository, chỉ được nạp ở môi trường Development):
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
+```
+
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`.
+
+### Migration và dữ liệu mẫu
+
+`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` (`dotnet tool install --global dotnet-ef`). Chạy từ thư mục gốc repository:
+
+```powershell
+# Tạo database (nếu chưa có) và áp dụng migration
+dotnet ef database update --project srcs/backend/CodeSimilarity.Api
+
+# Thêm dữ liệu mẫu rồi thoát (chỉ chạy ở môi trường Development, chạy lại không tạo trùng)
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http -- --seed
+```
+
+Dữ liệu mẫu là dữ liệu tự tạo; điểm tương đồng và giải thích AI trong đó không phải kết quả phát hiện thật. Khi đổi entity, tạo migration mới bằng `dotnet ef migrations add <Tên> --project srcs/backend/CodeSimilarity.Api --output-dir Data/Migrations` và cập nhật `schema.dbml`.
+
+Chưa có project test.
+
+### Kiểm thử và thực nghiệm bộ lọc Lớp 1
+
+Chạy từ thư mục gốc repository với SDK hỗ trợ `net8.0` và .NET 8 Runtime.
+
+```powershell
+$project = 'experiments/week-02/layer-1/Layer1Experiment/Layer1Experiment.csproj'
+dotnet restore $project
+dotnet build $project --no-restore
+dotnet run --project $project --no-build -- --check
+dotnet run --project $project --no-build -- --run datasets experiments/week-02/layer-1/results
+```
+
+`--check` chạy các ca kiểm tra hành vi. `--run` đọc bộ dữ liệu mẫu và ghi `sample-output.json` cùng `benchmark-results.json` vào thư mục kết quả. Xem [báo cáo Issue #22](docs/preprocessing/issue-22-layer-1-report.md) để đọc cách tích hợp và diễn giải kết quả.
 
 ## GitHub Actions
 
