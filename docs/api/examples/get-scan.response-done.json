@@ -1,0 +1,39 @@
+{
+  "http_status": 200,
+  "body": {
+    "scan_id": "scan_2026_001",
+    "status": "done",
+    "results": [
+      {
+        "submission_id": "sub_001",
+        "student_id": "SV01",
+        "max_similarity": 86.5,
+        "matched_with_submission_id": "sub_014",
+        "matched_lines": [
+          {
+            "from_line": 3,
+            "to_line": 4
+          }
+        ],
+        "ai_explanation": "Hai bài cùng định nghĩa hàm tính bình phương ở dòng 3-4; bài được đối chiếu đổi tên tham số.",
+        "risk_level": "high",
+        "report_url": "https://example.com/reports/scan_2026_001/sub_001"
+      },
+      {
+        "submission_id": "sub_014",
+        "student_id": "SV14",
+        "max_similarity": 86.5,
+        "matched_with_submission_id": "sub_001",
+        "matched_lines": [
+          {
+            "from_line": 3,
+            "to_line": 4
+          }
+        ],
+        "ai_explanation": "Hai bài cùng định nghĩa hàm tính bình phương ở dòng 3-4; bài này đổi tên tham số.",
+        "risk_level": "high",
+        "report_url": "https://example.com/reports/scan_2026_001/sub_014"
+      }
+    ]
+  }
+}
