@@ -326,12 +326,3 @@
 | Cluster graph | ![Cluster graph - light](evidence/figma-wireframe-design/light/05%20Cluster%20Graph.png) | ![Cluster graph - dark](evidence/figma-wireframe-design/dark/05%20Cluster%20Graph.png) |
 
 ---
-
-# Ngoài task: đóng góp bổ sung
-
-| Hạng mục | Người làm | Link |
-| --- | --- | --- |
-| Tài liệu yêu cầu của mentor, `AGENTS.md`, README cấu trúc dự án, `.gitignore` | Hiền | commit [`b5cb442`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/b5cb442), [`106bedb`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/106bedb), [`d6d4a24`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d6d4a24), [`66b3d14`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/66b3d14) |
-| Class library `CodeSimilarity.Core`, dataset 10 bài C++ đếm số nguyên tố | Hiền | [PR #23](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/23), [PR #27](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/27) |
-| Giao diện frontend cơ bản (branch `26-...`, chưa merge) | Thiện | commit [`9cd6b25`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/9cd6b25) |
-| Review và merge toàn bộ PR của nhóm | Hiền | Danh sách PR ở trên |
