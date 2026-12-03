@@ -95,15 +95,25 @@
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `experiments/week-01/text-based/TextSimilarityExperiment/Program.cs` | Thêm mới | So sánh 45 cặp từ 10 bài Python bằng `string.Equals`, `string.Contains` và Levenshtein (ngưỡng 0,80), đối chiếu với `ground-truth.csv` rồi xuất file CSV |
 
-**Docs**
+**Docs / Kết quả**
 
 | File | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `experiments/week-01/text-based/results.csv` | Thêm mới | Kết quả của 45 cặp: nhãn đúng, kết quả từng phương pháp, khoảng cách và điểm Levenshtein |
 
-**Kết quả thử nghiệm:** *(tóm tắt)*
+**Kết quả thử nghiệm:**
+
+| Phương pháp | Phát hiện đúng | Báo nhầm | Bỏ sót | Loại đúng |
+| --- | ---: | ---: | ---: | ---: |
+| `string.Equals` | 0 | 0 | 5 | 40 |
+| `string.Contains` | 0 | 0 | 5 | 40 |
+| Levenshtein (≥ 0,80) | 1 | 0 | 4 | 40 |
+
+- So khớp chính xác đã bỏ sót tất cả 5 cặp sao chép.
+- Thuật toán Levenshtein chỉ phát hiện được cặp COPY-04 (mức 3, điểm 0,893).
+- Nếu giảm ngưỡng đánh dấu từ 0,80 xuống 0,55 để bắt được cặp sao chép mức 4 (điểm 0,552), thì 3 cặp bài không sao chép cũng bị đánh dấu nhầm.
 
 ---
 
