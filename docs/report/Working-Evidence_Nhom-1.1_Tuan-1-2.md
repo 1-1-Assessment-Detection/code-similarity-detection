@@ -121,21 +121,35 @@
 
 **Mô tả:** Tạo prompt, test với một model AI trên bộ dataset đã chuẩn bị, viết nhận xét về output của AI.
 
-**Link gợi ý:** [PR #14](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/14) · commit [`8ea2f61`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ea2f61), [`12cb179`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12cb179), [`4c89261`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/4c89261), [`1da1a21`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1da1a21)
+**Link gợi ý:** [PR #14](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/14) · commit [`8ea2f61`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ea2f61), [`12cb179`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12cb179), [`4c89261`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/4c89261)
 
 **Source code**
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `experiments/week-01/direct-ai/DirectAiExperiment/Program.cs` | Thêm mới | Ghép 45 cặp từ 10 bài Python, gửi từng cặp cho AI, đối chiếu với đáp án và lưu kết quả; chạy lại được để bổ sung cặp còn thiếu, đổi được model và dịch vụ AI qua cấu hình |
+| `.env.example` | Thêm mới | Mẫu cấu hình địa chỉ API, API key và model (không chứa key thật) |
 
-**Docs**
+**Docs / Kết quả**
 
-| File | Thêm mới / Sửa | Ý nghĩa |
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `experiments/week-01/direct-ai/prompt.md` | Thêm mới | Prompt `v1` hỏi trực tiếp: yêu cầu AI trả kết luận, điểm giống (0–100) và giải thích |
+| `experiments/week-01/direct-ai/results.csv` | Thêm mới | Kết quả 45 cặp: kết luận và điểm của AI, nhãn đúng, thời gian phản hồi, số token |
+| `experiments/week-01/direct-ai/responses/` | Thêm mới | 45 file phản hồi gốc của AI, mỗi cặp một file |
 
-**Nhận xét về output của AI:** *(tóm tắt)*
+**Kết quả thử nghiệm** (model `nvidia/nemotron-3-ultra-550b-a55b:free` qua OpenRouter):
+
+| Phát hiện đúng | Báo nhầm | Bỏ sót | Loại đúng | Thời gian trung bình mỗi cặp | Tổng token (vào / ra) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 0 | 0 | 40 | ~28,5 giây | 23.850 / 37.123 |
+
+**Nhận xét về output của AI:**
+
+- AI kết luận đúng cả 45 cặp; điểm giống của các cặp sao chép với bài gốc từ 90 trở lên, còn các cặp không sao chép cao nhất là 40.
+- Không câu trả lời nào nêu được số dòng cụ thể, dù prompt có yêu cầu.
+- Ở 4/5 cặp sao chép, AI suy đoán ngược chiều (cho rằng bài gốc chép từ bản sao).
+- Hạn chế của thử nghiệm: bộ dữ liệu nhỏ, bài ngắn và mới chạy một lượt.
 
 ---
 
