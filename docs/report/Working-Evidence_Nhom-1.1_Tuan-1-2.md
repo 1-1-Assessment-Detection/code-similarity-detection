@@ -232,7 +232,7 @@
 
 | File | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| `docs/design/high-level-design/so-do-hld.png` | | |
+| `docs/design/high-level-design/so-do-hld.jpg` | | |
 | `docs/design/low-level-design/so-do-lld.png` | | |
 
 ---
