@@ -1,14 +1,12 @@
 # Working Evidence — Nhóm 1.1 (Code Similarity Detection)
 
-**Kỳ báo cáo:** 2 tuần đầu sau khi nhận dự án (Tuần 1: 19/11 – 29/11/2026, Tuần 2: 30/11 – 03/12/2026)
-**Repository:** [1-1-Assessment-Detection/code-similarity-detection](https://github.com/1-1-Assessment-Detection/code-similarity-detection)
+**Bản báo cáo:** 2 tuần dự án 21/11 - Nay (3/12)
+**Repo:** [1-1-Assessment-Detection/code-similarity-detection](https://github.com/1-1-Assessment-Detection/code-similarity-detection)
 **Người tổng hợp:** Trần Minh Hiền (Team Lead)
-
-> **Cách điền:** mỗi task có sẵn 2 bảng *Source code* và *Docs* để bổ sung: file/thư mục, thêm mới hay chỉnh sửa, và ý nghĩa của file. Dòng "Link gợi ý" là commit/PR tìm được trong git history, cần đối chiếu lại trước khi nộp.
 
 ---
 
-## Bảng người phụ trách
+## Bảng người phụ trách task đã thực hiện.
 
 | Thành viên | Task |
 | --- | --- |
@@ -25,12 +23,11 @@
 
 ## Việc chung — Thống nhất với Nhóm 1.2
 
-- **Nội dung đã thống nhất:**
-  - Ngôn ngữ lập trình của bài mẫu: Nhóm 1.2 dùng C++, Nhóm 1.1 dùng Python.
+- **Nội dung đã chốt:**
+  - Ngôn ngữ của bài mẫu: Nhóm 1.2 dùng C++, Nhóm 1.1 dùng Python.
   - Cấu trúc API.
   - Request như thế nào, response ra sao.
   - Các mã HTTP status.
-- **Link gợi ý:** [PR #9](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/9) (đặc tả API)
 - **Evidence bổ sung:** *(biên bản họp / tin nhắn / ngày họp)*
 
 ---
@@ -45,13 +42,24 @@
 
 | File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `datasets/week-01/original/solution-01.py` | Thêm mới | Bài gốc 1: sàng Eratosthenes |
+| `datasets/week-01/original/solution-02.py` | Thêm mới | Bài gốc 2: sàng chỉ xét số lẻ |
+| `datasets/week-01/original/solution-03.py` | Thêm mới | Bài gốc 3: sàng phân đoạn |
+| `datasets/week-01/original/solution-04.py` | Thêm mới | Bài gốc 4: sàng tuyến tính |
+| `datasets/week-01/original/solution-05.py` | Thêm mới | Bài gốc 5: sàng `bytearray` với phép gán lát cắt |
+| `datasets/week-01/copied/copy-01-level-1.py` | Thêm mới | Sao chép bài 1, mức 1: đổi cách trình bày, khoảng trắng |
+| `datasets/week-01/copied/copy-02-level-2.py` | Thêm mới | Sao chép bài 2, mức 2: đổi tên tham số và biến |
+| `datasets/week-01/copied/copy-03-level-3.py` | Thêm mới | Sao chép bài 3, mức 3: viết lại các vòng lặp (`for`/`while`) |
+| `datasets/week-01/copied/copy-04-level-3.py` | Thêm mới | Sao chép bài 4, mức 3: đổi vòng lặp ngoài từ `for` sang `while` |
+| `datasets/week-01/copied/copy-05-level-4.py` | Thêm mới | Sao chép bài 5, mức 4: AI viết lại, giữ ý tưởng thuật toán |
+| `datasets/week-01/verify/verify_dataset.py` | Thêm mới | Script kiểm tra kết quả của 10 bài: ca biên, giá trị đã biết, đầu vào ngẫu nhiên có seed cố định, `n = 5.000.000` |
+| `.gitignore` | Sửa | Bỏ qua file bytecode của Python (`__pycache__/`, `*.py[cod]`) |
 
 **Docs**
 
 | File | Thêm mới / Sửa | Ý nghĩa |
 | --- | --- | --- |
-| | | |
+| `datasets/week-01/ground-truth.csv` | Thêm mới | Đáp án chuẩn: bản sao nào lấy từ bài gốc nào, mức sao chép và nội dung thay đổi |
 
 ---
 
