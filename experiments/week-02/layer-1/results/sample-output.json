@@ -1,0 +1,23 @@
+[
+  {
+    "submissionIdA": "submission_001",
+    "submissionIdB": "submission_002",
+    "similarityScore": 100,
+    "matchedRegions": [
+      {
+        "submissionA": {
+          "fromLine": 2,
+          "fromColumn": 5,
+          "toLine": 5,
+          "toColumn": 17
+        },
+        "submissionB": {
+          "fromLine": 2,
+          "fromColumn": 5,
+          "toLine": 5,
+          "toColumn": 18
+        }
+      }
+    ]
+  }
+]
