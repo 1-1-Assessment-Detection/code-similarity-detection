@@ -25,18 +25,42 @@
 
 - **Nội dung đã chốt:**
   - Ngôn ngữ của bài mẫu: Nhóm 1.2 dùng C++, Nhóm 1.1 dùng Python.
-  - Cấu trúc API.
-  - Request như thế nào, response ra sao.
-  - Các mã HTTP status.
-- **Evidence bổ sung:** *(biên bản họp / tin nhắn / ngày họp)*
+  - Cấu trúc API: giữ nguyên hai endpoint theo file requirment (`POST /api/v1/similarity/scans` và `GET /api/v1/similarity/scans/{scan_id}`).
+  - Request và response: giữ nguyên cấu trúc theo file mentor.
+  - Các mã HTTP status: lấy bảng 12 mã do Nhóm 1.1 đề xuất làm chuẩn.
+  - Trạng thái quét: `processing` (đang quét), `done` (quét thành công), `failed` (quét thất bại).
+  - Thêm cấu trúc Error Response JSON gồm `error.code`, `error.message` và `error.details` (nếu cần).
+  - Nhóm 1.2 dựa vào đó làm Mock API và polling mỗi 5 giây.
+
+### Evidence 1 — Thống nhất request/response (26/11/2026)
+
+**Thống nhất về API scan:**
+
+![Trao đổi chọn mẫu API scan với Nhóm 1.2](evidence/01-chat-thong-nhat-mau-api-scan.png)
+
+**Mẫu gửi yêu cầu quét và phản hồi `202 Accepted`:**
+
+![Mẫu request và response của API gửi yêu cầu quét](evidence/02-mau-request-response-scan.png)
+
+**Mẫu phản hồi kết quả quét `200 OK`:**
+
+![Mẫu response kết quả quét](evidence/03-mau-response-ket-qua-quet.png)
+
+### Evidence 2 — Thống nhất mã HTTP status (26/11/2026)
+
+**Bảng mã HTTP status Nhóm 1.1 đề xuất:**
+
+![Bảng 12 mã HTTP status](evidence/04-bang-http-status-code.png)
+
+**Team lead Nhóm 1.2 đồng ý:**
+
+![Tin nhắn xác nhận của team lead Nhóm 1.2](evidence/05-chat-nhom-1.2-dong-y.png)
 
 ---
 
 ## Task 1 — Chuẩn bị bộ dữ liệu Python, đề đếm số nguyên tố nhỏ hơn n *(Nhân, Huy)*
 
-**Mô tả:** 10 bài: 5 bài tự giải bằng các thuật toán khác nhau; 5 bài sao chép từ 5 bài trên bằng các thay đổi như đổi cách trình bày, đổi tên biến, đổi vòng lặp (for ↔ while), đổi cách đánh dấu, viết tương đương.
-
-**Link gợi ý:** [PR #12](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/12) · commit [`c11949a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/c11949a), [`8f2e750`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8f2e750) · đề bài mẫu: [PR #8](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/8)
+**Mô tả:** 10 bài: 5 bài tự giải bằng các cách khác nhau; 5 bài sao chép từ 5 bài trên bằng các thay đổi như đổi cách trình bày, đổi tên biến, đổi vòng lặp (for ↔ while), đổi cách đánh dấu, viết tương đương.
 
 **Source code / Dữ liệu**
 
@@ -63,7 +87,7 @@
 
 ---
 
-## Task 2 — Chương trình thử nghiệm so sánh code dạng văn bản (chuỗi) *(Nhân, Huy)*
+## Task 2 — Chương trình test để so sánh code dạng văn bản (chuỗi) *(Nhân, Huy)*
 
 **Link gợi ý:** [PR #19](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/19) · commit [`81b61b7`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/81b61b7), [`8aafc83`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8aafc83)
 
