@@ -1,0 +1,295 @@
+# Working Evidence — Nhóm 1.1 (Code Similarity Detection)
+
+**Kỳ báo cáo:** 2 tuần đầu sau khi nhận dự án (Tuần 1: 19/11 – 29/11/2026, Tuần 2: 30/11 – 03/12/2026)
+**Repository:** [1-1-Assessment-Detection/code-similarity-detection](https://github.com/1-1-Assessment-Detection/code-similarity-detection)
+**Người tổng hợp:** Trần Minh Hiền (Team Lead)
+
+> **Cách điền:** mỗi task có sẵn 2 bảng *Source code* và *Docs* để bổ sung: file/thư mục, thêm mới hay chỉnh sửa, và ý nghĩa của file. Dòng "Link gợi ý" là commit/PR tìm được trong git history, cần đối chiếu lại trước khi nộp.
+
+---
+
+## Bảng người phụ trách
+
+| Thành viên | Task |
+| --- | --- |
+| Nhân | 1, 2, 7 |
+| Huy | 1, 2 |
+| Vũ | 3, 4, 11 |
+| Nguyên | 3, 4, 10, 12 |
+| Hiền | 5, 8, 9 |
+| Thiện | 6, 13 |
+
+---
+
+# TUẦN 1
+
+## Việc chung — Thống nhất với Nhóm 1.2
+
+- **Nội dung đã thống nhất:**
+  - Ngôn ngữ lập trình của bài mẫu: Nhóm 1.2 dùng C++, Nhóm 1.1 dùng Python.
+  - Cấu trúc API.
+  - Request như thế nào, response ra sao.
+  - Các mã HTTP status.
+- **Link gợi ý:** [PR #9](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/9) (đặc tả API)
+- **Evidence bổ sung:** *(biên bản họp / tin nhắn / ngày họp)*
+
+---
+
+## Task 1 — Chuẩn bị bộ dữ liệu Python, đề đếm số nguyên tố nhỏ hơn n *(Nhân, Huy)*
+
+**Mô tả:** 10 bài: 5 bài tự giải bằng các thuật toán khác nhau; 5 bài sao chép từ 5 bài trên bằng các thay đổi như đổi cách trình bày, đổi tên biến, đổi vòng lặp (for ↔ while), đổi cách đánh dấu, viết tương đương.
+
+**Link gợi ý:** [PR #12](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/12) · commit [`c11949a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/c11949a), [`8f2e750`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8f2e750) · đề bài mẫu: [PR #8](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/8)
+
+**Source code / Dữ liệu**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+---
+
+## Task 2 — Chương trình thử nghiệm so sánh code dạng văn bản (chuỗi) *(Nhân, Huy)*
+
+**Link gợi ý:** [PR #19](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/19) · commit [`81b61b7`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/81b61b7), [`8aafc83`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8aafc83)
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Kết quả thử nghiệm:** *(tóm tắt)*
+
+---
+
+## Task 3 — Tạo prompt và thử nghiệm đánh giá mã nguồn bằng AI *(Vũ, Nguyên)*
+
+**Mô tả:** Tạo prompt, test với một model AI trên bộ dataset đã chuẩn bị, viết nhận xét về output của AI.
+
+**Link gợi ý:** [PR #14](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/14) · commit [`8ea2f61`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ea2f61), [`12cb179`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12cb179), [`4c89261`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/4c89261), [`1da1a21`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1da1a21)
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Nhận xét về output của AI:** *(tóm tắt)*
+
+---
+
+## Task 4 — Báo cáo đánh giá 2 cách phát hiện code tương đồng *(Vũ, Nguyên)*
+
+**Link gợi ý:** [PR #20](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/20) · commit [`1bebd06`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1bebd06), [`8b4bde1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8b4bde1), [`50589f1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/50589f1), [`63da178`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/63da178), [`083388c`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/083388c)
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Kết luận của báo cáo:** *(so sánh ưu nhược điểm, hướng cải thiện)*
+
+---
+
+## Task 5 — Viết file JSON mẫu request/response theo API đã thống nhất *(Hiền)*
+
+**Link gợi ý:** [PR #9](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/9) · commit [`1ac5436`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/1ac5436), [`954dcbd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/954dcbd), [`eac2830`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/eac2830)
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/api/API_CONTRACT.md` | | |
+| `docs/api/api-scans-sample.json` | | |
+
+---
+
+## Task 6 — Sơ đồ tuần tự giao tiếp giữa 2 hệ thống, chi tiết các trường *(Thiện)*
+
+**Link gợi ý:** [PR #13](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/13) · commit [`9c26659`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/9c26659), [`bc2f4e9`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/bc2f4e9), [`9892ae2`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/9892ae2)
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/api/diagrams/inter-system-api-workflow-sequence.mmd` | | |
+| `docs/api/diagrams/inter-system-api-workflow-sequence.svg` | | |
+
+---
+
+# TUẦN 2
+
+## Task 7 — Thêm 10 đề, 20 file giải (Python + C++) và hàm lọc template code *(Nhân)*
+
+**Mô tả:** Tìm thêm 10 đề, tạo 20 file giải bằng Python và C++. Dựa trên bộ dữ liệu đó xây dựng hàm lọc template code nhưng giữ nguyên phần lời giải.
+
+**Link gợi ý:** [PR #32](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/32) · commit [`d1d8302`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d1d8302), [`8ed56e5`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/8ed56e5) *(2 commit này trên git do tài khoản `HuyShark2709` đẩy lên, hãy kiểm tra lại người phụ trách)*
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `srcs/backend/CodeSimilarity.Core/Preprocessing/` | | |
+| `datasets/code_templates/` | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/preprocessing/template-filter.md` | | |
+
+---
+
+## Task 8 — Thiết kế DB, cài ORM, thiết kế entity, chạy migration *(Hiền)*
+
+**Link gợi ý:** branch `24-khởi-tạo-database-xác-thực-api-key-và-triển-khai-http-api` (chưa merge) · commit [`ea5bbf0`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/ea5bbf0), [`d9a606a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d9a606a), [`3fa0a7a`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3fa0a7a), [`10bf449`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/10bf449)
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `srcs/backend/CodeSimilarity.Api/` | | |
+| `.../Data/Entities/` | | |
+| `.../Data/AppDbContext.cs` | | |
+| `.../Data/Migrations/` | | |
+| `.../Data/SampleDataSeeder.cs` | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/database/schema.dbml` | | |
+
+---
+
+## Task 9 — Thiết kế HLD, LLD của dự án *(Hiền)*
+
+**Link gợi ý:** [PR #31](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/31) · commit [`5fdc448`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/5fdc448)
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/design/high-level-design/so-do-hld.png` | | |
+| `docs/design/low-level-design/so-do-lld.png` | | |
+
+---
+
+## Task 10 — Thêm 10 bài vào dataset *(Nguyên)*
+
+**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`3a5a117`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3a5a117), [`66a68fd`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/66a68fd)
+
+**Dữ liệu**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `datasets/week-02/` | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `datasets/week-02/README.md` | | |
+
+---
+
+## Task 11 — System prompt v1, output JSON, chạy test 5 cặp mẫu *(Vũ)*
+
+**Mô tả:** Dựa trên prompt tuần 1 viết system prompt v1, output JSON gồm `risk_level`, `matched_line`, `explanation`; chạy test trên 5 cặp mẫu, lưu kết quả từng cặp; viết docs hướng dẫn cấu hình; sửa các lỗi phát sinh.
+
+**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`51151f8`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/51151f8), [`e5fefdc`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/e5fefdc), [`5d23be5`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/5d23be5), [`612d2fc`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/612d2fc), [`7afb6cb`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/7afb6cb), [`5c70dd9`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/5c70dd9), [`cf5c5d3`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/cf5c5d3), [`b3763e7`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/b3763e7)
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `experiments/week-02/ai-v1/AiV1Experiment/` | | |
+| `experiments/week-02/ai-v1/AiV1Experiment.Tests/` | | |
+| `experiments/week-02/ai-v1/prompt/` | | |
+
+**Docs / Kết quả**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `experiments/week-02/ai-v1/README.md` | | |
+| `experiments/week-02/ai-v1/results/` | | |
+
+**Lỗi đã sửa:** *(ví dụ BUG-01: `--show-prompt` kèm `--run` không dừng sau khi in prompt)*
+
+---
+
+## Task 12 — Test script các trường hợp lỗi, tổng hợp và viết báo cáo *(Nguyên)*
+
+**Mô tả:** Test các trường hợp: đầu vào lỗi, CSV thiếu cột, JSON sai định dạng. Tổng hợp và viết báo cáo.
+
+**Link gợi ý:** [PR #33](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/33) · commit [`6150158`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/6150158), [`3b0ebf1`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3b0ebf1), [`764651d`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/764651d), [`12f52ae`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/12f52ae), [`3cf59f2`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/3cf59f2)
+
+**Source code**
+
+| File / Thư mục | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| | | |
+
+**Docs**
+
+| File | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| `docs/research/week-02/` | | |
+| `experiments/week-02/ai-v1/pairs/` | | |
+
+**Kết quả kiểm thử:** *(tóm tắt)*
+
+---
+
+## Task 13 — Thiết kế wireframe UI của ứng dụng trên Figma *(Thiện)*
+
+**Mô tả:** Thiết kế wireframe UI của ứng dụng dự kiến trên Figma, gồm 5 màn hình chính:
+
+1. Tạo phiên quét.
+2. Danh sách phiên quét.
+3. Xếp hạng cặp nghi vấn.
+4. So sánh code side-by-side.
+5. Cluster graph.
+
+**Link Figma:** *(bổ sung)*
+
+**Thiết kế**
+
+| Màn hình | Thêm mới / Sửa | Ý nghĩa |
+| --- | --- | --- |
+| Tạo phiên quét | | |
+| Danh sách phiên quét | | |
+| Xếp hạng cặp nghi vấn | | |
+| So sánh code side-by-side | | |
+| Cluster graph | | |
+
+---
+
+# Ngoài task: đóng góp bổ sung
+
+| Hạng mục | Người làm | Link |
+| --- | --- | --- |
+| Tài liệu yêu cầu của mentor, `AGENTS.md`, README cấu trúc dự án, `.gitignore` | Hiền | commit [`b5cb442`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/b5cb442), [`106bedb`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/106bedb), [`d6d4a24`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/d6d4a24), [`66b3d14`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/66b3d14) |
+| Class library `CodeSimilarity.Core`, dataset 10 bài C++ đếm số nguyên tố | Hiền | [PR #23](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/23), [PR #27](https://github.com/1-1-Assessment-Detection/code-similarity-detection/pull/27) |
+| Giao diện frontend cơ bản (branch `26-...`, chưa merge) | Thiện | commit [`9cd6b25`](https://github.com/1-1-Assessment-Detection/code-similarity-detection/commit/9cd6b25) |
+| Review và merge toàn bộ PR của nhóm | Hiền | Danh sách PR ở trên |
