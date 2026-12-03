@@ -2,7 +2,7 @@
 
 Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho bài tập lập trình nộp một file. Hệ thống nhận bài qua HTTP API từ Nhóm 1.2 hoặc qua giao diện upload `.zip` để kiểm thử độc lập, loại bỏ code khung mẫu, phân tích mức độ tương đồng và trả kết quả cho Nhóm 1.2. Phạm vi ban đầu tập trung vào C++ và Python.
 
-> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md) và [JSON ví dụ](docs/api/api-scans-sample.json), `.gitignore`, `AGENTS.md` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
+> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md), [JSON ví dụ](docs/api/api-scans-sample.json), giao diện React/Vite trong `src/frontend/` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
 
 ## Cấu trúc thư mục dự kiến
 
@@ -86,6 +86,24 @@ Mỗi thực nghiệm nên ghi phiên bản code/phương pháp, cấu hình, t�
 4. Thư mục hiện có `docs/requirments/` là đường dẫn cũ của tài liệu mentor. Khi nhóm quyết định chuyển sang `docs/01-requirements/`, chuyển file bằng một thay đổi riêng và cập nhật mọi liên kết, đặc biệt trong `AGENTS.md` và README này.
 
 Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm trong [`AGENTS.md`](AGENTS.md).
+
+## Chạy giao diện React
+
+Frontend hiện ở `src/frontend/`, dùng React 19 và Vite. Giao diện gồm năm màn hình theo thiết kế Figma, hỗ trợ light/dark theme và đang dùng dữ liệu minh họa; thao tác tạo phiên quét chưa gọi backend thật.
+
+Từ thư mục `src/frontend/`:
+
+```powershell
+npm install
+npm run dev
+```
+
+Kiểm tra trước khi bàn giao:
+
+```powershell
+npm run build
+npm test
+```
 
 ## Build `CodeSimilarity.Core`
 

@@ -42,3 +42,8 @@ appsettings.*.local.json
 # Python bytecode
 __pycache__/
 *.py[cod]
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+.vite/

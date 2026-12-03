@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="51" height="51" viewBox="0 0 51 51" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="sun">
+<path id="Vector" d="M25.5 1.5V5.5M25.5 45.5V49.5M1.5 25.5H5.5M45.5 25.5H49.5M8.5 8.5L11.5 11.5M39.5 39.5L42.5 42.5M8.5 42.5L11.5 39.5M39.5 11.5L42.5 8.5" stroke-width="3" stroke-linecap="round" stroke="#FBBF24"/>
+<path id="Vector_2" d="M25.5 39.5C33.232 39.5 39.5 33.232 39.5 25.5C39.5 17.768 33.232 11.5 25.5 11.5C17.768 11.5 11.5 17.768 11.5 25.5C11.5 33.232 17.768 39.5 25.5 39.5Z" fill="#FBBF24"/>
+</g>
+</svg>
