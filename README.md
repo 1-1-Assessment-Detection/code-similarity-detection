@@ -2,7 +2,7 @@
 
 Dự án xây dựng hệ thống phát hiện mã nguồn tương đồng cho bài tập lập trình nộp một file. Hệ thống nhận bài qua HTTP API từ Nhóm 1.2 hoặc qua giao diện upload `.zip` để kiểm thử độc lập, loại bỏ code khung mẫu, phân tích mức độ tương đồng và trả kết quả cho Nhóm 1.2. Phạm vi ban đầu tập trung vào C++ và Python.
 
-> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md), [JSON ví dụ](docs/api/api-scans-sample.json), giao diện React/Vite trong `src/frontend/` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
+> **Trạng thái:** Cấu trúc dưới đây là **dự kiến**, dùng để thống nhất nơi lưu tài liệu, mã nguồn, dữ liệu và kết quả thực nghiệm. Các thư mục chưa được tạo chỉ vì xuất hiện trong sơ đồ. Repository hiện có tài liệu mentor tại [`docs/requirments/nhom-1.1-code-similarity-detection.md`](docs/requirments/nhom-1.1-code-similarity-detection.md), [đề bài mẫu tuần 1](docs/research/sample-problem.md), [đặc tả API quét](docs/api/API_CONTRACT.md), [JSON ví dụ](docs/api/api-scans-sample.json), giao diện React/Vite trong `srcs/frontend/` và class library `CodeSimilarity.Core` trong `srcs/backend/`; chưa có ứng dụng backend để chạy.
 
 ## Cấu trúc thư mục dự kiến
 
@@ -18,7 +18,7 @@ code-similarity-detection/
 │   ├── 06-testing/               # Kế hoạch và báo cáo kiểm thử
 │   ├── 07-delivery/              # Tài liệu bàn giao
 │   └── research/                 # Đề bài mẫu tuần 1 (đã tạo)
-├── src/                          # Mã nguồn sản phẩm
+├── srcs/                         # Mã nguồn sản phẩm
 │   ├── backend/
 │   ├── frontend/
 │   ├── code-analysis/
@@ -49,7 +49,7 @@ code-similarity-detection/
 
 `docs/04-research/` dành cho **cơ sở nghiên cứu và lựa chọn phương pháp**; dữ liệu chạy và số liệu đo đạc đặt trong `experiments/`.
 
-### `src/` — Mã nguồn sản phẩm
+### `srcs/` — Mã nguồn sản phẩm
 
 | Thư mục | Trách nhiệm |
 | --- | --- |
@@ -58,7 +58,7 @@ code-similarity-detection/
 | `code-analysis/` | Tiền xử lý mã nguồn, loại code khung mẫu, phân tích cú pháp/dấu vân tay và lọc cặp nghi vấn ở Lớp 1. |
 | `ai-harness/` | Prompt có phiên bản, kiểm soát JSON đầu ra, công cụ tra cứu và vòng tự kiểm tra cho ca khó ở Lớp 2. |
 
-`src/` chứa phần sẽ được tích hợp vào sản phẩm. Script thử nghiệm một phương pháp hoặc kết quả đo riêng của nó thuộc `experiments/`.
+`srcs/` chứa phần sẽ được tích hợp vào sản phẩm. Script thử nghiệm một phương pháp hoặc kết quả đo riêng của nó thuộc `experiments/`.
 
 ### `datasets/` — Dữ liệu nghiên cứu
 
@@ -82,7 +82,7 @@ Mỗi thực nghiệm nên ghi phiên bản code/phương pháp, cấu hình, t�
 
 ## Quy tắc đặt file và cập nhật cấu trúc
 
-1. Chọn thư mục theo **mục đích của file**: tài liệu trong `docs/`, mã sản phẩm trong `src/`, bài nộp và ground truth trong `datasets/`, mã chạy thử cùng kết quả trong `experiments/`.
+1. Chọn thư mục theo **mục đích của file**: tài liệu trong `docs/`, mã sản phẩm trong `srcs/`, bài nộp và ground truth trong `datasets/`, mã chạy thử cùng kết quả trong `experiments/`.
 2. Đặt tên file dễ nhận biết, giữ một nguồn dữ liệu chuẩn và liên kết đến nguồn đó khi cần sử dụng ở nhiều nơi.
 3. Chỉ tạo nhánh thư mục khi có nội dung thực tế; không commit thư mục trống. Khi cấu trúc được triển khai, cập nhật bảng này nếu trách nhiệm thư mục thay đổi.
 4. Thư mục hiện có `docs/requirments/` là đường dẫn cũ của tài liệu mentor. Khi nhóm quyết định chuyển sang `docs/01-requirements/`, chuyển file bằng một thay đổi riêng và cập nhật mọi liên kết, đặc biệt trong `AGENTS.md` và README này.
@@ -91,9 +91,9 @@ Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm
 
 ## Chạy giao diện React
 
-Frontend hiện ở `src/frontend/`, dùng React 19 và Vite. Giao diện gồm năm màn hình theo thiết kế Figma, hỗ trợ light/dark theme và đang dùng dữ liệu minh họa; thao tác tạo phiên quét chưa gọi backend thật.
+Frontend hiện ở `srcs/frontend/`, dùng React 19 và Vite. Giao diện gồm năm màn hình theo thiết kế Figma, hỗ trợ light/dark theme và đang dùng dữ liệu minh họa; thao tác tạo phiên quét chưa gọi backend thật.
 
-Từ thư mục `src/frontend/`:
+Từ thư mục `srcs/frontend/`:
 
 ```powershell
 npm install
