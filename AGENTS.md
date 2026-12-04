@@ -39,8 +39,8 @@ Không mặc định các framework, phiên bản, package hoặc nhà cung cấ
 
 Repository hiện có tài liệu, dữ liệu thực nghiệm, `srcs/backend/CodeSimilarity.Core/` và `srcs/backend/CodeSimilarity.Api/`. Cấu trúc dưới đây là dự kiến cho các phần còn lại:
 
-- `src/backend/`: Backend, API, xử lý quét và truy cập dữ liệu.
-- `src/frontend/`: Ứng dụng web React.
+- `srcs/backend/`: Backend, API, xử lý quét và truy cập dữ liệu.
+- `srcs/frontend/`: Ứng dụng web React.
 - `tests/`: Kiểm thử tự động cho backend, frontend và tích hợp.
 - `datasets/`: Bộ dữ liệu thực nghiệm và ground truth, ví dụ `datasets/week-01/`.
 - `docs/`: Tài liệu dự án và API Contract.
@@ -98,7 +98,7 @@ Repository hiện có `srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.cspr
 
 - Backend: `dotnet restore`, `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes` với solution/project và cấu hình thực tế.
 - Thực nghiệm Lớp 1 nằm tại `experiments/week-02/layer-1/Layer1Experiment/Layer1Experiment.csproj`. Từ thư mục gốc repository, dùng `--check` để kiểm tra hành vi và `--run` để chạy dữ liệu mẫu. Lệnh đầy đủ nằm trong [README.md](README.md#kiểm-thử-và-thực-nghiệm-bộ-lọc-lớp-1).
-- Frontend: dùng script `install`/`dev`/`build`/`lint`/`test` thực sự có trong `src/frontend/package.json` và package manager đã chốt.
+- Frontend: dùng script `install`/`dev`/`build`/`lint`/`test` thực sự có trong `srcs/frontend/package.json` và package manager đã chốt.
 - Database: dùng quy trình migration và database test riêng đã được nhóm công bố.
 
 Chạy lệnh trong đúng thư mục; không báo đã build hoặc test thành công nếu chưa chạy. Nêu rõ lệnh không thể chạy và lý do.
