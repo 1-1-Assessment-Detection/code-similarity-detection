@@ -135,7 +135,31 @@ API dùng Entity Framework Core với PostgreSQL và **không khởi động** n
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
 ```
 
-Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`.
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings.json` hay `appsettings.Development.json`.
+
+### Cấu hình riêng trên máy và database Neon
+
+Ở môi trường Development, API nạp thêm `srcs/backend/CodeSimilarity.Api/appsettings.Local.json` nếu có. File này nằm trong `.gitignore`, không được đưa vào bản publish và **ghi đè user secrets**; biến môi trường và tham số dòng lệnh vẫn được ưu tiên hơn.
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=<endpoint>-pooler.<region>.aws.neon.tech;Port=5432;Database=neondb;Username=<user>;Password=<mật-khẩu>;SSL Mode=VerifyFull",
+    "MigrationConnection": "Host=<endpoint>.<region>.aws.neon.tech;Port=5432;Database=neondb;Username=<user>;Password=<mật-khẩu>;SSL Mode=VerifyFull"
+  }
+}
+```
+
+API dùng `DefaultConnection` (endpoint pooled). `MigrationConnection` (kết nối trực tiếp) chỉ để chạy migration, API không tự đọc khóa này:
+
+```powershell
+$settings = Get-Content srcs/backend/CodeSimilarity.Api/appsettings.Local.json -Raw | ConvertFrom-Json
+$env:ConnectionStrings__DefaultConnection = $settings.ConnectionStrings.MigrationConnection
+dotnet ef database update --project srcs/backend/CodeSimilarity.Api
+Remove-Item Env:ConnectionStrings__DefaultConnection
+```
+
+Project Neon được khai báo trong [`neon.ts`](neon.ts). Sau khi `npm install`, `npm i -g neon@latest` và `neon login`, liên kết project bằng `neon link`, rồi `neon env pull` để lấy chuỗi kết nối dạng URL vào `.env.local`; chuyển các giá trị đó sang định dạng Npgsql như mẫu trên. `npm run build` ở thư mục gốc là lệnh tắt để build Web API.
 
 ### Migration và dữ liệu mẫu
 
@@ -151,7 +175,42 @@ dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http -- --
 
 Dữ liệu mẫu là dữ liệu tự tạo; điểm tương đồng và giải thích AI trong đó không phải kết quả phát hiện thật. Khi đổi entity, tạo migration mới bằng `dotnet ef migrations add <Tên> --project srcs/backend/CodeSimilarity.Api --output-dir Data/Migrations` và cập nhật `schema.dbml`.
 
-Chưa có project test.
+### API quét và hàng đợi
+
+API đã triển khai `POST /api/v1/similarity/scans` và `GET /api/v1/similarity/scans/{scan_id}` theo [đặc tả đề xuất](docs/api/API_CONTRACT.md). Cả hai yêu cầu header `X-API-Key` khớp cấu hình `Api:Key`; API **không khởi động** nếu thiếu khóa này. Đặt khóa trong `appsettings.Local.json` (`"Api": { "Key": "<khóa>" }`), user secrets hoặc biến môi trường `Api__Key`. Trong Swagger UI, nhập khóa ở nút **Authorize**.
+
+`POST` lưu phiên quét với trạng thái `queued`, đưa vào hàng đợi trong bộ nhớ (`Scanning/ScanQueue.cs`) và trả `202`. Một worker nền (`Scanning/ScanWorker.cs`) xử lý lần lượt từng phiên theo thứ tự vào trước, ra trước. Khi khởi động lại, các phiên còn `queued`/`processing` được nạp lại theo `created_at`. Chỉ chạy **một** instance API trên mỗi database.
+
+Hành vi hiện tại ở các điểm hợp đồng chưa chốt:
+
+- Mới chạy bộ lọc Lớp 1; `ai_explanation`, `risk_level` và `report_url` trả `null`.
+- `results` chỉ gồm bài có ít nhất một cặp điểm lớn hơn 0; hòa điểm cao nhất thì chọn `submission_id` đối chiếu nhỏ hơn theo thứ tự ký tự.
+- Phiên lỗi trả `200` với `status: "failed"`; lý do lỗi chỉ lưu trong database.
+- `template_code` được phép bỏ trống; `language` nhận `python` hoặc `cpp`; chưa giới hạn số bài ngoài giới hạn dung lượng request mặc định của ASP.NET Core.
+
+### Quan sát hàng đợi
+
+Chạy API với độ trễ giả lập (chỉ có tác dụng ở môi trường Development):
+
+```powershell
+dotnet run --project srcs/backend/CodeSimilarity.Api --launch-profile http -- --Scanning:DemoDelaySeconds=8
+```
+
+Ở terminal thứ hai, gửi vài phiên quét liên tiếp rồi theo dõi trạng thái:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo-queue.ps1
+```
+
+Log của API có tiền tố `[QUEUE]` cho các bước enqueued, started và done. `GET` trả `processing` cho cả phiên đang chờ lẫn đang chạy. Script ghi dữ liệu thật (`assignment_id = DEMO_QUEUE`) vào database mà API đang dùng.
+
+### Kiểm thử tự động của API
+
+```powershell
+dotnet test tests/CodeSimilarity.Api.Tests
+```
+
+Các test này không cần PostgreSQL.
 
 ### Kiểm thử và thực nghiệm bộ lọc Lớp 1
 
