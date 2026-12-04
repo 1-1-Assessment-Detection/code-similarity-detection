@@ -135,7 +135,31 @@ API dùng Entity Framework Core với PostgreSQL và **không khởi động** n
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=code_similarity;Username=postgres;Password=<mật-khẩu>" --project srcs/backend/CodeSimilarity.Api
 ```
 
-Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings*.json`.
+Ở môi trường khác, dùng biến môi trường `ConnectionStrings__DefaultConnection`. Không ghi mật khẩu vào `appsettings.json` hay `appsettings.Development.json`.
+
+### Cấu hình riêng trên máy và database Neon
+
+Ở môi trường Development, API nạp thêm `srcs/backend/CodeSimilarity.Api/appsettings.Local.json` nếu có. File này nằm trong `.gitignore`, không được đưa vào bản publish và **ghi đè user secrets**; biến môi trường và tham số dòng lệnh vẫn được ưu tiên hơn.
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=<endpoint>-pooler.<region>.aws.neon.tech;Port=5432;Database=neondb;Username=<user>;Password=<mật-khẩu>;SSL Mode=VerifyFull",
+    "MigrationConnection": "Host=<endpoint>.<region>.aws.neon.tech;Port=5432;Database=neondb;Username=<user>;Password=<mật-khẩu>;SSL Mode=VerifyFull"
+  }
+}
+```
+
+API dùng `DefaultConnection` (endpoint pooled). `MigrationConnection` (kết nối trực tiếp) chỉ để chạy migration, API không tự đọc khóa này:
+
+```powershell
+$settings = Get-Content srcs/backend/CodeSimilarity.Api/appsettings.Local.json -Raw | ConvertFrom-Json
+$env:ConnectionStrings__DefaultConnection = $settings.ConnectionStrings.MigrationConnection
+dotnet ef database update --project srcs/backend/CodeSimilarity.Api
+Remove-Item Env:ConnectionStrings__DefaultConnection
+```
+
+Project Neon được khai báo trong [`neon.ts`](neon.ts). Sau khi `npm install`, `npm i -g neon@latest` và `neon login`, liên kết project bằng `neon link`, rồi `neon env pull` để lấy chuỗi kết nối dạng URL vào `.env.local`; chuyển các giá trị đó sang định dạng Npgsql như mẫu trên. `npm run build` ở thư mục gốc là lệnh tắt để build Web API.
 
 ### Migration và dữ liệu mẫu
 

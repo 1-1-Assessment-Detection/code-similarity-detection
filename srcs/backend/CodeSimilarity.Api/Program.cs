@@ -2,11 +2,21 @@ using CodeSimilarity.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsDevelopment())
+{
+    // Per-machine settings kept out of git. They override user secrets;
+    // environment variables and command-line arguments are re-added so they still win.
+    builder.Configuration
+        .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables()
+        .AddCommandLine(args);
+}
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "Missing connection string 'ConnectionStrings:DefaultConnection'. Set it with user secrets or an environment variable (see README.md).");
+        "Missing connection string 'ConnectionStrings:DefaultConnection'. Set it in appsettings.Local.json, user secrets or an environment variable (see README.md).");
 }
 
 builder.Services.AddAppDatabase(connectionString);
