@@ -1,0 +1,26 @@
+submission_id,path,language,problem,type,source,original_id,level
+ORIG-01,datasets/week-01/original/solution-01.py,python,LeetCode 204 - Count Primes,original,Kế thừa bộ mẫu Tuần 1 (#2),,
+ORIG-02,datasets/week-01/original/solution-02.py,python,LeetCode 204 - Count Primes,original,Kế thừa bộ mẫu Tuần 1 (#2),,
+ORIG-03,datasets/week-01/original/solution-03.py,python,LeetCode 204 - Count Primes,original,Kế thừa bộ mẫu Tuần 1 (#2),,
+ORIG-04,datasets/week-01/original/solution-04.py,python,LeetCode 204 - Count Primes,original,Kế thừa bộ mẫu Tuần 1 (#2),,
+ORIG-05,datasets/week-01/original/solution-05.py,python,LeetCode 204 - Count Primes,original,Kế thừa bộ mẫu Tuần 1 (#2),,
+COPY-01,datasets/week-01/copied/copy-01-level-1.py,python,LeetCode 204 - Count Primes,copied,Kế thừa bộ mẫu Tuần 1 (#2),ORIG-01,1
+COPY-02,datasets/week-01/copied/copy-02-level-2.py,python,LeetCode 204 - Count Primes,copied,Kế thừa bộ mẫu Tuần 1 (#2),ORIG-02,2
+COPY-03,datasets/week-01/copied/copy-03-level-3.py,python,LeetCode 204 - Count Primes,copied,Kế thừa bộ mẫu Tuần 1 (#2),ORIG-03,3
+COPY-04,datasets/week-01/copied/copy-04-level-3.py,python,LeetCode 204 - Count Primes,copied,Kế thừa bộ mẫu Tuần 1 (#2),ORIG-04,3
+COPY-05,datasets/week-01/copied/copy-05-level-4.py,python,LeetCode 204 - Count Primes,copied,Kế thừa bộ mẫu Tuần 1 (#2),ORIG-05,4
+ORIG-06,datasets/week-02/original/solution-06.py,python,LeetCode 204 - Count Primes,original,Tự viết bổ sung Tuần 2 (#28),,
+ORIG-07,datasets/week-02/original/solution-07.py,python,LeetCode 204 - Count Primes,original,Tự viết bổ sung Tuần 2 (#28),,
+ORIG-08,datasets/week-02/original/solution-08.py,python,LeetCode 204 - Count Primes,original,Tự viết bổ sung Tuần 2 (#28),,
+ORIG-09,datasets/week-02/original/solution-09.py,python,LeetCode 204 - Count Primes,original,Tự viết bổ sung Tuần 2 (#28),,
+ORIG-10,datasets/week-02/original/solution-10.py,python,LeetCode 204 - Count Primes,original,Tự viết bổ sung Tuần 2 (#28),,
+COPY-06,datasets/week-02/copied/copy-06-level-1.py,python,LeetCode 204 - Count Primes,copied,Tạo bản sao mức 1 từ ORIG-06 (#28),ORIG-06,1
+COPY-07,datasets/week-02/copied/copy-07-level-2.py,python,LeetCode 204 - Count Primes,copied,Tạo bản sao mức 2 từ ORIG-07 (#28),ORIG-07,2
+COPY-08,datasets/week-02/copied/copy-08-level-3.py,python,LeetCode 204 - Count Primes,copied,Tạo bản sao mức 3 từ ORIG-08 (#28),ORIG-08,3
+COPY-09,datasets/week-02/copied/copy-09-level-3.py,python,LeetCode 204 - Count Primes,copied,Tạo bản sao mức 3 từ ORIG-09 (#28),ORIG-09,3
+COPY-10,datasets/week-02/copied/copy-10-level-4.py,python,LeetCode 204 - Count Primes,copied,Viết lại mức 4 giữ ý tưởng từ ORIG-10 (#28),ORIG-10,4
+PY-W3-01,datasets/week-03/python/original/two-sum-01.py,python,LeetCode 1 - Two Sum,collected,theabbie/leetcode,,
+PY-W3-02,datasets/week-03/python/original/two-sum-02.py,python,LeetCode 1 - Two Sum,collected,walkccc/LeetCode,,
+PY-W3-03,datasets/week-03/python/original/two-sum-03.py,python,LeetCode 1 - Two Sum,collected,qiyuangong/leetcode,,
+PY-W3-04,datasets/week-03/python/original/two-sum-04.py,python,LeetCode 1 - Two Sum,collected,neetcode-gh/leetcode,,
+PY-W3-06,datasets/week-03/python/copied/two-sum-06.py,python,LeetCode 1 - Two Sum,copied,LC Tracker (dẫn nguồn NeetCode),PY-W3-04,1

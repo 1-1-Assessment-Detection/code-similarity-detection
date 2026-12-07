@@ -1,0 +1,3 @@
+# Preserve the bytes checked by the provenance manifest on every platform.
+original/two-sum-*.py -text
+copied/two-sum-*.py -text
