@@ -1,0 +1,2 @@
+# Preserve exact bytes of the 10 legacy C++ files inherited from week-01 across platforms.
+original/cp-legacy-*.cpp -text
