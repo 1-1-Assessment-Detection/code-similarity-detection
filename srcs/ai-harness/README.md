@@ -13,8 +13,7 @@ Các đường dẫn `Tools/` nằm trong `srcs/ai-harness/`. Đặt test trong 
 
 ## Đề xuất để hai người chốt trước khi triển khai
 
-- Dùng lại `Submission` và `SourceLanguage` của Core. Công cụ xem đoạn giống có thể nhận `PairMatch` và dùng `MatchedRegion` của Lớp 1. Giữ thứ tự hai bài theo ID của cặp và tọa độ theo `SourceRange` của Core, với dòng và cột bắt đầu từ 1, cột tính theo UTF-16 và điểm cuối loại trừ.
-- Phạm vi đầu vào của một lượt tra cứu là một phiên quét, một đề bài và một ngôn ngữ. Tra template theo đề và ngôn ngữ trong `datasets/code_templates/templates/`. Cần chốt cách biểu diễn trường hợp thiếu template vì thư mục này hiện chưa có template cho đề Đếm số nguyên tố (204).
+- Hai công cụ #40 dùng kiểu dữ liệu hiện tại của Core. Khi Mảng 1 bàn giao, kiểm tra lại cách truyền cặp và nguồn gốc của cùng phiên quét theo ví dụ bên dưới.
 - Kế thừa header tuần 2 cho cả hai ngôn ngữ. `submissions.csv` dùng `submission_id,path,language,problem,type,source,original_id,level`. `ground-truth.csv` dùng `copy_id,original_id,copy_path,original_path,level,change_description`. Dùng đường dẫn tương đối từ gốc repo trong cả hai CSV để tham chiếu bài của các tuần trước. `level` ghi mức biến đổi 1–4 của ca sao chép có căn cứ. Hai người cần chốt cách ghi cặp độc lập và cặp chung template khi lập danh sách nghiệm thu.
 
 ## Build và test
@@ -26,7 +25,26 @@ dotnet build srcs/ai-harness/CodeSimilarity.AiHarness.csproj
 dotnet test tests/CodeSimilarity.AiHarness.Tests/CodeSimilarity.AiHarness.Tests.csproj
 ```
 
-Project xUnit đã sẵn sàng để thêm test theo từng công cụ.
+## Xem đoạn giống và template (#40)
+
+Ví dụ C# chạy từ thư mục gốc repo với các namespace như ví dụ #41 bên dưới. Phiên này có hai bài Python và dùng template Two Sum của giảng viên:
+
+```csharp
+var a = new Submission("PY-W3-04", File.ReadAllText("datasets/week-03/python/original/two-sum-04.py"));
+var b = new Submission("PY-W3-06", File.ReadAllText("datasets/week-03/python/copied/two-sum-06.py"));
+var session = new ScanSessionContext("demo", "1-two-sum", SourceLanguage.Python, null, [a, b]);
+session = session with { TemplateCode = TemplateCodeTool.Read(session, Directory.GetCurrentDirectory()) };
+var match = new WinnowingDetector().Detect(session.Language, session.TemplateCode ?? "", session.Submissions).Single();
+foreach (var pair in SimilarSnippetTool.Read(b, a, match))
+{
+    Console.WriteLine($"{pair.A.SubmissionId} dòng {pair.A.Range.FromLine}: {pair.A.Text}");
+    Console.WriteLine($"{pair.B.SubmissionId} dòng {pair.B.Range.FromLine}: {pair.B.Text}");
+}
+```
+
+- `xem_code_mau_giang_vien` đọc từ `datasets/code_templates/templates/` theo ID hoặc slug và ngôn ngữ của phiên. Ví dụ `1` hoặc `1-two-sum` chọn Two Sum, còn `204-count-primes` trả `null` vì thiếu template. Sai định dạng ID hoặc ngôn ngữ gây lỗi đối số. Thiếu thư mục, nhiều file cùng khớp ID hoặc file trống gây lỗi để người gọi kiểm tra dữ liệu.
+- `xem_doan_giong` nhận hai bản nguồn gốc của cùng phiên và kết quả Lớp 1 tương ứng. Công cụ trả từng cặp theo thứ tự **hai bài được yêu cầu**. Mỗi phía có ID, văn bản nguyên gốc và khoảng dòng/cột từ 1, cột theo UTF-16, điểm cuối loại trừ. Danh sách rỗng nghĩa là cặp không có vùng khớp. ID sai cặp hoặc khoảng tọa độ không hợp lệ gây lỗi đối số.
+- Chạy riêng hai công cụ bằng `dotnet test tests/CodeSimilarity.AiHarness.Tests --filter "FullyQualifiedName~SimilarSnippetToolTests|FullyQualifiedName~TemplateCodeToolTests"`.
 
 
 ## Công cụ `dem_tan_suat_ca_lop` (`ClassFrequencyTool` — #41)
