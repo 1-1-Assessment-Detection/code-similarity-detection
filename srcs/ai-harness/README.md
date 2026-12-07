@@ -27,3 +27,36 @@ dotnet test tests/CodeSimilarity.AiHarness.Tests/CodeSimilarity.AiHarness.Tests.
 ```
 
 Project xUnit đã sẵn sàng để thêm test theo từng công cụ.
+
+
+## Công cụ `dem_tan_suat_ca_lop` (`ClassFrequencyTool` — #41)
+
+- **File triển khai:** `Tools/ClassFrequencyTool.cs`, `Normalization/SnippetNormalizer.cs`, `Models/ScanSessionContext.cs`, `Models/ClassFrequencyResult.cs`.
+- **Kiểm thử:** `tests/CodeSimilarity.AiHarness.Tests/ClassFrequencyToolTests.cs` (19 test method / 23 test case cho cả Python và C++, bao gồm kiểm tra trên dữ liệu thật `datasets/week-03/cpp/` và `datasets/week-03/python/`).
+- **Quy tắc chuẩn hóa và so khớp:**
+  1. Chuẩn hóa xuống dòng (`\r\n`/`\r` → `\n`), bỏ BOM (`\uFEFF`), bỏ khoảng trắng và nối dòng `\` + xuống dòng.
+  2. Bỏ chú thích theo đúng ngôn ngữ (`#` cho Python; `//` kể cả nối dòng `\` và `/* ... */` cho C++) nhưng giữ nguyên ký tự nằm trong chuỗi literal (bao gồm raw string C++ `R"(...)"` và chuỗi ba dấu nháy Python `"""..."""`).
+  3. Tách chuỗi token liên tiếp (hoạt động được cả trên đoạn mã cắt dở), hỗ trợ 2 chế độ `FrequencyMatchMode`:
+     - `NormalizedToken` (**mặc định**): bỏ chú thích và định dạng, giữ nguyên định danh.
+     - `NormalizedIdentifier` (**tùy chọn**): chuẩn hóa định danh không phải từ khóa thành `$ID`.
+  4. Dùng KMP kiểm tra dãy token con liên tiếp trên từng bài nộp và dừng ngay lần khớp đầu tiên → **mỗi bài chỉ tính tối đa 1 lần** dù đoạn mã lặp nhiều lần trong cùng file. Hỗ trợ `Prepare(session, matchMode)` tạo `ClassFrequencyIndex` tiền xử lý 1 lần khi cần gọi tra cứu nhiều đoạn mã trong cùng phiên quét.
+  5. **Phạm vi và trạng thái kết quả (`FrequencyQueryStatus`):** `CountForSession(sessions, scanId, assignmentId, language, snippet)` lọc chặt theo bộ ba `(ScanId, AssignmentId, Language)` để không lẫn dữ liệu giữa các phiên quét, bài tập hoặc ngôn ngữ. Trạng thái trả về phân loại rõ bằng enum: `Matched`, `NotFound`, `EmptySnippet` (đoạn rỗng / toàn khoảng trắng / chỉ comment) và `EmptySubmissions` (tập bài rỗng).
+- **Ví dụ gọi trực tiếp:**
+
+```csharp
+using CodeSimilarity.AiHarness.Models;
+using CodeSimilarity.AiHarness.Tools;
+using CodeSimilarity.Core.Preprocessing;
+using CodeSimilarity.Core.Similarity;
+
+var session = new ScanSessionContext(
+    ScanId: "scan_2026_001",
+    AssignmentId: "1-two-sum",
+    Language: SourceLanguage.Cpp,
+    TemplateCode: null,
+    Submissions: [new Submission("CPP-TS-01", "int need = target - nums[i];")]);
+
+var tool = new ClassFrequencyTool();
+var index = tool.Prepare(session);
+var result = index.Count("int need = target - nums[i];");
+```
