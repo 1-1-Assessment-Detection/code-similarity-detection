@@ -8,13 +8,13 @@ class Solution
 public:
     int countPrimes(int n)
     {
-        // Truong hop co so
+        // Khong co so nguyen to nao nho hon 2
         if (n <= 2) { return 0; }
 
         int oddCount = n / 2;
         vector<uint8_t> isPrime(oddCount, 1);
 
-        // Chi xet cac uoc le tu 3 den can bac hai cua n
+        // Duyet cac so le tu 3 den can bac hai cua n
         for (long long p = 3; p * p < n; p += 2)
         {
             if (isPrime[p / 2])

@@ -2,7 +2,7 @@
 #include <vector>
 using namespace std;
 
-// Tim cap chi so co tong bang target bang bang bam mot luot
+// Tim 2 chi so co tong bang target, dung bang bam 1 luot
 class Solution
 {
 public:
@@ -15,7 +15,7 @@ public:
             int need = target - nums[i];
             auto it = seen.find(need);
 
-            // Neu da gap phan bu truoc do thi tra ve ngay
+            // Co san so con thieu trong map thi tra ve luon
             if (it != seen.end()) { return {it->second, i}; }
 
             seen[nums[i]] = i;
