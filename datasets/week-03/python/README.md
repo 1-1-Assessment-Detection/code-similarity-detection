@@ -9,7 +9,7 @@ Các nguồn dưới đây được cố định theo commit. Cả năm file thu
 | File | Nguồn và tác giả hoặc người đóng góp | Quyền sử dụng và thay đổi khi nhập |
 | --- | --- | --- |
 | `two-sum-01.py` | Abhishek Chaudhary, kho đồng bộ lời giải của `theabbie`. [File nguồn](https://github.com/theabbie/leetcode/blob/d18cd7128696f37a8a0b24416b5662f5291578d4/two-sum.py) · [Commit của file](https://github.com/theabbie/leetcode/commit/c7f7ca1e00961c139e435f59b574c54db32d59ad) | MIT, giữ nguyên byte. |
-| `two-sum-02.py` | Peng-Yu Chen, kho `walkccc/LeetCode`. [File nguồn](https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/solutions/1.%20Two%20Sum/1.py) · [Commit của file](https://github.com/walkccc/LeetCode/commit/9b85aa15e086d0b5dc1ead7184bca547942e6ff6) | MIT, giữ nguyên byte. |
+| `two-sum-02.py` | Kho `kamyu104/LeetCode-Solutions`, commit cuối sửa file do Allen Liu thực hiện. [File nguồn](https://github.com/kamyu104/LeetCode-Solutions/blob/cc2703d886cd2a90bfaae0cb4248468f111f3673/Python/two-sum.py) · [Commit của file](https://github.com/kamyu104/LeetCode-Solutions/commit/cc2703d886cd2a90bfaae0cb4248468f111f3673) | MIT, giữ nguyên byte. Thay bản `walkccc/LeetCode` trước đó để có cặp dùng đúng khung template. |
 | `two-sum-03.py` | `LONGNEW` đóng góp lời giải hai con trỏ, bản quyền kho ghi Qiyuan Gong. [File nguồn](https://github.com/qiyuangong/leetcode/blob/a6f3b711afecd57ba6fdced8554af3f9f87cbaac/python/001_Two_Sum.py) · [Commit của file](https://github.com/qiyuangong/leetcode/commit/9c0ddc4ef9522c90ef020cb0608f86acded02f12) | MIT, giữ nguyên byte. |
 | `two-sum-04.py` | `neetcode-gh`, kho lời giải công khai. [File nguồn](https://github.com/neetcode-gh/leetcode/blob/e3ba7727bd2bfefa0f3ba7970c9663f95c884cf4/python/0001-two-sum.py) · [Commit của file](https://github.com/neetcode-gh/leetcode/commit/55561bc4f5e106f40b62765286e45d325dba3f1f) | MIT, giữ nguyên byte. |
 | `copied/two-sum-06.py` | Ví dụ Python do LC Tracker công bố, có ghi công NeetCode. [Trang nguồn](https://lc-tracker.app/library/two-sum/explanation) · [Bài NeetCode được dẫn](https://github.com/neetcode-gh/leetcode/blob/3186ede2ea4c4788e87be4b509bf2b66d5eba0e9/articles/two-integer-sum.md) | MIT. Trích nguyên khối Python từ trang, chuẩn hóa xuống dòng LF và giữ một dòng kết thúc file. |
@@ -31,11 +31,11 @@ LC Tracker ghi rõ ví dụ được chuyển thể từ NeetCode. AST của l�
 | --- | --- |
 | Hai bài độc lập cùng thuật toán | `ORIG-07` và `ORIG-09` cùng dùng sàng Eratosthenes với mảng đánh dấu. Một bài đếm trực tiếp số nguyên tố, bài kia đếm hợp số rồi lấy tổng trừ đi. Tính độc lập được kế thừa từ ghi nhận của nhóm cho ca `ACC01`. [Tài liệu tuần 2](../../week-02/README.md#5-cặp-nghiệm-thu-bàn-giao-cho-29) · [Ca ACC01](../../../experiments/week-02/ai-v1/pairs/pairs-acceptance.csv) |
 | Biến đổi Mức 1–4 | Mức 1 `COPY-01` → `ORIG-01`, Mức 2 `COPY-02` → `ORIG-02`, Mức 3 `COPY-03` → `ORIG-03`, Mức 4 `COPY-05` → `ORIG-05`. Các mức và mô tả biến đổi lấy từ nhãn kế thừa. [Ground truth](ground-truth.csv) |
-| Cùng khung bài tập | `PY-W3-01` và `PY-W3-04` có cùng khai báo `class Solution` và `twoSum(self, nums: List[int], target: int) -> List[int]`. Cả hai tương thích với chữ ký template Python Two Sum. Ca này kiểm tra phần khung giống nhau. Quan hệ giữa hai lời giải vẫn chưa xác minh. [Template](../../code_templates/templates/1-two-sum.py) |
+| Cùng khung bài tập | `PY-W3-02` và `PY-W3-03` giữ đúng khung template Python Two Sum: `class Solution(object):` và `def twoSum(self, nums, target):`. `TemplateFilter` của Core che dòng 4–5 của `PY-W3-02` và dòng 1, 48 của `PY-W3-03`. Điểm Lớp 1 của cặp giảm từ 28,4 khi không dùng template xuống 16,6 khi có template. Quan hệ giữa hai lời giải vẫn chưa xác minh. `PY-W3-01` và `PY-W3-04` chỉ cùng chữ ký có chú giải kiểu nên không bị template che. [Template](../../code_templates/templates/1-two-sum.py) |
 
 ## Kiểm tra
 
-Từ gốc repo, chạy kiểm tra tĩnh bằng Python 3. Bộ kiểm tra xác nhận CSV, ID, đường dẫn, cú pháp và SHA-256 của năm file nhập. Nó cũng kiểm tra ca `ACC01` theo hồ sơ tuần 2, độ phủ Mức 1–4, cặp Two Sum chung chữ ký và AST của cặp dẫn xuất. Kiểm tra tĩnh chỉ đọc và biên dịch cú pháp bài nộp.
+Từ gốc repo, chạy kiểm tra tĩnh bằng Python 3. Bộ kiểm tra xác nhận CSV, ID, đường dẫn, cú pháp và SHA-256 của năm file nhập. Nó cũng kiểm tra ca `ACC01` theo hồ sơ tuần 2, độ phủ Mức 1–4, cặp Two Sum giữ đúng khung template và AST của cặp dẫn xuất. Kiểm tra tĩnh chỉ đọc và biên dịch cú pháp bài nộp.
 
 ```powershell
 py -3 datasets/week-03/python/verify/verify_dataset.py
@@ -49,7 +49,7 @@ docker pull python:3.13-slim
 docker run --rm --pull=never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --memory 256m --cpus 1 --pids-limit 64 --user 65534:65534 --mount "type=bind,source=$dataset,target=/repo/datasets/week-03/python,readonly" python:3.13-slim python -B /repo/datasets/week-03/python/verify/verify_dataset.py --run-two-sum
 ```
 
-Kiểm tra tĩnh đạt với 25 file, 10 cặp Count Primes kế thừa và 1 cặp Two Sum có căn cứ. Cả 5 lời giải Two Sum qua 9 ca chức năng mỗi bài, tổng cộng 45/45 lượt trong Docker. Image dùng để kiểm tra có digest `sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`.
+Kiểm tra tĩnh đạt với 25 file, 10 cặp Count Primes kế thừa và 1 cặp Two Sum có căn cứ. Cả 5 lời giải Two Sum, gồm `two-sum-02.py` bản `kamyu104`, qua 9 ca chức năng mỗi bài, tổng cộng 45/45 lượt trong Docker (chạy lại ngày 08/12/2026). Image dùng để kiểm tra có digest `sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`.
 
 ## Giới hạn nghiệm thu
 
@@ -64,9 +64,9 @@ two-sum-01.py | theabbie/leetcode
 Copyright (c) 2022 Abhishek Chaudhary
 https://github.com/theabbie/leetcode/blob/d18cd7128696f37a8a0b24416b5662f5291578d4/LICENSE
 
-two-sum-02.py | walkccc/LeetCode
-Copyright (c) 2022 Peng-Yu Chen
-https://github.com/walkccc/LeetCode/blob/9b85aa15e086d0b5dc1ead7184bca547942e6ff6/LICENSE
+two-sum-02.py | kamyu104/LeetCode-Solutions
+Copyright (c) 2018 https://github.com/kamyu104/LeetCode-Solutions
+https://github.com/kamyu104/LeetCode-Solutions/blob/cc2703d886cd2a90bfaae0cb4248468f111f3673/LICENSE.md
 
 two-sum-03.py | qiyuangong/leetcode
 Copyright (c) 2016 Qiyuan Gong

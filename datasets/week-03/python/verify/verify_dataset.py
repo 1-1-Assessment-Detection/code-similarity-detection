@@ -13,7 +13,7 @@ DATASET = Path(__file__).resolve().parents[1]
 REPO = DATASET.parents[2]
 IMPORT_SHA256 = {
     "two-sum-01.py": "9172ba4930909f0314748d1976b28bc301e2493ee9ea8209e2691b864a6c9da7",
-    "two-sum-02.py": "0c2dc538a7e579eca8b923fb105387603116c075388466ffdd3b9c96837e1071",
+    "two-sum-02.py": "9e608004b0e5f56c9aa8165f84cb97046c5219b67979c2657a441ef58e9a9fb7",
     "two-sum-03.py": "b763e702e70e6130815e550b8d535522241fdc48a836be7d11e71cff78852a2c",
     "two-sum-04.py": "f2f80f710c28a6b2414bf25531bc591a80e9c3b307e233f3d38cba1109ac7bf2",
     "two-sum-06.py": "093171d13579ccfe6eb94434ac4299bff7091e7b3d994663305140d5c8b9faa7",
@@ -76,9 +76,10 @@ def check_metadata():
         method, = (node for node in solution.body if isinstance(node, ast.FunctionDef) and node.name == template_method.name)
         assert [arg.arg for arg in method.args.args] == parameter_names, path
         classes[row["submission_id"]] = ast.dump(solution)
-        headers[row["submission_id"]] = (ast.dump(method.args), ast.dump(method.returns) if method.returns else None)
+        headers[row["submission_id"]] = ([ast.dump(base) for base in solution.bases], ast.dump(method.args), method.returns)
     assert classes["PY-W3-06"] == classes["PY-W3-04"], "The published copy must retain the upstream Solution class"
-    assert headers["PY-W3-01"] == headers["PY-W3-04"], "The shared-template pair must have matching method headers"
+    template_header = ([ast.dump(base) for base in template.bases], ast.dump(template_method.args), None)
+    assert headers["PY-W3-02"] == headers["PY-W3-03"] == template_header, "The shared-template pair must keep the template skeleton"
 
     pair_header, pairs = read_csv(DATASET / "ground-truth.csv")
     inherited_pairs = []
@@ -107,7 +108,7 @@ def check_metadata():
         assert (copy["problem"], copy["language"]) == (original["problem"], original["language"])
 
     print("PASS: 25 Python files, 20 inherited submissions, 11 verified pairs, 5 verified import hashes")
-    print("PASS: documented ACC01, transformation levels 1-4, and the shared Two Sum method header")
+    print("PASS: documented ACC01, transformation levels 1-4, and the Two Sum pair sharing the template skeleton")
 
 
 def check_two_sum():

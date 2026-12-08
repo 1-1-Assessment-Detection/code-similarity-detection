@@ -20,7 +20,7 @@ COPY-08,datasets/week-02/copied/copy-08-level-3.py,python,LeetCode 204 - Count P
 COPY-09,datasets/week-02/copied/copy-09-level-3.py,python,LeetCode 204 - Count Primes,copied,Tạo bản sao mức 3 từ ORIG-09 (#28),ORIG-09,3
 COPY-10,datasets/week-02/copied/copy-10-level-4.py,python,LeetCode 204 - Count Primes,copied,Viết lại mức 4 giữ ý tưởng từ ORIG-10 (#28),ORIG-10,4
 PY-W3-01,datasets/week-03/python/original/two-sum-01.py,python,LeetCode 1 - Two Sum,collected,theabbie/leetcode,,
-PY-W3-02,datasets/week-03/python/original/two-sum-02.py,python,LeetCode 1 - Two Sum,collected,walkccc/LeetCode,,
+PY-W3-02,datasets/week-03/python/original/two-sum-02.py,python,LeetCode 1 - Two Sum,collected,kamyu104/LeetCode-Solutions,,
 PY-W3-03,datasets/week-03/python/original/two-sum-03.py,python,LeetCode 1 - Two Sum,collected,qiyuangong/leetcode,,
 PY-W3-04,datasets/week-03/python/original/two-sum-04.py,python,LeetCode 1 - Two Sum,collected,neetcode-gh/leetcode,,
 PY-W3-06,datasets/week-03/python/copied/two-sum-06.py,python,LeetCode 1 - Two Sum,copied,LC Tracker (dẫn nguồn NeetCode),PY-W3-04,1
