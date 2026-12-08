@@ -8,10 +8,12 @@ public static class TemplateCodeTool
 {
     public const string ToolName = "xem_code_mau_giang_vien";
 
+    // A scan request carries its own template_code; the catalog only serves offline experiments.
     // A missing exercise template is valid. A missing catalog is a configuration error.
     public static string? Read(ScanSessionContext session, string repositoryRoot)
     {
         ArgumentNullException.ThrowIfNull(session);
+        if (!string.IsNullOrWhiteSpace(session.TemplateCode)) return session.TemplateCode;
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(session.AssignmentId);
         var assignment = session.AssignmentId;

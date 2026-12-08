@@ -42,7 +42,7 @@ foreach (var pair in SimilarSnippetTool.Read(b, a, match))
 }
 ```
 
-- `xem_code_mau_giang_vien` đọc từ `datasets/code_templates/templates/` theo ID hoặc slug và ngôn ngữ của phiên. Ví dụ `1` hoặc `1-two-sum` chọn Two Sum, còn `204-count-primes` trả `null` vì thiếu template. Sai định dạng ID hoặc ngôn ngữ gây lỗi đối số. Thiếu thư mục, nhiều file cùng khớp ID hoặc file trống gây lỗi để người gọi kiểm tra dữ liệu.
+- `xem_code_mau_giang_vien` trả `TemplateCode` của phiên quét nếu có, tức `template_code` mà Nhóm 1.2 gửi kèm yêu cầu quét. Cách này dùng được với mọi đề khi chạy thật. Nếu phiên không mang template (chạy thực nghiệm), công cụ đọc từ `datasets/code_templates/templates/` theo ID hoặc slug và ngôn ngữ của phiên. Ví dụ `1` hoặc `1-two-sum` chọn Two Sum, còn `204-count-primes` trả `null` vì thiếu template. Sai định dạng ID hoặc ngôn ngữ gây lỗi đối số. Thiếu thư mục, nhiều file cùng khớp ID hoặc file trống gây lỗi để người gọi kiểm tra dữ liệu.
 - `xem_doan_giong` nhận hai bản nguồn gốc của cùng phiên và kết quả Lớp 1 tương ứng. Công cụ trả từng cặp theo thứ tự **hai bài được yêu cầu**. Mỗi phía có ID, văn bản nguyên gốc và khoảng dòng/cột từ 1, cột theo UTF-16, điểm cuối loại trừ. Danh sách rỗng nghĩa là cặp không có vùng khớp. ID sai cặp hoặc khoảng tọa độ không hợp lệ gây lỗi đối số.
 - Chạy riêng hai công cụ bằng `dotnet test tests/CodeSimilarity.AiHarness.Tests --filter "FullyQualifiedName~SimilarSnippetToolTests|FullyQualifiedName~TemplateCodeToolTests"`.
 
