@@ -1,31 +1,23 @@
-using System.Text;
 using CodeSimilarity.AiHarness.Models;
 using CodeSimilarity.Core.Preprocessing;
 
 namespace CodeSimilarity.AiHarness.Normalization;
 
-/// <summary>
-/// Tokenizes Python and C++ code while stripping comments and formatting differences.
-/// Designed to work on partial code snippets that cannot be parsed as a full syntax tree.
-/// </summary>
+/// <summary>Tokenizes Python and C++ snippets while stripping comments and formatting.</summary>
 public static class SnippetNormalizer
 {
     public const string IdentifierPlaceholder = "$ID";
 
     private static readonly HashSet<string> CppKeywords = new(StringComparer.Ordinal)
     {
-        "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break",
-        "case", "catch", "char", "char8_t", "char16_t", "char32_t", "class", "compl", "concept",
-        "const", "consteval", "constexpr", "constinit", "const_cast", "continue", "co_await",
-        "co_return", "co_yield", "decltype", "default", "delete", "do", "double", "dynamic_cast",
-        "else", "enum", "explicit", "export", "extern", "false", "float", "for", "friend", "goto",
-        "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "not", "not_eq",
-        "nullptr", "operator", "or", "or_eq", "private", "protected", "public", "register",
-        "reinterpret_cast", "requires", "return", "short", "signed", "sizeof", "static",
-        "static_assert", "static_cast", "struct", "switch", "template", "this", "thread_local",
-        "throw", "true", "try", "typedef", "typeid", "typename", "union", "unsigned", "using",
-        "virtual", "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
-        "include", "define", "ifdef", "ifndef", "endif", "pragma", "override", "final"
+        "auto", "bool", "break", "case", "catch", "char", "class", "const", "constexpr",
+        "const_cast", "continue", "default", "delete", "do", "double", "dynamic_cast",
+        "else", "enum", "explicit", "extern", "false", "float", "for", "friend", "goto",
+        "if", "inline", "int", "long", "namespace", "new", "nullptr", "operator",
+        "private", "protected", "public", "reinterpret_cast", "return", "short", "signed",
+        "sizeof", "static", "static_cast", "struct", "switch", "template", "this", "throw",
+        "true", "try", "typedef", "typename", "unsigned", "using", "virtual", "void",
+        "while", "include", "define", "ifdef", "ifndef", "endif", "pragma", "override", "final"
     };
 
     private static readonly HashSet<string> PythonKeywords = new(StringComparer.Ordinal)
@@ -56,380 +48,228 @@ public static class SnippetNormalizer
         FrequencyMatchMode matchMode = FrequencyMatchMode.NormalizedToken)
     {
         if (language is not (SourceLanguage.Python or SourceLanguage.Cpp))
-        {
             throw new ArgumentOutOfRangeException(nameof(language));
-        }
-
         if (!Enum.IsDefined(matchMode))
-        {
             throw new ArgumentOutOfRangeException(nameof(matchMode));
-        }
-
         if (string.IsNullOrWhiteSpace(source))
-        {
             return [];
-        }
 
-        var normalizedText = NormalizeLineEndingsAndBom(source);
-        return ScanTokens(normalizedText, language, matchMode);
+        var text = source.TrimStart('\uFEFF')
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
+        return ScanTokens(text, language == SourceLanguage.Python, matchMode);
     }
 
-    private static string NormalizeLineEndingsAndBom(string text)
+    private static IReadOnlyList<string> ScanTokens(string text, bool isPython, FrequencyMatchMode matchMode)
     {
-        if (!text.Contains('\r') && !text.Contains('\uFEFF'))
-        {
-            return text;
-        }
-
-        var builder = new StringBuilder(text.Length);
-        for (var index = 0; index < text.Length; index++)
-        {
-            var current = text[index];
-            if (current == '\uFEFF')
-            {
-                continue;
-            }
-
-            if (current == '\r')
-            {
-                if (index + 1 < text.Length && text[index + 1] == '\n')
-                {
-                    index++;
-                }
-
-                builder.Append('\n');
-            }
-            else
-            {
-                builder.Append(current);
-            }
-        }
-
-        return builder.ToString();
-    }
-
-    private static IReadOnlyList<string> ScanTokens(
-        string text,
-        SourceLanguage language,
-        FrequencyMatchMode matchMode)
-    {
-        var isPython = language == SourceLanguage.Python;
         var keywords = isPython ? PythonKeywords : CppKeywords;
         var operators = isPython ? PythonMultiCharOperators : CppMultiCharOperators;
         var tokens = new List<string>();
-        var index = 0;
+        var i = 0;
 
-        while (index < text.Length)
+        while (i < text.Length)
         {
-            var current = text[index];
-
-            if (char.IsWhiteSpace(current))
+            var ch = text[i];
+            if (char.IsWhiteSpace(ch))
             {
-                index++;
+                i++;
                 continue;
             }
 
-            // Explicit line continuation ('\' + newline) joins lines without emitting a token.
-            if (current == '\\' && index + 1 < text.Length && text[index + 1] == '\n')
+            if (ch == '\\' && i + 1 < text.Length && text[i + 1] == '\n')
             {
-                index += 2;
+                i += 2;
                 continue;
             }
 
-            if (TrySkipComment(text, index, isPython, out var afterComment))
+            if (TrySkipComment(text, i, isPython, out var next))
             {
-                index = afterComment;
+                i = next;
                 continue;
             }
 
-            if (TryReadStringLiteral(text, index, isPython, out var afterString))
+            if (TryReadString(text, i, isPython, out next))
             {
-                tokens.Add(text[index..afterString]);
-                index = afterString;
+                tokens.Add(text[i..next]);
+                i = next;
                 continue;
             }
 
-            if (IsNumberStart(text, index))
+            if (char.IsAsciiDigit(ch) || (ch == '.' && i + 1 < text.Length && char.IsAsciiDigit(text[i + 1])))
             {
-                var afterNumber = ReadNumber(text, index, allowCppDigitSeparator: !isPython);
-                tokens.Add(text[index..afterNumber]);
-                index = afterNumber;
+                next = ReadNumber(text, i);
+                tokens.Add(text[i..next]);
+                i = next;
                 continue;
             }
 
-            if (IsIdentifierStart(current))
+            if (char.IsLetter(ch) || ch == '_')
             {
-                var start = index++;
-                while (index < text.Length && IsIdentifierPart(text[index]))
-                {
-                    index++;
-                }
-
-                var word = text[start..index];
+                var start = i++;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
+                var word = text[start..i];
                 tokens.Add(matchMode == FrequencyMatchMode.NormalizedIdentifier && !keywords.Contains(word)
                     ? IdentifierPlaceholder
                     : word);
                 continue;
             }
 
-            if (TryMatchOperator(text, index, operators, out var op))
+            if (TryMatchOperator(text, i, operators, out var op))
             {
                 tokens.Add(op);
-                index += op.Length;
+                i += op.Length;
                 continue;
             }
 
-            tokens.Add(text[index..(index + 1)]);
-            index++;
+            tokens.Add(text[i..(i + 1)]);
+            i++;
         }
 
         return tokens;
     }
 
-    private static bool TrySkipComment(string text, int start, bool isPython, out int nextIndex)
+    private static bool TrySkipComment(string text, int start, bool isPython, out int next)
     {
         var span = text.AsSpan(start);
-
         if (isPython)
         {
             if (span[0] != '#')
             {
-                nextIndex = start;
+                next = start;
                 return false;
             }
 
-            var newlineOffset = span.IndexOf('\n');
-            nextIndex = newlineOffset < 0 ? text.Length : start + newlineOffset;
+            var nl = span.IndexOf('\n');
+            next = nl < 0 ? text.Length : start + nl;
             return true;
         }
 
         if (span.StartsWith("//", StringComparison.Ordinal))
         {
-            var cursor = start + 2;
-            while (cursor < text.Length)
-            {
-                // In C++, a trailing backslash splices the next line into the same // comment.
-                if (text[cursor] == '\\' && cursor + 1 < text.Length && text[cursor + 1] == '\n')
-                {
-                    cursor += 2;
-                    continue;
-                }
-
-                if (text[cursor] == '\n')
-                {
-                    break;
-                }
-
-                cursor++;
-            }
-
-            nextIndex = cursor;
+            var nl = span.IndexOf('\n');
+            next = nl < 0 ? text.Length : start + nl;
             return true;
         }
 
         if (span.StartsWith("/*", StringComparison.Ordinal))
         {
-            var closeOffset = span[2..].IndexOf("*/", StringComparison.Ordinal);
-            nextIndex = closeOffset < 0 ? text.Length : start + 2 + closeOffset + 2;
+            var close = span[2..].IndexOf("*/", StringComparison.Ordinal);
+            next = close < 0 ? text.Length : start + close + 4;
             return true;
         }
 
-        nextIndex = start;
+        next = start;
         return false;
     }
 
-    private static bool TryReadStringLiteral(string text, int start, bool isPython, out int nextIndex) =>
-        isPython
-            ? TryReadPythonString(text, start, out nextIndex)
-            : TryReadCppRawString(text, start, out nextIndex) || TryReadCppQuotedLiteral(text, start, out nextIndex);
+    private static bool TryReadString(string text, int start, bool isPython, out int next) =>
+        isPython ? TryReadPythonString(text, start, out next) : TryReadCppString(text, start, out next);
 
-    private static int SkipCppEncodingPrefix(string text, int start)
+    private static bool TryReadCppString(string text, int start, out int next)
     {
-        var span = text.AsSpan(start);
-        if (span.StartsWith("u8", StringComparison.Ordinal))
+        next = start;
+        if (text.AsSpan(start).StartsWith("R\"(", StringComparison.Ordinal))
         {
-            return start + 2;
+            var close = text.IndexOf(")\"", start + 3, StringComparison.Ordinal);
+            next = close < 0 ? text.Length : close + 2;
+            return true;
         }
 
-        return span.Length > 0 && span[0] is 'u' or 'U' or 'L' ? start + 1 : start;
-    }
+        if (text[start] is not ('"' or '\'')) return false;
 
-    private static bool TryReadCppRawString(string text, int start, out int nextIndex)
-    {
-        nextIndex = start;
-        var cursor = SkipCppEncodingPrefix(text, start);
-        if (!text.AsSpan(cursor).StartsWith("R\"", StringComparison.Ordinal))
+        var quote = text[start];
+        var i = start + 1;
+        while (i < text.Length)
         {
-            return false;
+            var ch = text[i++];
+            if (ch == '\\' && i < text.Length) i++;
+            else if (ch == quote || ch == '\n') break;
         }
 
-        cursor += 2;
-        var delimiterStart = cursor;
-        while (cursor < text.Length && text[cursor] != '(')
-        {
-            var ch = text[cursor];
-            if (char.IsWhiteSpace(ch) || ch is ')' or '\\' || cursor - delimiterStart > 16)
-            {
-                return false;
-            }
-
-            cursor++;
-        }
-
-        if (cursor >= text.Length || text[cursor] != '(')
-        {
-            return false;
-        }
-
-        var closing = ")" + text[delimiterStart..cursor] + "\"";
-        var closeIndex = text.IndexOf(closing, cursor + 1, StringComparison.Ordinal);
-        nextIndex = closeIndex < 0 ? text.Length : closeIndex + closing.Length;
+        next = i;
         return true;
     }
 
-    private static bool TryReadCppQuotedLiteral(string text, int start, out int nextIndex)
+    private static bool TryReadPythonString(string text, int start, out int next)
     {
-        nextIndex = start;
-        var cursor = SkipCppEncodingPrefix(text, start);
-        if (cursor >= text.Length || text[cursor] is not ('"' or '\''))
+        next = start;
+        var prefixLen = 0;
+        while (prefixLen < 2 && start + prefixLen < text.Length &&
+               text[start + prefixLen] is 'r' or 'R' or 'u' or 'U' or 'b' or 'B' or 'f' or 'F')
+            prefixLen++;
+
+        var quotePos = start + prefixLen;
+        if (quotePos >= text.Length || text[quotePos] is not ('"' or '\'')) return false;
+
+        if (prefixLen == 2)
         {
-            return false;
+            var a = char.ToLowerInvariant(text[start]);
+            var b = char.ToLowerInvariant(text[start + 1]);
+            if (!((a == 'r' && b is 'b' or 'f') || (b == 'r' && a is 'b' or 'f'))) return false;
         }
 
-        var quote = text[cursor++];
-        while (cursor < text.Length)
+        var quote = text[quotePos];
+        var isTriple = quotePos + 2 < text.Length && text[quotePos + 1] == quote && text[quotePos + 2] == quote;
+        var i = isTriple ? quotePos + 3 : quotePos + 1;
+
+        while (i < text.Length)
         {
-            var ch = text[cursor++];
-            if (ch == '\\' && cursor < text.Length)
+            if (text[i] == '\\' && i + 1 < text.Length)
             {
-                cursor++;
-            }
-            else if (ch == quote || ch == '\n')
-            {
-                break;
-            }
-        }
-
-        nextIndex = cursor;
-        return true;
-    }
-
-    private static bool TryReadPythonString(string text, int start, out int nextIndex)
-    {
-        nextIndex = start;
-        var prefixLength = 0;
-        while (prefixLength < 2 &&
-               start + prefixLength < text.Length &&
-               text[start + prefixLength] is 'r' or 'R' or 'u' or 'U' or 'b' or 'B' or 'f' or 'F')
-        {
-            prefixLength++;
-        }
-
-        var quoteStart = start + prefixLength;
-        if (quoteStart >= text.Length || text[quoteStart] is not ('"' or '\''))
-        {
-            return false;
-        }
-
-        if (!IsValidPythonStringPrefix(text.AsSpan(start, prefixLength)))
-        {
-            return false;
-        }
-
-        var quote = text[quoteStart];
-        var isTriple = quoteStart + 2 < text.Length &&
-                       text[quoteStart + 1] == quote &&
-                       text[quoteStart + 2] == quote;
-        var cursor = isTriple ? quoteStart + 3 : quoteStart + 1;
-
-        while (cursor < text.Length)
-        {
-            var ch = text[cursor];
-            if (ch == '\\' && cursor + 1 < text.Length)
-            {
-                cursor += 2;
+                i += 2;
                 continue;
             }
 
             if (isTriple)
             {
-                if (ch == quote && cursor + 2 < text.Length && text[cursor + 1] == quote && text[cursor + 2] == quote)
+                if (text[i] == quote && i + 2 < text.Length && text[i + 1] == quote && text[i + 2] == quote)
                 {
-                    // Consume quotes directly before the closing delimiter (e.g. """say "hi"""").
-                    while (cursor + 3 < text.Length && text[cursor + 3] == quote)
-                    {
-                        cursor++;
-                    }
-
-                    cursor += 3;
+                    i += 3;
                     break;
                 }
             }
-            else if (ch == quote || ch == '\n')
+            else if (text[i] == quote || text[i] == '\n')
             {
-                cursor++;
+                i++;
                 break;
             }
 
-            cursor++;
+            i++;
         }
 
-        nextIndex = cursor;
+        next = i;
         return true;
     }
 
-    private static bool IsValidPythonStringPrefix(ReadOnlySpan<char> prefix)
+    private static int ReadNumber(string text, int start)
     {
-        if (prefix.Length < 2)
-        {
-            return true;
-        }
-
-        var first = char.ToLowerInvariant(prefix[0]);
-        var second = char.ToLowerInvariant(prefix[1]);
-        return (first == 'r' && second is 'b' or 'f') || (second == 'r' && first is 'b' or 'f');
-    }
-
-    private static bool IsNumberStart(string text, int index) =>
-        char.IsAsciiDigit(text[index]) ||
-        (text[index] == '.' && index + 1 < text.Length && char.IsAsciiDigit(text[index + 1]));
-
-    private static int ReadNumber(string text, int start, bool allowCppDigitSeparator)
-    {
-        var cursor = start;
+        var i = start;
         var isHex = text.AsSpan(start).StartsWith("0x", StringComparison.OrdinalIgnoreCase);
 
-        while (cursor < text.Length)
+        while (i < text.Length)
         {
-            var ch = text[cursor];
-            if (!char.IsLetterOrDigit(ch) && ch is not ('_' or '.') && !(allowCppDigitSeparator && ch == '\''))
-            {
-                break;
-            }
+            var ch = text[i];
+            if (!char.IsLetterOrDigit(ch) && ch is not ('_' or '.')) break;
 
-            // Decimal floats use e/E exponents while hex floats use p/P (so 0x1E+a splits at '+').
-            var isExponentMarker = isHex ? ch is 'p' or 'P' : ch is 'e' or 'E';
-            if (isExponentMarker &&
-                cursor + 2 < text.Length &&
-                text[cursor + 1] is '+' or '-' &&
-                char.IsAsciiDigit(text[cursor + 2]))
+            if (!isHex && ch is 'e' or 'E' && i + 2 < text.Length &&
+                text[i + 1] is '+' or '-' && char.IsAsciiDigit(text[i + 2]))
             {
-                cursor += 2;
+                i += 2;
                 continue;
             }
 
-            cursor++;
+            i++;
         }
 
-        return cursor;
+        return i;
     }
 
     private static bool TryMatchOperator(string text, int start, string[] operators, out string matched)
     {
-        var remaining = text.AsSpan(start);
+        var span = text.AsSpan(start);
         foreach (var op in operators)
         {
-            if (remaining.StartsWith(op, StringComparison.Ordinal))
+            if (span.StartsWith(op, StringComparison.Ordinal))
             {
                 matched = op;
                 return true;
@@ -439,8 +279,4 @@ public static class SnippetNormalizer
         matched = string.Empty;
         return false;
     }
-
-    private static bool IsIdentifierStart(char ch) => char.IsLetter(ch) || ch == '_';
-
-    private static bool IsIdentifierPart(char ch) => char.IsLetterOrDigit(ch) || ch == '_';
 }
