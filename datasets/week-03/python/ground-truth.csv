@@ -1,0 +1,12 @@
+copy_id,original_id,copy_path,original_path,level,change_description
+COPY-01,ORIG-01,datasets/week-01/copied/copy-01-level-1.py,datasets/week-01/original/solution-01.py,1,Whitespace and comment changed; implementation and identifiers retained
+COPY-02,ORIG-02,datasets/week-01/copied/copy-02-level-2.py,datasets/week-01/original/solution-02.py,2,Renamed parameter and local variables; odd-only sieve algorithm retained
+COPY-03,ORIG-03,datasets/week-01/copied/copy-03-level-3.py,datasets/week-01/original/solution-03.py,3,Reworked segmented sieve loops: base-prime marking uses while; blocks use for and composite marking uses explicit range traversal
+COPY-04,ORIG-04,datasets/week-01/copied/copy-04-level-3.py,datasets/week-01/original/solution-04.py,3,Changed outer traversal from for to while; linear sieve retained
+COPY-05,ORIG-05,datasets/week-01/copied/copy-05-level-4.py,datasets/week-01/original/solution-05.py,4,AI rewrite preserves the bytearray Eratosthenes sieve idea
+COPY-06,ORIG-06,datasets/week-02/copied/copy-06-level-1.py,datasets/week-02/original/solution-06.py,1,"Thêm dòng trống, 1 dòng comment và gộp lệnh if n <= 2, giữ nguyên code và tên biến"
+COPY-07,ORIG-07,datasets/week-02/copied/copy-07-level-2.py,datasets/week-02/original/solution-07.py,2,"Đổi tên hàm phụ (_mark -> _cross_out) và các biến bên trong, giữ nguyên logic sàng"
+COPY-08,ORIG-08,datasets/week-02/copied/copy-08-level-3.py,datasets/week-02/original/solution-08.py,3,"Vẫn sàng bước 6 (6k ± 1), đổi các vòng for sang while và đảo thứ tự xét p + 2 lên trước"
+COPY-09,ORIG-09,datasets/week-02/copied/copy-09-level-3.py,datasets/week-02/original/solution-09.py,3,"Tách đoạn đánh dấu hợp số ra hàm phụ _sieve_step và đổi vòng for chẵn sang while, giữ cách đếm ngược"
+COPY-10,ORIG-10,datasets/week-02/copied/copy-10-level-4.py,datasets/week-02/original/solution-10.py,4,"Viết lại dùng bytearray và cắt mảng, vẫn giữ cách tìm danh sách số nguyên tố nhỏ tới căn bậc hai trước rồi mới sàng mảng lớn"
+PY-W3-06,PY-W3-04,datasets/week-03/python/copied/two-sum-06.py,datasets/week-03/python/original/two-sum-04.py,1,"LC Tracker ghi công NeetCode. Lớp Solution được chép nguyên bản, xác nhận qua AST của cả ba bản. LC Tracker thêm import typing.List ngoài lớp."

@@ -226,6 +226,15 @@ dotnet run --project $project --no-build -- --run datasets experiments/week-02/l
 
 `--check` chạy các ca kiểm tra hành vi. `--run` đọc bộ dữ liệu mẫu và ghi `sample-output.json` cùng `benchmark-results.json` vào thư mục kết quả. Xem [báo cáo Issue #22](docs/preprocessing/issue-22-layer-1-report.md) để đọc cách tích hợp và diễn giải kết quả.
 
+## Khung AI Harness tuần 3
+
+Xem [phân công và đề xuất quy ước dùng chung](srcs/ai-harness/README.md). Chạy từ thư mục gốc repository:
+
+```powershell
+dotnet build srcs/ai-harness/CodeSimilarity.AiHarness.csproj
+dotnet test tests/CodeSimilarity.AiHarness.Tests/CodeSimilarity.AiHarness.Tests.csproj
+```
+
 ## GitHub Actions
 
 Workflow [`issue-closed.yml`](.github/workflows/issue-closed.yml) chạy khi GitHub phát sự kiện `issues.closed`, gồm đóng thủ công, đóng với lý do "not planned" và Issue được PR merge đóng tự động. Mỗi lần chạy ghi số Issue và lý do đóng vào phần tóm tắt của workflow; hiện chưa có tác vụ nghiệp vụ khác được quy định. Workflow cần có trên nhánh mặc định để nhận sự kiện này.
