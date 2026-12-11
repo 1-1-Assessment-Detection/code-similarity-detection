@@ -1,6 +1,6 @@
 # Khung AI Harness tuần 3
 
-Nhánh `feature/week-03-ai-tools-dataset` dùng chung cho [#40](https://github.com/1-1-Assessment-Detection/code-similarity-detection/issues/40) và [#41](https://github.com/1-1-Assessment-Detection/code-similarity-detection/issues/41). Project .NET 8 tham chiếu `CodeSimilarity.Core` để dùng dữ liệu từ Lớp 1. Các công cụ và bộ dữ liệu sẽ được bổ sung theo từng issue.
+Nhánh `feature/week-03-ai-tools-dataset` dùng chung cho [#40](https://github.com/1-1-Assessment-Detection/code-similarity-detection/issues/40) và [#41](https://github.com/1-1-Assessment-Detection/code-similarity-detection/issues/41). Project .NET 10 tham chiếu `CodeSimilarity.Core` để dùng dữ liệu từ Lớp 1. Các công cụ và bộ dữ liệu sẽ được bổ sung theo từng issue.
 
 ## Phân công
 
@@ -18,7 +18,7 @@ Các đường dẫn `Tools/` nằm trong `srcs/ai-harness/`. Đặt test trong 
 
 ## Build và test
 
-Chạy từ thư mục gốc repository với SDK hỗ trợ .NET 8 và .NET 8 Runtime:
+Chạy từ thư mục gốc repository với .NET 10 SDK:
 
 ```powershell
 dotnet build srcs/ai-harness/CodeSimilarity.AiHarness.csproj

@@ -109,7 +109,7 @@ npm test
 
 ## Build `CodeSimilarity.Core`
 
-Project class library hiện ở `srcs/backend/CodeSimilarity.Core/` và dùng .NET 8. Chạy từ thư mục gốc repository:
+Project class library hiện ở `srcs/backend/CodeSimilarity.Core/` và dùng .NET 10. Chạy từ thư mục gốc repository:
 
 ```powershell
 dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj
@@ -118,7 +118,7 @@ dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-re
 
 ## Chạy `CodeSimilarity.Api`
 
-Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 8 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
+Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 10 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
 
 ```powershell
 dotnet build srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
@@ -163,7 +163,7 @@ Project Neon được khai báo trong [`neon.ts`](neon.ts). Sau khi `npm install
 
 ### Migration và dữ liệu mẫu
 
-`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` (`dotnet tool install --global dotnet-ef`). Chạy từ thư mục gốc repository:
+`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` bản 10 (`dotnet tool install --global dotnet-ef --version 10.*`, hoặc `dotnet tool update --global dotnet-ef --version 10.*` nếu đã cài bản cũ). Chạy từ thư mục gốc repository:
 
 ```powershell
 # Tạo database (nếu chưa có) và áp dụng migration
@@ -214,7 +214,7 @@ Các test này không cần PostgreSQL.
 
 ### Kiểm thử và thực nghiệm bộ lọc Lớp 1
 
-Chạy từ thư mục gốc repository với SDK hỗ trợ `net8.0` và .NET 8 Runtime.
+Chạy từ thư mục gốc repository với .NET 10 SDK.
 
 ```powershell
 $project = 'experiments/week-02/layer-1/Layer1Experiment/Layer1Experiment.csproj'
