@@ -425,6 +425,14 @@ Với ví dụ trong Issue #21, vùng `(1, 1) → (1, 13)` che `def solve():` tr
 - Bộ lọc giữ các khối điều khiển để tránh ghép nhầm các nhánh. Cú pháp chưa hỗ trợ, chẳng hạn f-string Python hoặc chỉ thị C++ ngoài `#include` trực tiếp, có thể khiến bộ lọc trả nguyên bài gốc cùng danh sách vùng rỗng. Một số dạng khai báo như constructor viết trực tiếp trong lớp C++ có thể khiến một phần khung còn lại.
 - Template rỗng hoặc chỉ có khoảng trắng trả về bài gốc. Mã nguồn hoặc template `null` và giá trị ngôn ngữ ngoài enum báo lỗi đối số. Mã đã che dùng cho phép so sánh và có thể mất cú pháp cần thiết để chạy hoặc biên dịch.
 
+## Chuẩn hóa và ánh xạ trong bộ lọc Lớp 1
+
+`WinnowingDetector` giữ mã gốc của mỗi bài nộp để tra tọa độ. Bộ quét chuẩn hóa khoảng trắng trình bày của bài và template theo cùng quy tắc, giữ nội dung literal và thụt lề Python. Mỗi bài được ghi vào tệp tạm riêng. Bộ quét đọc tệp tạm rồi tự dọn tệp khi đóng. Với cú pháp đang được parser phục hồi hoặc có dấu nối dòng, bước này sao nguyên văn để giữ cách phân tích hiện có.
+
+`TemplateFilter` đối chiếu nội dung tệp tạm với template đã chuẩn hóa. Lớp 1 dùng cây cú pháp để bổ sung vùng khung khi lexer chưa nhận diện đủ. Khi tạo fingerprint, nó loại token trong vùng khung và tách các đoạn ở hai phía của vùng bị loại. Cách tính điểm vẫn dựa trên số token khớp một-một sau lọc.
+
+Khi tạo tệp tạm, bộ chuẩn hóa ghi bảng ánh xạ offset UTF-16 sang mã gốc. `PairMatcher` dùng bảng này để quy đổi hai đầu của từng đoạn khớp trước khi tạo `PairMatch`. Mỗi `MatchedRegion` giữ khoảng dòng và cột gốc của cả hai bài, bắt đầu từ 1 và có đầu cuối loại trừ. AI Harness đọc khoảng này trực tiếp trên mã gốc. API vẫn chiếu `matched_lines` theo phía bài đang được báo cáo.
+
 ## Sử dụng hàm trong mã C#
 
 Dùng [TemplateFilter.cs](../../srcs/backend/CodeSimilarity.Core/Preprocessing/TemplateFilter.cs) qua project `CodeSimilarity.Core` (.NET 8). Chạy lệnh build từ thư mục gốc repository.

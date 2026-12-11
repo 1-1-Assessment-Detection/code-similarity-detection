@@ -20,8 +20,11 @@ internal static class PairMatcher
 
     private static SourceRange GetRange(PreparedSubmission submission, int start, int length)
     {
-        var (fromLine, fromColumn) = submission.Source.ToPosition(submission.Tokens[start].StartOffset);
-        var (toLine, toColumn) = submission.Source.ToPosition(submission.Tokens[start + length - 1].EndOffset);
+        var temporaryStart = submission.Tokens[start].StartOffset;
+        var temporaryEnd = submission.Tokens[start + length - 1].EndOffset;
+        var (fromLine, fromColumn) = submission.Original.ToPosition(submission.Offsets.ToOriginal(temporaryStart));
+        // The exclusive endpoint belongs to the last matched code unit, even if later trivia was removed.
+        var (toLine, toColumn) = submission.Original.ToPosition(submission.Offsets.ToOriginal(temporaryEnd - 1) + 1);
         return new SourceRange(fromLine, fromColumn, toLine, toColumn);
     }
 

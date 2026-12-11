@@ -84,6 +84,40 @@ internal static class Checks
                 Require(result.SimilarityScore == 100 && result.MatchedRegions.Single().SubmissionA == new SourceRange(2, 15, 2, 26),
                     "The macro and function scaffold should be excluded.");
             }),
+            ("Reformatted C++ directives are masked before mapping original coordinates", () =>
+            {
+                const string template = "#define LIMIT 10\nint solve() { }\n";
+                const string a = "#define LIMIT 10\nint solve() { return 777; }\n";
+                const string b = "\r\n#  define   LIMIT 10\r\n\r\nint solve (\r\n  ) {\r\n  /* 😀 */\treturn 777;\r\n}\r\n";
+                var match = Compare(SourceLanguage.Cpp, a, b, template);
+                Require(match.SimilarityScore == 100, "Formatting a directive should not leave template tokens in the score.");
+                Require(match.MatchedRegions.Single() == new MatchedRegion(new(2, 15, 2, 26), new(6, 12, 6, 23)),
+                    "The matched return statements should retain original line and UTF-16 column coordinates on both sides.");
+            }),
+            ("Whitespace in a template literal is significant", () =>
+            {
+                const string template = "const char* banner = \"a b\";\n";
+                const string same = "\r\nconst\tchar* banner=\"a b\";\r\n";
+                const string different = "\r\nconst\tchar* banner=\"ab\";\r\n";
+                RequireNoMatch(Compare(SourceLanguage.Cpp, same, same, template));
+                var match = Compare(SourceLanguage.Cpp, different, different, template);
+                Require(match.SimilarityScore == 100 && match.MatchedRegions.Single().SubmissionA.FromLine == 2,
+                    "A different literal should keep the declaration available for comparison.");
+            }),
+            ("Reformatted Python template is masked in its own scope", () =>
+            {
+                const string template = "def solve():\n    value = 8\n";
+                const string a = "\r\ndef solve (\r\n):\r\n\r\n\tvalue=8\r\n\treturn 2 * value\r\n";
+                const string b = "def solve():\n  value = 8\n  return 2 * value\n";
+                var match = Compare(SourceLanguage.Python, a, b, template);
+                Require(match.SimilarityScore == 100 &&
+                    match.MatchedRegions.Single() == new MatchedRegion(new(6, 2, 6, 18), new(3, 3, 3, 19)),
+                    "A tab and two-space indentation should keep the body in the same scope and preserve source coordinates.");
+                const string inFunction = "def solve():\n\n\tpass\n\tsetup()\n";
+                var moved = Compare(SourceLanguage.Python, inFunction, inFunction, "def solve():\n    pass\nsetup()\n");
+                Require(moved.MatchedRegions.Single().SubmissionA == new SourceRange(4, 2, 4, 9),
+                    "Moving a statement into a function changes its scope, so the outer template must not mask it.");
+            }),
             ("C++ include guard and enclosed template are excluded", () =>
             {
                 const string template = "#ifndef SOLUTION_HPP\n#define SOLUTION_HPP\nint solve() { }\n#endif\n";

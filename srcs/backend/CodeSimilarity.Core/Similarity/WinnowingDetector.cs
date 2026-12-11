@@ -34,9 +34,12 @@ public sealed class WinnowingDetector : ISimilarityDetector
         }
 
         using var parser = new TreeSitterParser(language);
-        var templateSyntax = ReadTemplateSyntax(templateCode, parser);
+        var template = string.IsNullOrWhiteSpace(templateCode)
+            ? string.Empty
+            : Format(templateCode, new SourceText(templateCode), language, parser).Text;
+        var templateSyntax = ReadTemplateSyntax(template, parser);
         var prepared = submissions.OrderBy(submission => submission.SubmissionId, StringComparer.Ordinal)
-            .Select(submission => Prepare(submission, templateCode, language, parser, templateSyntax))
+            .Select(submission => Prepare(submission, template, language, parser, templateSyntax))
             .ToArray();
 
         var pairs = new List<PairMatch>();
@@ -63,26 +66,31 @@ public sealed class WinnowingDetector : ISimilarityDetector
         return tree.RootNode.HasError ? null : TemplateSyntax.Read(source, tree.RootNode);
     }
 
-    private static PreparedSubmission Prepare(Submission submission, string templateCode, SourceLanguage language,
+    private static FormattedSource Format(string sourceCode, SourceText source, SourceLanguage language, TreeSitterParser parser)
+    {
+        using var tree = parser.Parse(source);
+        return SourceFormatting.Normalize(sourceCode, tree.RootNode, language);
+    }
+
+    private static PreparedSubmission Prepare(Submission submission, string template, SourceLanguage language,
         TreeSitterParser parser, List<TemplateSyntax.Unit>? templateSyntax)
     {
-        var source = new SourceText(submission.SourceCode);
-        var normalized = NormalizeSubmission(source, submission.SourceCode, templateCode, language, parser, templateSyntax);
+        var original = new SourceText(submission.SourceCode);
+        var formatted = Format(submission.SourceCode, original, language, parser);
+        var temporary = TemporarySourceFile.WriteAndRead(formatted.Text);
+        var normalized = string.Equals(temporary, template, StringComparison.Ordinal)
+            ? new NormalizedCode([], [])
+            : NormalizeSubmission(new SourceText(temporary), temporary, template, language, parser, templateSyntax);
         var fingerprints = Winnowing.Create(normalized);
-        return new PreparedSubmission(submission.SubmissionId, source, normalized.Tokens, fingerprints, fingerprints.ToLookup(item => item.Key));
+        return new PreparedSubmission(submission.SubmissionId, original, formatted.Offsets, normalized.Tokens, fingerprints,
+            fingerprints.ToLookup(item => item.Key));
     }
 
     private static NormalizedCode NormalizeSubmission(SourceText source, string sourceCode, string templateCode,
         SourceLanguage language, TreeSitterParser parser, List<TemplateSyntax.Unit>? templateSyntax)
     {
-        if (string.Equals(sourceCode, templateCode, StringComparison.Ordinal))
-        {
-            return new NormalizedCode([], []);
-        }
-
         var filtered = TemplateFilter.Filter(sourceCode, templateCode, language);
-        // Masking def/class headers or C++ braces can invalidate the grammar. Parse the original
-        // and exclude the mask from tokens before fingerprinting or comparing them.
+        // Parse the temp before masking because removing headers or braces can invalidate its syntax.
         using var tree = parser.Parse(source);
         var root = tree.RootNode;
         var ignored = filtered.IgnoredRegions.Select(source.ToOffsets);
@@ -99,7 +107,8 @@ public sealed class WinnowingDetector : ISimilarityDetector
 
 internal sealed record PreparedSubmission(
     string Id,
-    SourceText Source,
+    SourceText Original,
+    SourceOffsetMap Offsets,
     NormalizedToken[] Tokens,
     IReadOnlyList<Fingerprint> Fingerprints,
     ILookup<FingerprintKey, Fingerprint> FingerprintsByKey);
