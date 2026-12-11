@@ -11,7 +11,7 @@ namespace CodeSimilarity.Api.Controllers;
 [ApiController]
 [Route("api/v1/similarity/scans")]
 [ServiceFilter(typeof(ApiKeyFilter))]
-public sealed class ScansController(AppDbContext db, ScanQueue queue, ILogger<ScansController> logger)
+public sealed class ScansController(AppDbContext db, ScanIntake intake)
     : ControllerBase
 {
     private const string Processing = "processing";
@@ -22,12 +22,7 @@ public sealed class ScansController(AppDbContext db, ScanQueue queue, ILogger<Sc
     public async Task<IActionResult> Create(CreateScanRequest request)
     {
         // Required fields are guaranteed by the [ApiController] model validation.
-        ScanLanguage? language = request.Language switch
-        {
-            "python" => ScanLanguage.Python,
-            "cpp" => ScanLanguage.Cpp,
-            _ => null
-        };
+        var language = ApiNames.ParseLanguage(request.Language);
         if (language is null)
         {
             ModelState.AddModelError("language", "Must be 'python' or 'cpp'.");
@@ -39,31 +34,8 @@ public sealed class ScansController(AppDbContext db, ScanQueue queue, ILogger<Sc
             return ValidationProblem(ModelState);
         }
 
-        var scan = new Scan
-        {
-            PublicId = $"scan_{DateTime.UtcNow:yyyy}_{Guid.NewGuid():N}",
-            Source = ScanSource.Api,
-            AssignmentId = request.AssignmentId,
-            Language = language!.Value,
-            TemplateCode = string.IsNullOrEmpty(request.TemplateCode) ? null : request.TemplateCode,
-            Status = ScanStatus.Queued
-        };
-        foreach (var submission in request.Submissions!)
-        {
-            scan.Submissions.Add(new Submission
-            {
-                ExternalId = submission.SubmissionId!,
-                StudentId = submission.StudentId!,
-                SourceCode = submission.SourceCode!,
-                LineCount = CountLines(submission.SourceCode!)
-            });
-        }
-
-        db.Scans.Add(scan);
-        // Not tied to the request: a client disconnect must not leave a saved scan outside the queue.
-        await db.SaveChangesAsync(CancellationToken.None);
-        queue.Enqueue(scan.Id);
-        logger.LogInformation("[QUEUE] {ScanId} enqueued, waiting: {Waiting}.", scan.PublicId, queue.WaitingCount);
+        var scan = await intake.EnqueueAsync(ScanSource.Api, request.AssignmentId!, language!.Value, request.TemplateCode,
+            request.Submissions!.Select(x => new NewSubmission(x.SubmissionId!, x.StudentId!, x.SourceCode!)));
 
         return Accepted(new ScanAcceptedResponse(scan.PublicId, Processing));
     }
@@ -136,7 +108,4 @@ public sealed class ScansController(AppDbContext db, ScanQueue queue, ILogger<Sc
 
     // PostgreSQL text columns cannot store U+0000.
     private static bool ContainsNull(string? value) => value?.Contains('\0') == true;
-
-    private static int CountLines(string source) =>
-        source.Length == 0 ? 0 : source.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').Length;
 }

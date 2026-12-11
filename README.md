@@ -91,9 +91,16 @@ Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm
 
 ## Chạy giao diện React
 
-Frontend hiện ở `srcs/frontend/`, dùng React 19 và Vite. Giao diện gồm năm màn hình theo thiết kế Figma, hỗ trợ light/dark theme và đang dùng dữ liệu minh họa; thao tác tạo phiên quét chưa gọi backend thật.
+Frontend hiện ở `srcs/frontend/`, dùng React 19 và Vite. Giao diện hỗ trợ light/dark theme và gọi [API nội bộ `/api/v1/web`](docs/api/WEB_API.md) của `CodeSimilarity.Api`. Menu chỉ có trang **Phiên quét** (`#/scans`): danh sách phiên, nút **Tạo phiên mới** mở form upload ZIP ngay trong trang (`#/scans/new`). Từ một phiên đã hoàn tất, **Xem kết quả** mở bảng xếp hạng cặp (`#/ranking/<scan_id>`) và **So sánh** mở trang so sánh song song (`#/compare/<scan_id>/<pair_id>`); hai trang này không nằm trên menu. Đồ thị nhóm tương đồng chưa được triển khai.
 
-Từ thư mục `srcs/frontend/`:
+Giao diện gọi backend qua proxy của Vite dev server, proxy tự gắn header `X-API-Key` nên key không nằm trong mã chạy trên trình duyệt. Tạo `srcs/frontend/.env.local` (đã nằm trong `.gitignore`) từ [`.env.example`](srcs/frontend/.env.example):
+
+```dotenv
+CODE_SIMILARITY_API_URL=http://localhost:5193
+CODE_SIMILARITY_API_KEY=<giá trị Api:Key của backend>
+```
+
+Chạy backend (mục [Chạy `CodeSimilarity.Api`](#chạy-codesimilarityapi)), rồi từ thư mục `srcs/frontend/`:
 
 ```powershell
 npm install
@@ -109,7 +116,7 @@ npm test
 
 ## Build `CodeSimilarity.Core`
 
-Project class library hiện ở `srcs/backend/CodeSimilarity.Core/` và dùng .NET 8. Chạy từ thư mục gốc repository:
+Project class library hiện ở `srcs/backend/CodeSimilarity.Core/` và dùng .NET 10. Chạy từ thư mục gốc repository:
 
 ```powershell
 dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj
@@ -118,7 +125,7 @@ dotnet build srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj --no-re
 
 ## Chạy `CodeSimilarity.Api`
 
-Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 8 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
+Project ASP.NET Core Web API ở `srcs/backend/CodeSimilarity.Api/`, dùng .NET 10 và tham chiếu `CodeSimilarity.Core`. Chạy từ thư mục gốc repository:
 
 ```powershell
 dotnet build srcs/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
@@ -163,7 +170,7 @@ Project Neon được khai báo trong [`neon.ts`](neon.ts). Sau khi `npm install
 
 ### Migration và dữ liệu mẫu
 
-`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` (`dotnet tool install --global dotnet-ef`). Chạy từ thư mục gốc repository:
+`AppDbContext` ánh xạ 4 bảng `scans`, `submissions`, `pair_matches`, `ai_attempts` theo [`schema.dbml`](docs/database/schema.dbml); migration nằm ở `srcs/backend/CodeSimilarity.Api/Data/Migrations/`. Cần công cụ `dotnet-ef` bản 10 (`dotnet tool install --global dotnet-ef --version 10.*`, hoặc `dotnet tool update --global dotnet-ef --version 10.*` nếu đã cài bản cũ). Chạy từ thư mục gốc repository:
 
 ```powershell
 # Tạo database (nếu chưa có) và áp dụng migration
@@ -214,7 +221,7 @@ Các test này không cần PostgreSQL.
 
 ### Kiểm thử và thực nghiệm bộ lọc Lớp 1
 
-Chạy từ thư mục gốc repository với SDK hỗ trợ `net8.0` và .NET 8 Runtime.
+Chạy từ thư mục gốc repository với .NET 10 SDK.
 
 ```powershell
 $project = 'experiments/week-02/layer-1/Layer1Experiment/Layer1Experiment.csproj'

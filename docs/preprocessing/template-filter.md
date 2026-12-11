@@ -427,7 +427,7 @@ Với ví dụ trong Issue #21, vùng `(1, 1) → (1, 13)` che `def solve():` tr
 
 ## Sử dụng hàm trong mã C#
 
-Dùng [TemplateFilter.cs](../../srcs/backend/CodeSimilarity.Core/Preprocessing/TemplateFilter.cs) qua project `CodeSimilarity.Core` (.NET 8). Chạy lệnh build từ thư mục gốc repository.
+Dùng [TemplateFilter.cs](../../srcs/backend/CodeSimilarity.Core/Preprocessing/TemplateFilter.cs) qua project `CodeSimilarity.Core` (.NET 10). Chạy lệnh build từ thư mục gốc repository.
 
 ```powershell
 dotnet restore srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj

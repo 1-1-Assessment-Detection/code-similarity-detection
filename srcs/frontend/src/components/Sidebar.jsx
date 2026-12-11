@@ -2,11 +2,7 @@ import Icon from './Icon';
 import SidebarIllustration from './SidebarIllustration';
 
 const navigationItems = [
-  { id: 'create-scan', label: 'Tạo phiên quét', index: '01' },
-  { id: 'scans', label: 'Phiên quét', index: '02' },
-  { id: 'ranking', label: 'Xếp hạng', index: '03' },
-  { id: 'compare', label: 'So sánh code', index: '04' },
-  { id: 'clusters', label: 'Cluster Graph', index: '05' },
+  { id: 'scans', label: 'Phiên quét', icon: 'scans' },
 ];
 
 export default function Sidebar({ activePage, isOpen, onClose }) {
@@ -33,7 +29,7 @@ export default function Sidebar({ activePage, isOpen, onClose }) {
               key={item.id}
               onClick={onClose}
             >
-              <span className="nav-index">{item.index}</span>
+              <span className="nav-index"><Icon name={item.icon} size={16} /></span>
               <span>{item.label}</span>
             </a>
           ))}

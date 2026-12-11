@@ -9,6 +9,7 @@ public static class ScanningServiceCollectionExtensions
         services.AddSingleton<ScanQueue>();
         services.AddSingleton<ISimilarityDetector, WinnowingDetector>();
         services.AddScoped<ScanProcessor>();
+        services.AddScoped<ScanIntake>();
         services.AddHostedService<ScanWorker>();
         return services;
     }

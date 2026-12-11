@@ -1,48 +1,46 @@
 import { useEffect, useMemo, useState } from 'react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
-import ClusterGraphPage from './pages/ClusterGraphPage';
 import ComparePage from './pages/ComparePage';
-import CreateScanPage from './pages/CreateScanPage';
 import RankingPage from './pages/RankingPage';
 import ScanSessionsPage from './pages/ScanSessionsPage';
 
+// Ranking and comparison are opened from a scan, so they keep "Phiên quét" active in the menu.
 const pageConfig = {
-  'create-scan': {
-    title: 'Tạo phiên quét ZIP',
-    eyebrow: '01 / Intake',
-    description: 'Tải bộ bài nộp và bắt đầu phân tích bất đồng bộ.',
-    component: CreateScanPage,
-  },
   scans: {
-    title: 'Danh sách phiên quét',
-    eyebrow: '02 / Queue',
-    description: 'Theo dõi trạng thái processing, done và error.',
+    title: 'Phiên quét',
+    eyebrow: 'Queue',
     component: ScanSessionsPage,
+    menu: 'scans',
   },
   ranking: {
     title: 'Xếp hạng cặp nghi vấn',
-    eyebrow: '03 / Ranking',
+    eyebrow: 'Ranking',
     description: 'Ưu tiên điều tra theo điểm tương đồng và mức rủi ro.',
     component: RankingPage,
+    menu: 'scans',
   },
   compare: {
     title: 'So sánh code Side-by-Side',
-    eyebrow: '04 / Evidence',
+    eyebrow: 'Evidence',
     description: 'Đối chiếu dòng 1-based và giải thích AI có kiểm soát.',
     component: ComparePage,
-  },
-  clusters: {
-    title: 'Cluster Graph',
-    eyebrow: '05 / Network',
-    description: 'Khám phá nhóm bài nộp có liên kết tương đồng.',
-    component: ClusterGraphPage,
+    menu: 'scans',
   },
 };
 
-function getPageFromHash() {
-  const page = window.location.hash.replace('#/', '');
-  return pageConfig[page] ? page : 'create-scan';
+function decodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/** `#/page/param1/param2`, e.g. `#/compare/<scanId>/<pairId>`. */
+function getRouteFromHash() {
+  const [page, ...params] = window.location.hash.replace(/^#\/?/, '').split('/').map(decodeSegment);
+  return pageConfig[page] ? { page, params } : { page: 'scans', params: [] };
 }
 
 function getInitialTheme() {
@@ -52,12 +50,13 @@ function getInitialTheme() {
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState(getPageFromHash);
+  const [route, setRoute] = useState(getRouteFromHash);
+  const activePage = route.page;
   const [theme, setTheme] = useState(getInitialTheme);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const handleHashChange = () => setActivePage(getPageFromHash());
+    const handleHashChange = () => setRoute(getRouteFromHash());
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
@@ -74,7 +73,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <Sidebar
-        activePage={activePage}
+        activePage={currentPage.menu}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
       />
@@ -86,7 +85,7 @@ export default function App() {
           onThemeToggle={() => setTheme((value) => (value === 'light' ? 'dark' : 'light'))}
         />
         <main className="page-content">
-          <Page />
+          <Page params={route.params} />
         </main>
       </div>
     </div>

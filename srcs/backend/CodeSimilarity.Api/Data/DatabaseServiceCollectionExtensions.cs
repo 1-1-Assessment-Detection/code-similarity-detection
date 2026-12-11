@@ -1,6 +1,5 @@
 using CodeSimilarity.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace CodeSimilarity.Api.Data;
 
@@ -8,18 +7,14 @@ public static class DatabaseServiceCollectionExtensions
 {
     public static IServiceCollection AddAppDatabase(this IServiceCollection services, string connectionString)
     {
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-        dataSourceBuilder.MapEnum<ScanSource>();
-        dataSourceBuilder.MapEnum<ScanLanguage>();
-        dataSourceBuilder.MapEnum<ScanStatus>();
-        dataSourceBuilder.MapEnum<AiStatus>();
-        dataSourceBuilder.MapEnum<RiskLevel>();
-        var dataSource = dataSourceBuilder.Build();
-
-        // Registered through a factory so the container disposes the connection pool.
-        services.AddSingleton(_ => dataSource);
-        services.AddDbContext<AppDbContext>((provider, options) =>
-            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        // Since Npgsql EF Core 9, enums are mapped here: EF builds and disposes the data source itself
+        // and maps each enum for both EF and ADO.NET, using the same snake_case names as HasPostgresEnum.
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString, npgsql => npgsql
+            .MapEnum<ScanSource>()
+            .MapEnum<ScanLanguage>()
+            .MapEnum<ScanStatus>()
+            .MapEnum<AiStatus>()
+            .MapEnum<RiskLevel>()));
         return services;
     }
 }
