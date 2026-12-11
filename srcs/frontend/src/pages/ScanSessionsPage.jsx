@@ -1,39 +1,50 @@
 import { useMemo, useState } from 'react';
+import { isPending, listScans } from '../api/client';
+import { useApiData } from '../api/useApiData';
+import { EmptyState, ErrorNotice, LoadingState } from '../components/ApiStates';
 import Icon from '../components/Icon';
 import StatusBadge from '../components/StatusBadge';
-import { scanSessions } from '../data/mockData';
+import CreateScanPage from './CreateScanPage';
+import { formatDateTime, formatDuration, formatScore, languageLabel, shortScanId } from '../utils/format';
 
 const filters = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'completed', label: 'Hoàn tất' },
-  { id: 'processing', label: 'Đang quét' },
-  { id: 'failed', label: 'Thất bại' },
+  { id: 'all', label: 'Tất cả', matches: () => true },
+  { id: 'done', label: 'Hoàn tất', matches: (scan) => scan.status === 'done' },
+  { id: 'processing', label: 'Đang quét', matches: (scan) => isPending(scan.status) },
+  { id: 'failed', label: 'Thất bại', matches: (scan) => scan.status === 'failed' },
 ];
 
-export default function ScanSessionsPage() {
+const sourceLabels = { api: 'API Nhóm 1.2', upload: 'Upload ZIP' };
+
+function ScanList() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const { data: scans, error, loading, reload } = useApiData(listScans, [], (list) => list.some((scan) => isPending(scan.status)));
 
-  const filteredSessions = useMemo(() => scanSessions.filter((scan) => {
-    const matchesFilter = filter === 'all' || scan.status === filter;
+  const filteredSessions = useMemo(() => {
+    const matchesFilter = filters.find((item) => item.id === filter).matches;
     const normalizedQuery = query.trim().toLowerCase();
-    const matchesQuery = !normalizedQuery || `${scan.id} ${scan.assignment}`.toLowerCase().includes(normalizedQuery);
-    return matchesFilter && matchesQuery;
-  }), [filter, query]);
+    return (scans ?? []).filter((scan) => matchesFilter(scan)
+      && (!normalizedQuery || `${scan.scan_id} ${scan.assignment_id ?? ''}`.toLowerCase().includes(normalizedQuery)));
+  }, [scans, filter, query]);
+
+  const count = (predicate) => (scans ?? []).filter(predicate).length;
 
   return (
     <div className="page-stack">
       <section className="mini-metrics">
-        <article><span className="mini-icon blue"><Icon name="scans" /></span><div><small>Tổng phiên</small><strong>18</strong></div><em>Tháng này</em></article>
-        <article><span className="mini-icon green"><Icon name="check" /></span><div><small>Đã hoàn tất</small><strong>15</strong></div><em>83,3%</em></article>
-        <article><span className="mini-icon violet"><Icon name="clock" /></span><div><small>Đang xử lý</small><strong>2</strong></div><em>Hàng đợi hoạt động</em></article>
-        <article><span className="mini-icon orange"><Icon name="alert" /></span><div><small>Cần chú ý</small><strong>1</strong></div><em>Kiểm tra đầu vào</em></article>
+        <article><span className="mini-icon blue"><Icon name="scans" /></span><div><small>Tổng phiên</small><strong>{scans?.length ?? '—'}</strong></div><em>Gần nhất</em></article>
+        <article><span className="mini-icon green"><Icon name="check" /></span><div><small>Đã hoàn tất</small><strong>{scans ? count((scan) => scan.status === 'done') : '—'}</strong></div><em>Có kết quả</em></article>
+        <article><span className="mini-icon violet"><Icon name="clock" /></span><div><small>Đang xử lý</small><strong>{scans ? count((scan) => isPending(scan.status)) : '—'}</strong></div><em>Hàng đợi FIFO</em></article>
+        <article><span className="mini-icon orange"><Icon name="alert" /></span><div><small>Thất bại</small><strong>{scans ? count((scan) => scan.status === 'failed') : '—'}</strong></div><em>Cần kiểm tra</em></article>
       </section>
+
+      {error && <ErrorNotice error={error} onRetry={reload} />}
 
       <section className="panel table-panel">
         <div className="panel-heading table-heading">
-          <div><span className="section-kicker">Dữ liệu minh họa</span><h2>Danh sách phiên quét</h2><p>Theo dõi tiến trình xử lý bất đồng bộ.</p></div>
-          <a className="button primary" href="#/create-scan"><Icon name="plus" size={17} />Tạo phiên mới</a>
+          <div><span className="section-kicker">Dữ liệu từ backend</span><h2>Danh sách phiên quét</h2><p>Theo dõi tiến trình xử lý bất đồng bộ; trang tự cập nhật khi còn phiên đang chạy.</p></div>
+          <a className="button primary" href="#/scans/new"><Icon name="plus" size={17} />Tạo phiên mới</a>
         </div>
 
         <div className="table-tools">
@@ -41,31 +52,48 @@ export default function ScanSessionsPage() {
           <div className="filter-tabs" aria-label="Lọc trạng thái">
             {filters.map((item) => <button className={filter === item.id ? 'active' : ''} type="button" key={item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
           </div>
-          <button className="icon-button bordered" type="button" aria-label="Tùy chọn lọc"><Icon name="filter" size={18} /></button>
         </div>
 
-        <div className="responsive-table">
-          <table>
-            <thead><tr><th>Phiên quét</th><th>Bài tập</th><th>Bài nộp</th><th>Cặp nghi vấn</th><th>Thời gian</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
-            <tbody>
-              {filteredSessions.map((scan) => (
-                <tr key={scan.id}>
-                  <td><strong className="mono-id">{scan.id}</strong><small>{scan.createdAt}</small></td>
-                  <td><strong>{scan.assignment}</strong><small>{scan.language}</small></td>
-                  <td>{scan.submissions}</td>
-                  <td><span className={scan.suspiciousPairs > 7 ? 'danger-value' : ''}>{scan.suspiciousPairs || '—'}</span></td>
-                  <td>{scan.duration}</td>
-                  <td><StatusBadge status={scan.status} /></td>
-                  <td><button className="icon-button" type="button" aria-label={`Tùy chọn ${scan.id}`}><Icon name="dots" size={19} /></button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!filteredSessions.length && <div className="empty-state"><Icon name="search" size={28} /><strong>Không tìm thấy phiên quét</strong><span>Thử thay đổi từ khóa hoặc bộ lọc trạng thái.</span></div>}
-        </div>
+        {loading && !scans ? <LoadingState /> : (
+          <div className="responsive-table">
+            <table>
+              <thead><tr><th>Phiên quét</th><th>Bài tập</th><th>Bài nộp</th><th>Cặp tương đồng</th><th>Điểm cao nhất</th><th>Thời gian</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+              <tbody>
+                {filteredSessions.map((scan) => (
+                  <tr key={scan.scan_id}>
+                    <td><strong className="mono-id" title={scan.scan_id}>{shortScanId(scan.scan_id)}</strong><small>{formatDateTime(scan.created_at)}</small></td>
+                    <td><strong>{scan.assignment_id ?? '—'}</strong><small>{languageLabel(scan.language)} · {sourceLabels[scan.source] ?? scan.source}</small></td>
+                    <td>{scan.submission_count}</td>
+                    <td>{scan.status === 'done' ? scan.pair_count : '—'}</td>
+                    <td>{formatScore(scan.max_similarity)}</td>
+                    <td>{formatDuration(scan.started_at, scan.finished_at)}</td>
+                    <td><span title={scan.error_message ?? undefined}><StatusBadge status={scan.status} /></span></td>
+                    <td>{scan.status === 'done' && <a className="button ghost small" href={`#/ranking/${encodeURIComponent(scan.scan_id)}`}>Xem kết quả</a>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {scans && !filteredSessions.length && (
+              <EmptyState title={scans.length ? 'Không tìm thấy phiên quét' : 'Chưa có phiên quét nào'}>
+                {scans.length ? 'Thử thay đổi từ khóa hoặc bộ lọc trạng thái.' : 'Tạo phiên mới bằng cách tải lên tệp ZIP.'}
+              </EmptyState>
+            )}
+          </div>
+        )}
 
-        <div className="table-footer"><span>Hiển thị {filteredSessions.length} / {scanSessions.length} phiên minh họa</span><div><button disabled type="button">Trước</button><button className="active" type="button">1</button><button disabled type="button">Sau</button></div></div>
+        {scans && <div className="table-footer"><span>Hiển thị {filteredSessions.length} / {scans.length} phiên gần nhất</span></div>}
       </section>
+    </div>
+  );
+}
+
+/** `#/scans` shows the list; `#/scans/new` replaces it with the form that creates a scan from a ZIP. */
+export default function ScanSessionsPage({ params = [] }) {
+  if (params[0] !== 'new') return <ScanList />;
+  return (
+    <div className="page-stack">
+      <div><a className="button secondary small" href="#/scans">← Quay lại danh sách phiên quét</a></div>
+      <CreateScanPage />
     </div>
   );
 }

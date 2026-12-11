@@ -1,10 +1,13 @@
 const labels = {
-  completed: 'Hoàn tất',
+  queued: 'Đang chờ',
   processing: 'Đang xử lý',
-  failed: 'Lỗi đầu vào',
+  done: 'Hoàn tất',
+  completed: 'Hoàn tất',
+  failed: 'Thất bại',
   high: 'Rủi ro cao',
   medium: 'Trung bình',
   low: 'Rủi ro thấp',
+  unrated: 'Chưa đánh giá AI',
 };
 
 export default function StatusBadge({ status }) {

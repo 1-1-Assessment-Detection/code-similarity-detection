@@ -91,9 +91,16 @@ Quy tắc làm việc cho AI Agent và quy ước kỹ thuật của nhóm nằm
 
 ## Chạy giao diện React
 
-Frontend hiện ở `srcs/frontend/`, dùng React 19 và Vite. Giao diện gồm năm màn hình theo thiết kế Figma, hỗ trợ light/dark theme và đang dùng dữ liệu minh họa; thao tác tạo phiên quét chưa gọi backend thật.
+Frontend hiện ở `srcs/frontend/`, dùng React 19 và Vite. Giao diện hỗ trợ light/dark theme và gọi [API nội bộ `/api/v1/web`](docs/api/WEB_API.md) của `CodeSimilarity.Api`. Menu chỉ có trang **Phiên quét** (`#/scans`): danh sách phiên, nút **Tạo phiên mới** mở form upload ZIP ngay trong trang (`#/scans/new`). Từ một phiên đã hoàn tất, **Xem kết quả** mở bảng xếp hạng cặp (`#/ranking/<scan_id>`) và **So sánh** mở trang so sánh song song (`#/compare/<scan_id>/<pair_id>`); hai trang này không nằm trên menu. Đồ thị nhóm tương đồng chưa được triển khai.
 
-Từ thư mục `srcs/frontend/`:
+Giao diện gọi backend qua proxy của Vite dev server, proxy tự gắn header `X-API-Key` nên key không nằm trong mã chạy trên trình duyệt. Tạo `srcs/frontend/.env.local` (đã nằm trong `.gitignore`) từ [`.env.example`](srcs/frontend/.env.example):
+
+```dotenv
+CODE_SIMILARITY_API_URL=http://localhost:5193
+CODE_SIMILARITY_API_KEY=<giá trị Api:Key của backend>
+```
+
+Chạy backend (mục [Chạy `CodeSimilarity.Api`](#chạy-codesimilarityapi)), rồi từ thư mục `srcs/frontend/`:
 
 ```powershell
 npm install

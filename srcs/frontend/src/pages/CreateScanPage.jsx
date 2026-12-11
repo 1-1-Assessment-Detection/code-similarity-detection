@@ -1,23 +1,22 @@
 import { useRef, useState } from 'react';
+import { createScan, MAX_ARCHIVE_BYTES } from '../api/client';
+import { ErrorNotice } from '../components/ApiStates';
 import Icon from '../components/Icon';
+import { languageLabel } from '../utils/format';
 
-function ToggleRow({ title, description, checked, onChange, tone = '' }) {
-  return (
-    <label className={`toggle-row ${tone}`}>
-      <span><strong>{title}</strong><small>{description}</small></span>
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <i aria-hidden="true" />
-    </label>
-  );
-}
+const extensions = { python: '.py', cpp: '.cpp' };
+const MAX_ASSIGNMENT_ID_LENGTH = 64;
+
+const formatSize = (bytes) => `${(bytes / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
 
 export default function CreateScanPage() {
-  const [templateFiltering, setTemplateFiltering] = useState(true);
-  const [aiHarness, setAiHarness] = useState(true);
-  const [anonymize, setAnonymize] = useState(false);
-  const [archive, setArchive] = useState({ name: 'BT01-submissions.zip', size: '1,8 MB', mock: true });
+  const [assignmentId, setAssignmentId] = useState('');
+  const [language, setLanguage] = useState('python');
+  const [templateCode, setTemplateCode] = useState('');
+  const [archive, setArchive] = useState(null);
   const [fileError, setFileError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [submitError, setSubmitError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleFile = (file) => {
@@ -26,7 +25,11 @@ export default function CreateScanPage() {
       setFileError('Vui lòng chọn đúng tệp có phần mở rộng .zip.');
       return;
     }
-    setArchive({ name: file.name, size: `${(file.size / 1024 / 1024).toFixed(1)} MB`, mock: false });
+    if (file.size > MAX_ARCHIVE_BYTES) {
+      setFileError(`Tệp vượt giới hạn ${formatSize(MAX_ARCHIVE_BYTES)}.`);
+      return;
+    }
+    setArchive(file);
     setFileError('');
   };
 
@@ -35,34 +38,40 @@ export default function CreateScanPage() {
     handleFile(event.dataTransfer.files[0]);
   };
 
-  const handleStart = () => {
-    setNotice('Đã kiểm tra cấu hình giao diện. Cần kết nối POST /api/v1/similarity/scans để tạo tác vụ thật.');
+  const trimmedAssignmentId = assignmentId.trim();
+  const isReady = trimmedAssignmentId.length > 0 && archive !== null;
+
+  const handleStart = async () => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const { scan_id: scanId } = await createScan({ assignmentId: trimmedAssignmentId, language, templateCode, file: archive });
+      window.location.hash = `#/ranking/${encodeURIComponent(scanId)}`;
+    } catch (error) {
+      setSubmitError(error);
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="page-stack">
       <section className="setup-banner">
         <div><span className="section-kicker">Bước chuẩn bị</span><h2>Thiết lập phiên quét</h2><p>Hỗ trợ bộ bài nộp một file bằng Python hoặc C++.</p></div>
-        <span className="config-status"><i />Cấu hình hợp lệ</span>
+        {isReady && <span className="config-status"><i />Sẵn sàng quét</span>}
       </section>
 
-      {notice && <div className="inline-notice success"><Icon name="check" size={18} /><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label="Đóng thông báo"><Icon name="close" size={16} /></button></div>}
+      {submitError && <ErrorNotice error={submitError} />}
 
       <div className="create-scan-grid">
         <section className="panel form-panel">
           <div className="panel-heading compact"><div><span className="section-kicker">Cấu hình đầu vào</span><h2>Thông tin bài tập</h2></div></div>
           <div className="form-grid">
-            <label className="field"><span>Mã bài tập</span><select defaultValue="BT01"><option>BT01 — Thuật toán sắp xếp</option><option>BT02 — Cây nhị phân</option><option>BT04 — Duyệt đồ thị DFS</option></select></label>
-            <label className="field"><span>Ngôn ngữ</span><select defaultValue="python"><option value="python">Python</option><option value="cpp">C++</option></select></label>
+            <label className="field"><span>Mã bài tập</span><input value={assignmentId} maxLength={MAX_ASSIGNMENT_ID_LENGTH} onChange={(event) => setAssignmentId(event.target.value)} placeholder="Ví dụ: BT01" /></label>
+            <label className="field"><span>Ngôn ngữ</span><select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="python">Python</option><option value="cpp">C++</option></select></label>
           </div>
-          <label className="field code-field"><span>Code khung giảng viên</span><textarea defaultValue={'def solve():\n    # phần khung sẽ được loại khỏi so sánh\n    pass'} /><small>Để trống khi bài tập không có code khung. Quy tắc bắt buộc vẫn chờ API Contract xác nhận.</small></label>
+          <label className="field code-field"><span>Code khung giảng viên</span><textarea value={templateCode} onChange={(event) => setTemplateCode(event.target.value)} placeholder={'def solve():\n    pass'} /><small>Phần trùng với code khung được loại khỏi so sánh. Để trống khi bài tập không có code khung.</small></label>
 
-          <div className="options-heading"><span>Tùy chọn phân tích</span><small>Cấu hình prototype</small></div>
-          <div className="toggle-list">
-            <ToggleRow title="Loại code khung mẫu" description="Giảm báo nhầm do phần khai báo chung" checked={templateFiltering} onChange={setTemplateFiltering} />
-            <ToggleRow title="Phân tích AI cho ca khó" description="Sinh giải thích ngắn bằng tiếng Việt" checked={aiHarness} onChange={setAiHarness} tone="violet" />
-            <ToggleRow title="Ẩn danh mã sinh viên khi xuất báo cáo" description="Bảo vệ dữ liệu khi chia sẻ" checked={anonymize} onChange={setAnonymize} />
-          </div>
+          <div className="inline-notice info"><Icon name="shield" size={18} /><span>Backend hiện chạy loại code khung và so khớp cấu trúc (Lớp 1). Phân tích AI cho ca khó chưa được tích hợp.</span></div>
         </section>
 
         <div className="upload-column">
@@ -76,14 +85,14 @@ export default function CreateScanPage() {
             <p>hoặc chọn tệp từ máy tính</p>
             <button className="button secondary" type="button" onClick={() => fileInputRef.current?.click()}>Chọn tệp .zip</button>
             <input ref={fileInputRef} hidden type="file" accept=".zip,application/zip" onChange={(event) => handleFile(event.target.files[0])} />
-            <small>Mỗi bài nộp là tệp .py hoặc .cpp · giới hạn theo cấu hình backend</small>
+            <small>Mỗi tệp {extensions[language]} trong ZIP là một bài nộp; tên tệp là mã sinh viên · tối đa {formatSize(MAX_ARCHIVE_BYTES)}</small>
             {fileError && <span className="field-error">{fileError}</span>}
           </section>
 
           {archive && (
             <div className="selected-file">
               <span className="file-type">ZIP</span>
-              <div><strong>{archive.name}</strong><small>{archive.mock ? '24 bài · ' : ''}{archive.size}{archive.mock ? ' · hợp lệ minh họa' : ' · chờ backend kiểm tra'}</small></div>
+              <div><strong>{archive.name}</strong><small>{formatSize(archive.size)} · backend sẽ kiểm tra nội dung khi tạo phiên</small></div>
               <button type="button" onClick={() => setArchive(null)} aria-label="Bỏ tệp"><Icon name="close" size={16} /></button>
             </div>
           )}
@@ -91,12 +100,12 @@ export default function CreateScanPage() {
           <section className="summary-card">
             <div><span className="section-kicker">Kiểm tra cấu hình</span><h2>Tóm tắt trước khi chạy</h2></div>
             <dl>
-              <div><dt>Ngôn ngữ</dt><dd>Python</dd></div>
-              <div><dt>Số bài hợp lệ</dt><dd>{archive?.mock ? '24 / 24' : 'Chờ kiểm tra'}</dd></div>
-              <div><dt>Cặp sẽ sàng lọc</dt><dd>{archive?.mock ? '276' : 'Chờ tính'}</dd></div>
-              <div><dt>AI Harness</dt><dd>{aiHarness ? 'Bật cho ca khó' : 'Đã tắt'}</dd></div>
+              <div><dt>Bài tập</dt><dd>{trimmedAssignmentId || 'Chưa nhập'}</dd></div>
+              <div><dt>Ngôn ngữ</dt><dd>{languageLabel(language)}</dd></div>
+              <div><dt>Code khung</dt><dd>{templateCode.trim() ? 'Có' : 'Không'}</dd></div>
+              <div><dt>Tệp bài nộp</dt><dd>{archive ? archive.name : 'Chưa chọn'}</dd></div>
             </dl>
-            <button className="button primary full-width" type="button" disabled={!archive} onClick={handleStart}><Icon name="play" size={16} />Bắt đầu phiên quét</button>
+            <button className="button primary full-width" type="button" disabled={!isReady || submitting} onClick={handleStart}><Icon name="play" size={16} />{submitting ? 'Đang tạo phiên…' : 'Bắt đầu phiên quét'}</button>
           </section>
         </div>
       </div>
