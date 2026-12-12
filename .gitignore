@@ -51,3 +51,6 @@ dist/
 
 # Neon CLI project link
 .neon
+
+# Project console dùng để test cục bộ
+src/backend/CodeSimilarity.ConsoleTest/

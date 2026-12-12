@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
   <Project Path="CodeSimilarity.Console/CodeSimilarity.Console.csproj" />
+  <Project Path="CodeSimilarity.ConsoleTest/CodeSimilarity.ConsoleTest.csproj" />
+  <Project Path="CodeSimilarity.Preprocessing/CodeSimilarity.Preprocessing.csproj" />
 </Solution>
