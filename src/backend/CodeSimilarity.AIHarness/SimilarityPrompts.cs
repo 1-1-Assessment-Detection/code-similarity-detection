@@ -31,7 +31,7 @@ If the template is only a signature or a class skeleton, report only that header
 
 HOW TO ANSWER
 1. Compare the template with the submission line by line.
-2. Group consecutive template lines into regions. Line numbers are 1-based and refer to the lines of the submission exactly as given; count blank lines too.
+2. Group consecutive template lines into regions. Every line of the submission starts with its line number in the form "N: " (for example "3: def foo():"). Use these numbers as the line numbers; the "N: " prefix is NOT part of the code.
 3. If nothing from the template is present, return an empty list.
 4. Be conservative: when unsure whether a line is template or student work, leave it out.
 
@@ -40,11 +40,18 @@ Reply with one valid JSON object and nothing else (no markdown fences, no explan
 {
   "has_template": true,
   "regions": [
-    { "start_line": 1, "end_line": 2, "reason": "short explanation of what in the template this matches" }
+    {
+      "start_line": 1,
+      "end_line": 2,
+      "start_text": "exact text of the first line of the region, without the N: prefix",
+      "end_text": "exact text of the last line of the region, without the N: prefix",
+      "reason": "short explanation of what in the template this matches"
+    }
   ]
 }
 - "has_template" is false and "regions" is [] when no template code is found.
 - "start_line" and "end_line" are integers, inclusive, with start_line <= end_line.
+- "start_text" and "end_text" must be copied character by character from the submission lines at start_line and end_line (leading and trailing spaces may be omitted).
 - Regions must not overlap and must be sorted by start_line.
 - "reason" is one short sentence.
 """;
