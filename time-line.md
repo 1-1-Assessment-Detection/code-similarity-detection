@@ -1,12 +1,13 @@
 # Timeline dự án Code Similarity Detection
 
-- Đọc kỹ requirement, dựng khung repo .NET 10 + Postgres + React
-- Viết 10 bài mẫu (5 tự làm, 5 bài chép theo 4 mức)
-- So 10 bài bằng diff thường và hỏi AI trực tiếp
-- Viết bảng phân tích lỗi 1 trang
-- Chốt sơ đồ luồng và JSON mẫu 2 API với Nhóm 1.2
-- Tìm hiểu và chạy thử Winnowing, Tree-sitter trên 10 bài mẫu
-- Tách template_code giữ đúng số dòng gốc
+- Đọc kỹ requirement, dựng khung repo .NET 10 + Postgres + React ✅
+- Chốt sơ đồ luồng và JSON mẫu 2 API với Nhóm 1.2 ✅
+- Tách template_code giữ đúng số dòng gốc 🔃
+  - Tokenizing toàn bộ các file nộp để so sánh với template code.
+    - Giữ nguyên dạng raw nội dung của file trước khi tokenize
+      - Thêm hàm để đọc file xuất ra raw ✅
+    - 
+  - Đo usage của thuật toán khi chạy với số lượng file lớn.
 - Thiết kế DB, làm 2 API trả dữ liệu mẫu và X-API-Key
 - Làm trang upload .zip và danh sách phiên quét
 - Viết script AI v1 trả đúng JSON, nâng dữ liệu lên ~20 bài
