@@ -60,7 +60,7 @@ public static class CodeTokenizer
 
     private static bool IsComment(Node node) => node.Type.Contains("comment", StringComparison.Ordinal);
 
-    private static Language LoadLanguage(string language)
+    internal static Language LoadLanguage(string language)
     {
         var name = ToGrammarName(language);
         // C# là trường hợp đặc biệt: file native dùng "c-sharp", hàm dùng "c_sharp".

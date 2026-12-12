@@ -26,6 +26,12 @@ public class DeepSeekClient
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
     }
 
+    /// <summary>Gọi ngay trước khi gửi: (system prompt, user prompt). Dùng để debug/log.</summary>
+    public Action<string, string>? OnRequest { get; set; }
+
+    /// <summary>Gọi khi nhận được nội dung AI trả lời, nguyên văn chưa xử lý.</summary>
+    public Action<string>? OnResponse { get; set; }
+
     /// <summary>Gửi 1 lượt hội thoại và trả về nội dung AI trả lời.</summary>
     /// <param name="jsonOutput">true nếu muốn ép AI trả JSON (prompt phải có chữ "json" và ví dụ định dạng).</param>
     public async Task<string> ChatAsync(string systemPrompt, string userPrompt, bool jsonOutput = false,
@@ -43,6 +49,8 @@ public class DeepSeekClient
             ResponseFormat = jsonOutput ? new ResponseFormat("json_object") : null
         };
 
+        OnRequest?.Invoke(systemPrompt, userPrompt);
+
         using var response = await _http.PostAsJsonAsync("/chat/completions", request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
@@ -51,8 +59,10 @@ public class DeepSeekClient
         }
 
         var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
-        return result?.Choices?.FirstOrDefault()?.Message?.Content
-               ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+        var content = result?.Choices?.FirstOrDefault()?.Message?.Content
+                      ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+        OnResponse?.Invoke(content);
+        return content;
     }
 
     private record ChatMessage(

@@ -1,32 +1,39 @@
 using System.Text.Json.Serialization;
+using CodeSimilarity.CodeTokenizer;
 
 namespace CodeSimilarity.AIHarness;
 
-/// <summary>Kết quả AI tìm template trong 1 bài nộp (đã được đối chiếu lại với file gốc).</summary>
+/// <summary>Phản hồi JSON thô của AI: status + danh sách ID ứng viên.</summary>
+public class AiTemplateResponse
+{
+    [JsonPropertyName("status")] public string Status { get; set; } = "";
+
+    [JsonPropertyName("candidateIds")] public List<string> CandidateIds { get; set; } = [];
+}
+
+/// <summary>Kết quả sau khi hệ thống đã xác minh ID AI trả về và tra tọa độ từ Tree-sitter.</summary>
 public class TemplateDetectResult
 {
-    [JsonPropertyName("has_template")] public bool HasTemplate { get; set; }
+    /// <summary>Status AI trả về (nguyên văn).</summary>
+    public string Status { get; set; } = "";
 
-    /// <summary>Các vùng đã đối chiếu khớp với nội dung file (số dòng đã được sửa nếu AI báo lệch).</summary>
-    [JsonPropertyName("regions")] public List<TemplateLineRegion> Regions { get; set; } = [];
+    /// <summary>ID AI trả về (nguyên văn, chưa lọc).</summary>
+    public List<string> RawIds { get; set; } = [];
 
-    /// <summary>Các vùng AI báo nhưng không đối chiếu được với file nên bị loại.</summary>
-    [JsonIgnore] public List<TemplateLineRegion> RejectedRegions { get; set; } = [];
+    /// <summary>Các ứng viên hợp lệ, kèm tọa độ từ Tree-sitter, theo thứ tự xuất hiện trong file.</summary>
+    public List<Candidate> Candidates { get; set; } = [];
+
+    /// <summary>ID AI trả về nhưng không có trong danh sách ứng viên (AI bịa hoặc bị tiêm lệnh) nên bị loại.</summary>
+    public List<string> RejectedIds { get; set; } = [];
+
+    /// <summary>Các vùng cần che: ứng viên liền kề nhau được gộp thành một vùng.</summary>
+    public List<CoveredRegion> Regions { get; set; } = [];
+
+    public bool HasTemplate => Regions.Count > 0;
 }
 
-/// <summary>Vùng template theo dòng của bài nộp (bắt đầu từ 1, gồm cả hai đầu).</summary>
-public class TemplateLineRegion
-{
-    [JsonPropertyName("start_line")] public int StartLine { get; set; }
-
-    [JsonPropertyName("end_line")] public int EndLine { get; set; }
-
-    [JsonPropertyName("start_text")] public string StartText { get; set; } = "";
-
-    [JsonPropertyName("end_text")] public string EndText { get; set; } = "";
-
-    [JsonPropertyName("reason")] public string Reason { get; set; } = "";
-
-    /// <summary>true nếu số dòng AI báo bị lệch và đã được sửa lại theo nội dung file.</summary>
-    [JsonIgnore] public bool Corrected { get; set; }
-}
+/// <summary>Một vùng cần che. Dòng từ 1, cột từ 0; điểm kết thúc nằm ngay sau ký tự cuối.</summary>
+public record CoveredRegion(
+    IReadOnlyList<string> CandidateIds,
+    int StartLine, int StartColumn,
+    int EndLine, int EndColumn);
