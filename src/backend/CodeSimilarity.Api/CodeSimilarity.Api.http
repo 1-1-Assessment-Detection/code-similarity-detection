@@ -1,0 +1,6 @@
+@CodeSimilarity_Api_HostAddress = http://localhost:5164
+
+GET {{CodeSimilarity_Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

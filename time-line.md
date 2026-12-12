@@ -1,0 +1,35 @@
+# Timeline dự án Code Similarity Detection
+
+- Đọc kỹ requirement, dựng khung repo .NET 10 + Postgres + React
+- Viết 10 bài mẫu (5 tự làm, 5 bài chép theo 4 mức)
+- So 10 bài bằng diff thường và hỏi AI trực tiếp
+- Viết bảng phân tích lỗi 1 trang
+- Chốt sơ đồ luồng và JSON mẫu 2 API với Nhóm 1.2
+- Tìm hiểu và chạy thử Winnowing, Tree-sitter trên 10 bài mẫu
+- Tách template_code giữ đúng số dòng gốc
+- Thiết kế DB, làm 2 API trả dữ liệu mẫu và X-API-Key
+- Làm trang upload .zip và danh sách phiên quét
+- Viết script AI v1 trả đúng JSON, nâng dữ liệu lên ~20 bài
+- Mở rộng Lớp 1 sang C++, bắt mức 1 đến 3
+- Xuất tọa độ dòng 2 bài và matched_lines
+- Hàng đợi chạy nền, nối kết quả Lớp 1 vào API
+- Bảng xếp hạng cặp nghi vấn và màn hình Side-by-Side
+- Đủ 30–50 bài gán nhãn, viết logic 3 công cụ tra cứu
+- Viết prompt v2 và ép JSON Schema
+- Nối 3 công cụ vào AI qua tool calling
+- Vòng self-check số dòng và JSON
+- Đẩy cặp khó từ Lớp 1 sang Lớp 2, lưu kết quả
+- Hiện risk_level và giải thích AI trên Side-by-Side
+- Viết prompt v3 giảm báo nhầm
+- Xử lý bài lỗi cú pháp bằng băm văn bản
+- Xử lý lỗi đầu vào (zip rác, thiếu template, sai key 401)
+- Rà JSON khớp 100% với Nhóm 1.2
+- Chạy demo MVP từ đầu đến cuối
+- Làm đồ thị cụm sao chép
+- Tối ưu tốc độ quét cả lớp
+- Ghép nối API thật với Nhóm 1.2 và sửa lỗi
+- Chạy thực nghiệm phương án A, B, C
+- Đo tỷ lệ đúng theo mức, báo nhầm, thời gian, chi phí token
+- Lập bảng lỗi v1 và so sánh cải thiện v2, v3
+- Viết báo cáo
+- Chuẩn bị kịch bản demo chung

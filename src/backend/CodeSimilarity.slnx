@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
+  <Project Path="CodeSimilarity.Console/CodeSimilarity.Console.csproj" />
+</Solution>

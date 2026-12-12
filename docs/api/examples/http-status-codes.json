@@ -1,0 +1,62 @@
+[
+  {
+    "http_status": 200,
+    "name": "OK",
+    "description": "Truy vấn trạng thái hoặc kết quả quét thành công (GET)."
+  },
+  {
+    "http_status": 202,
+    "name": "Accepted",
+    "description": "Đã tiếp nhận yêu cầu và tạo tác vụ quét (POST)."
+  },
+  {
+    "http_status": 400,
+    "name": "Bad Request",
+    "description": "Dữ liệu đầu vào không hợp lệ."
+  },
+  {
+    "http_status": 401,
+    "name": "Unauthorized",
+    "description": "Thiếu hoặc sai API key."
+  },
+  {
+    "http_status": 403,
+    "name": "Forbidden",
+    "description": "Đã xác thực nhưng không có quyền truy cập tài nguyên."
+  },
+  {
+    "http_status": 404,
+    "name": "Not Found",
+    "description": "Không tìm thấy scan_id."
+  },
+  {
+    "http_status": 409,
+    "name": "Conflict",
+    "description": "Yêu cầu xung đột với dữ liệu hoặc trạng thái hiện tại."
+  },
+  {
+    "http_status": 413,
+    "name": "Content Too Large",
+    "description": "Dung lượng request vượt giới hạn."
+  },
+  {
+    "http_status": 415,
+    "name": "Unsupported Media Type",
+    "description": "Định dạng request không được hỗ trợ."
+  },
+  {
+    "http_status": 429,
+    "name": "Too Many Requests",
+    "description": "Gửi quá nhiều request trong thời gian ngắn."
+  },
+  {
+    "http_status": 500,
+    "name": "Internal Server Error",
+    "description": "Lỗi không mong muốn khi xử lý HTTP request."
+  },
+  {
+    "http_status": 503,
+    "name": "Service Unavailable",
+    "description": "Hệ thống tạm thời không thể tiếp nhận hoặc phục vụ yêu cầu."
+  }
+]
