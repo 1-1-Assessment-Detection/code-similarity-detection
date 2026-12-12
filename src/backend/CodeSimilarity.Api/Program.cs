@@ -1,3 +1,9 @@
+using CodeSimilarity.Api.Data;
+using CodeSimilarity.Api.Dtos;
+using CodeSimilarity.Api.Filters;
+using CodeSimilarity.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace CodeSimilarity.Api;
@@ -17,6 +23,31 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
+        // Database: map các enum của PostgreSQL + tên cột snake_case
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(builder.Configuration.GetConnectionString("DefaultConnection"));
+        dataSourceBuilder.MapEnum<ScanSource>("scan_source");
+        dataSourceBuilder.MapEnum<ScanLanguage>("scan_language");
+        dataSourceBuilder.MapEnum<Models.ScanStatus>("scan_status");
+        dataSourceBuilder.MapEnum<AiStatus>("ai_status");
+        dataSourceBuilder.MapEnum<Models.RiskLevel>("risk_level");
+        var dataSource = dataSourceBuilder.Build();
+        builder.Services.AddDbContext<AppDbContext>(o => o
+            .UseNpgsql(dataSource, npgsql => npgsql
+                .MapEnum<ScanSource>("scan_source")
+                .MapEnum<ScanLanguage>("scan_language")
+                .MapEnum<Models.ScanStatus>("scan_status")
+                .MapEnum<AiStatus>("ai_status")
+                .MapEnum<Models.RiskLevel>("risk_level"))
+            .UseSnakeCaseNamingConvention());
+
+        builder.Services.AddScoped<ApiKeyFilter>();
+        builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
+        {
+            // Body sai định dạng -> 400 theo ErrorResponse của hợp đồng
+            o.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(
+                new ErrorResponse("bad_request", "Dữ liệu đầu vào không hợp lệ."));
+        });
+
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
@@ -26,6 +57,8 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+
+        app.MapControllers();
 
         // Kiểm tra kết nối DB lúc khởi động
         CheckDatabase(app);
