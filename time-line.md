@@ -6,7 +6,11 @@
   - Tokenizing toàn bộ các file nộp để so sánh với template code.
     - Giữ nguyên dạng raw nội dung của file trước khi tokenize
       - Thêm hàm để đọc file xuất ra raw ✅
-    - 
+    - Chọn thuật toán để tokenize file bài nộp: tree sitter
+      - Chuẩn hóa tên biến/hàm -> 1 ID
+      - Lọc và bỏ luôn các đoạn comment trong nội dung bài nộp
+      - Giữ số dòng gốc
+      - Hỗ trợ python/c++ (nhưng phải truyền vào tham số là ngôn ngữ gì)
   - Đo usage của thuật toán khi chạy với số lượng file lớn.
 - Thiết kế DB, làm 2 API trả dữ liệu mẫu và X-API-Key
 - Làm trang upload .zip và danh sách phiên quét
