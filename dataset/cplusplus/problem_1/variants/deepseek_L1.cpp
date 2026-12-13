@@ -1,0 +1,251 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <map>
+#include <algorithm>
+using namespace std;
+// xu ly
+class BrowserHistory
+{
+  public:
+  // kiem tra
+  void visit(const string& url)
+  {
+    // cap nhat
+    if (cursor >= 0 && cursor + 1 < (int)records.size())
+    {
+      records.erase(records.begin() + cursor + 1, records.end());
+    }
+    else if (cursor == -1)
+    {
+      // ghi chu
+      records.clear();
+    }
+    records.push_back(url);
+    cursor = (int)records.size() - 1;
+  }
+  // tiep tuc
+  string back()
+  {
+    if (cursor > 0)
+    {
+      --cursor;
+      return records[cursor];
+    }
+    return "";
+  }
+  // xu ly
+  string forward()
+  {
+    if (cursor + 1 < (int)records.size())
+    {
+      ++cursor;
+      return records[cursor];
+    }
+    return "";
+  }
+  // kiem tra
+  void listPages()
+  {
+    if (records.empty())
+    {
+      cout << "Lich su rong\n";
+      return;
+    }
+    for (int i = (int)records.size() - 1; i >= 0; --i)
+    {
+      cout << records[i] << '\n';
+    }
+  }
+  // cap nhat
+  void clearHistory()
+  {
+    records.clear();
+    cursor = -1;
+  }
+  // ghi chu
+  void clearSite(const string& site)
+  {
+    string wanted = extractHost(site);
+    vector<string> kept;
+    vector<int> remap(records.size(), -1);
+    int newCursor = -1;
+    for (int i = 0; i < (int)records.size(); ++i)
+    {
+      if (extractHost(records[i]) != wanted)
+      {
+        remap[i] = (int)kept.size();
+        if (i == cursor)
+        {
+          newCursor = remap[i];
+        }
+        kept.push_back(records[i]);
+      }
+    }
+    // tiep tuc
+    if (cursor != -1 && newCursor == -1)
+    {
+      for (int i = cursor - 1; i >= 0; --i)
+      {
+        if (remap[i] != -1)
+        {
+          newCursor = remap[i];
+          break;
+        }
+      }
+      if (newCursor == -1)
+      {
+        for (int i = cursor + 1; i < (int)records.size(); ++i)
+        {
+          if (remap[i] != -1)
+          {
+            newCursor = remap[i];
+            break;
+          }
+        }
+      }
+    }
+    records = kept;
+    cursor = newCursor;
+  }
+  // xu ly
+  void countVisits()
+  {
+    map<string, int> tally = makeTally();
+    if (tally.empty())
+    {
+      cout << "Chua co du lieu\n";
+      return;
+    }
+    cout << "Thong ke so lan vao:\n";
+    for (const auto& entry : tally)
+    {
+      cout << entry.first << ": " << entry.second << '\n';
+    }
+  }
+  // kiem tra
+  void topSites()
+  {
+    map<string, int> tally = makeTally();
+    if (tally.empty())
+    {
+      cout << "Chua co du lieu\n";
+      return;
+    }
+    vector<pair<string, int>> v(tally.begin(), tally.end());
+    sort(v.begin(), v.end(), [](const pair<string, int>& a, const pair<string, int>& b)
+    {
+      if (a.second != b.second) return a.second > b.second;
+      return a.first < b.first;
+    });
+    cout << "Top 3 website:\n";
+    int n = min(3, (int)v.size());
+    for (int i = 0; i < n; ++i)
+    {
+      cout << i + 1 << ". " << v[i].first << ": " << v[i].second << '\n';
+    }
+  }
+  // cap nhat
+  void searchPages(const string& keyword)
+  {
+    bool hit = false;
+    for (int i = (int)records.size() - 1; i >= 0; --i)
+    {
+      if (records[i].find(keyword) != string::npos)
+      {
+        cout << records[i] << '\n';
+        hit = true;
+      }
+    }
+    if (!hit)
+    {
+      cout << "Khong tim thay\n";
+    }
+  }
+  private:
+  vector<string> records;
+  int cursor = -1;
+  // ghi chu
+  string extractHost(const string& url) const
+  {
+    string s = url;
+    size_t at = s.find("://");
+    if (at != string::npos)
+    {
+      s = s.substr(at + 3);
+    }
+    at = s.find_first_of("/?#");
+    if (at != string::npos)
+    {
+      s = s.substr(0, at);
+    }
+    if (s.rfind("www.", 0) == 0)
+    {
+      s = s.substr(4);
+    }
+    at = s.find(':');
+    if (at != string::npos)
+    {
+      s = s.substr(0, at);
+    }
+    return s;
+  }
+  // tiep tuc
+  map<string, int> makeTally() const
+  {
+    map<string, int> tally;
+    for (const string& url : records)
+    {
+      ++tally[extractHost(url)];
+    }
+    return tally;
+  }
+};
+int main()
+{
+  BrowserHistory history;
+  int choice;
+  string text;
+  do
+  {
+    cout << "\n1. Vao website\n2. Back\n3. Forward\n4. Liet ke\n5. Xoa lich su\n6. Xoa theo website\n7. Thong ke\n8. Top 3 website\n9. Tim kiem\n0. Thoat\nChon: ";
+    cin >> choice;
+    switch (choice)
+    {
+      case 1:
+      cout << "Nhap url: ";
+      cin >> text;
+      history.visit(text);
+      break;
+      case 2:
+      cout << "Back: " << history.back() << endl;
+      break;
+      case 3:
+      cout << "Forward: " << history.forward() << endl;
+      break;
+      case 4:
+      history.listPages();
+      break;
+      case 5:
+      history.clearHistory();
+      break;
+      case 6:
+      cout << "Nhap website: ";
+      cin >> text;
+      history.clearSite(text);
+      break;
+      case 7:
+      history.countVisits();
+      break;
+      case 8:
+      history.topSites();
+      break;
+      case 9:
+      cout << "Nhap tu khoa: ";
+      cin >> text;
+      history.searchPages(text);
+      break;
+    }
+  } while (choice != 0);
+  return 0;
+}
