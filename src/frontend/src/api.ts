@@ -1,0 +1,78 @@
+// Gọi API backend (đi qua proxy /api của Vite, key được gắn ở proxy).
+const BASE = '/api/v1/similarity/analyze'
+
+export interface Span { start_line: number; start_column: number; end_line: number; end_column: number }
+
+export interface Pair {
+  submission_a: string
+  submission_b: string
+  similarity: number
+  a_in_b: number
+  b_in_a: number
+  segments_a: Span[]
+  segments_b: Span[]
+}
+
+export interface ScanResult {
+  scan_id: string
+  name: string | null
+  status: string
+  language: string
+  created_at: string
+  submission_count: number
+  min_similarity: number
+  pairs: Pair[]
+  identical_groups: { kind: 'exact' | 'renamedonly'; submissions: string[] }[]
+  skipped: { submission: string; reason: string }[]
+  warnings: string[]
+}
+
+export interface ScanListItem {
+  scan_id: string
+  name: string | null
+  status: string
+  language: string
+  created_at: string
+  submission_count: number
+}
+
+export interface CompareResult {
+  similarity: number
+  a_in_b: number
+  b_in_a: number
+  a: { name: string; code: string; segments: Span[] }
+  b: { name: string; code: string; segments: Span[] }
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init)
+  if (!res.ok) {
+    let message = `Lỗi ${res.status}`
+    try { message = (await res.json()).message ?? message } catch { /* không có body */ }
+    throw new Error(message)
+  }
+  return res.json()
+}
+
+export const uploadZip = (file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request<ScanResult>(BASE, { method: 'POST', body: form })
+}
+
+export const listScans = () => request<{ items: ScanListItem[] }>(`${BASE}?page_size=10`)
+
+export const getScan = (scanId: string, minSimilarity: number) =>
+  request<ScanResult>(`${BASE}/${scanId}?min_similarity=${minSimilarity}`)
+
+export const getCompare = (scanId: string, a: string, b: string) =>
+  request<CompareResult>(`${BASE}/${scanId}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`)
+
+// Mức nghi vấn theo điểm giống nhau (ngưỡng đề xuất, sẽ chỉnh theo từng đề)
+export type Risk = 'critical' | 'high' | 'review'
+export const REVIEW_THRESHOLD = 50
+export const riskOf = (similarity: number): Risk =>
+  similarity >= 85 ? 'critical' : similarity >= 70 ? 'high' : 'review'
+
+export const formatTime = (iso: string) =>
+  new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
