@@ -1,64 +1,59 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include <algorithm>
 using namespace std;
 
-// Thời gian dùng chuỗi dạng "yyyy-MM-dd HH:mm" (so sánh chuỗi = so sánh thời gian)
-struct Visit {
-    string timeIn;
-    string timeOut;
-};
-
-// Một nút của cây AVL, khóa là biển số xe (8 ký tự)
-struct Node {
-    string plate;
-    vector<Visit> visits;   // các lượt ra vào của xe
-    Node* left = nullptr;
-    Node* right = nullptr;
-    int height = 1;
-
-    Node(const string& p) : plate(p) {}
-};
-
-class ParkingAVL {
+// Thời gian dùng chuỗi dạng "yyyy-MM-dd HH:mm"
+// Biển số xe gồm 8 ký tự, dùng làm khóa định danh xe
+class ParkingLot {
 public:
-    // a) Thêm xe vào lần đầu; nếu xe đã có thì chỉ thêm lượt vào/ra
-    void addVehicle(const string& plate, const string& timeIn, const string& timeOut) {
+    // a) Xe vào bãi. Nếu xe chưa có thì thêm mới, nếu đã có thì chỉ thêm lượt vào mới
+    void vehicleIn(const string& plate, const string& timeIn) {
         // TODO
     }
 
-    // b) Xóa thông tin xe khỏi cấu trúc dữ liệu
+    // a) Xe ra khỏi bãi: ghi nhận giờ ra cho lượt vào gần nhất của xe
+    void vehicleOut(const string& plate, const string& timeOut) {
+        // TODO
+    }
+
+    // b) Xóa toàn bộ thông tin của xe khỏi hệ thống
     void removeVehicle(const string& plate) {
         // TODO
     }
 
-    // c) Liệt kê các xe vào bãi trong khoảng thời gian [from, to]
+    // c) Liệt kê các xe vào bãi trong khoảng [from, to], sắp theo thời gian vào
     void listInRange(const string& from, const string& to) {
         // TODO
     }
 
-    // d) Thống kê số lượt xe vào trong 1 ngày (day dạng "yyyy-MM-dd")
+    // d) Số lượt xe vào trong một ngày (day dạng "yyyy-MM-dd")
     int countEntriesByDay(const string& day) {
         // TODO
         return 0;
     }
 
+    // e) Liệt kê các xe hiện còn trong bãi (đã vào, chưa ra)
+    void listParkedVehicles() {
+        // TODO
+    }
+
+    // f) In ra xe có lượt ở lại bãi lâu nhất trong một ngày (biển số và số phút)
+    void longestStay(const string& day) {
+        // TODO
+    }
+
 private:
-    Node* root = nullptr;
-
-    int height(Node* n) { return n ? n->height : 0; }
-
-    // TODO: các hàm hỗ trợ (xoay trái/phải, cân bằng, tìm kiếm, duyệt cây...)
+    // TODO: tự chọn cấu trúc dữ liệu để lưu thông tin xe, đảm bảo tra cứu nhanh
 };
 
 int main() {
-    ParkingAVL parking;
+    ParkingLot parking;
     int choice;
-    string plate, timeIn, timeOut, from, to, day;
+    string plate, time1, time2;
 
     do {
-        cout << "\n1. Them xe\n2. Xoa xe\n3. Liet ke xe trong khoang thoi gian\n4. Thong ke luot vao trong ngay\n0. Thoat\nChon: ";
+        cout << "\n1. Xe vao\n2. Xe ra\n3. Xoa xe\n4. Liet ke xe vao trong khoang thoi gian\n5. Thong ke luot vao trong ngay\n6. Xe dang trong bai\n7. Xe o lau nhat trong ngay\n0. Thoat\nChon: ";
         cin >> choice;
         cin.ignore();
         switch (choice) {
@@ -66,27 +61,40 @@ int main() {
                 cout << "Bien so: ";
                 getline(cin, plate);
                 cout << "Gio vao (yyyy-MM-dd HH:mm): ";
-                getline(cin, timeIn);
-                cout << "Gio ra (yyyy-MM-dd HH:mm): ";
-                getline(cin, timeOut);
-                parking.addVehicle(plate, timeIn, timeOut);
+                getline(cin, time1);
+                parking.vehicleIn(plate, time1);
                 break;
             case 2:
                 cout << "Bien so: ";
                 getline(cin, plate);
-                parking.removeVehicle(plate);
+                cout << "Gio ra (yyyy-MM-dd HH:mm): ";
+                getline(cin, time1);
+                parking.vehicleOut(plate, time1);
                 break;
             case 3:
-                cout << "Tu (yyyy-MM-dd HH:mm): ";
-                getline(cin, from);
-                cout << "Den (yyyy-MM-dd HH:mm): ";
-                getline(cin, to);
-                parking.listInRange(from, to);
+                cout << "Bien so: ";
+                getline(cin, plate);
+                parking.removeVehicle(plate);
                 break;
             case 4:
+                cout << "Tu (yyyy-MM-dd HH:mm): ";
+                getline(cin, time1);
+                cout << "Den (yyyy-MM-dd HH:mm): ";
+                getline(cin, time2);
+                parking.listInRange(time1, time2);
+                break;
+            case 5:
                 cout << "Ngay (yyyy-MM-dd): ";
-                getline(cin, day);
-                cout << "So luot vao: " << parking.countEntriesByDay(day) << endl;
+                getline(cin, time1);
+                cout << "So luot vao: " << parking.countEntriesByDay(time1) << endl;
+                break;
+            case 6:
+                parking.listParkedVehicles();
+                break;
+            case 7:
+                cout << "Ngay (yyyy-MM-dd): ";
+                getline(cin, time1);
+                parking.longestStay(time1);
                 break;
         }
     } while (choice != 0);

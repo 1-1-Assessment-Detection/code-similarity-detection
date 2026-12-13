@@ -1,5 +1,7 @@
-Xây dựng cấu trúc dữ liệu lưu trữ danh sách địa chỉ các Website đã vào. Viết các function tương ứng với các Button được mô tả như trên thiết kế bao gồm.
-a) Viết hàm cho back_, forward_.
-b) Viết hàm liệt kê danh sách các trang website đã mở.
-c) Xóa lịch sử các website đã vào
-d) Viết hàm thống kê số lần vào của từng website
+Xây dựng chức năng quản lý lịch sử duyệt web (trình duyệt mini). Người dùng mở một trang, quay lại (Back), đi tiếp (Forward). Nếu đang ở giữa lịch sử mà mở trang mới thì các trang phía trước bị bỏ.
+
+a) Mở trang mới, Back, Forward. Trả về địa chỉ trang hiện tại, hoặc rỗng nếu không còn trang.
+b) Liệt kê các trang đã mở, theo thứ tự từ mới nhất đến cũ nhất.
+c) Xóa toàn bộ lịch sử, hoặc chỉ xóa các trang thuộc một website cho trước.
+d) Thống kê số lần vào của từng website, và in ra 3 website được vào nhiều nhất.
+e) Tìm các trang trong lịch sử có chứa một từ khóa cho trước.

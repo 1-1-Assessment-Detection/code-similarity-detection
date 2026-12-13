@@ -3,10 +3,10 @@
 #include <vector>
 using namespace std;
 
-// Lịch sử duyệt web: lưu danh sách địa chỉ website đã vào
+// Lịch sử duyệt web: lưu các địa chỉ website đã vào
 class BrowserHistory {
 public:
-    // Vào một website mới
+    // Vào một website mới (nếu đang ở giữa lịch sử thì bỏ các trang phía trước)
     void visit(const string& url) {
         // TODO
     }
@@ -23,18 +23,33 @@ public:
         return "";
     }
 
-    // Liệt kê danh sách các trang website đã mở
+    // Liệt kê các trang đã mở, từ mới nhất đến cũ nhất
     void listPages() {
         // TODO
     }
 
-    // Xóa lịch sử các website đã vào
+    // Xóa toàn bộ lịch sử
     void clearHistory() {
+        // TODO
+    }
+
+    // Xóa các trang thuộc một website (vd: "example.com")
+    void clearSite(const string& site) {
         // TODO
     }
 
     // Thống kê số lần vào của từng website
     void countVisits() {
+        // TODO
+    }
+
+    // In ra 3 website được vào nhiều nhất
+    void topSites() {
+        // TODO
+    }
+
+    // Tìm các trang trong lịch sử có chứa từ khóa
+    void searchPages(const string& keyword) {
         // TODO
     }
 
@@ -45,16 +60,16 @@ private:
 int main() {
     BrowserHistory history;
     int choice;
-    string url;
+    string text;
 
     do {
-        cout << "\n1. Vao website\n2. Back\n3. Forward\n4. Liet ke\n5. Xoa lich su\n6. Thong ke\n0. Thoat\nChon: ";
+        cout << "\n1. Vao website\n2. Back\n3. Forward\n4. Liet ke\n5. Xoa lich su\n6. Xoa theo website\n7. Thong ke\n8. Top 3 website\n9. Tim kiem\n0. Thoat\nChon: ";
         cin >> choice;
         switch (choice) {
             case 1:
                 cout << "Nhap url: ";
-                cin >> url;
-                history.visit(url);
+                cin >> text;
+                history.visit(text);
                 break;
             case 2:
                 cout << "Back: " << history.back() << endl;
@@ -69,7 +84,20 @@ int main() {
                 history.clearHistory();
                 break;
             case 6:
+                cout << "Nhap website: ";
+                cin >> text;
+                history.clearSite(text);
+                break;
+            case 7:
                 history.countVisits();
+                break;
+            case 8:
+                history.topSites();
+                break;
+            case 9:
+                cout << "Nhap tu khoa: ";
+                cin >> text;
+                history.searchPages(text);
                 break;
         }
     } while (choice != 0);

@@ -1,65 +1,69 @@
-# Thời gian dùng chuỗi dạng "yyyy-MM-dd HH:mm" (so sánh chuỗi = so sánh thời gian)
-
-
-# Một nút của cây AVL, khóa là biển số xe (8 ký tự)
-class Node:
-    def __init__(self, plate):
-        self.plate = plate
-        self.visits = []      # danh sách (time_in, time_out) của xe
-        self.left = None
-        self.right = None
-        self.height = 1
-
-
-class ParkingAVL:
+# Thời gian dùng chuỗi dạng "yyyy-MM-dd HH:mm"
+# Biển số xe gồm 8 ký tự, dùng làm khóa định danh xe
+class ParkingLot:
     def __init__(self):
-        self.root = None
+        # TODO: tự chọn cấu trúc dữ liệu để lưu thông tin xe, đảm bảo tra cứu nhanh
+        pass
 
-    def add_vehicle(self, plate, time_in, time_out):
-        """a) Thêm xe vào lần đầu; nếu xe đã có thì chỉ thêm lượt vào/ra."""
+    def vehicle_in(self, plate, time_in):
+        """a) Xe vào bãi. Nếu xe chưa có thì thêm mới, nếu đã có thì chỉ thêm lượt vào mới."""
+        # TODO
+        pass
+
+    def vehicle_out(self, plate, time_out):
+        """a) Xe ra khỏi bãi: ghi nhận giờ ra cho lượt vào gần nhất của xe."""
         # TODO
         pass
 
     def remove_vehicle(self, plate):
-        """b) Xóa thông tin xe khỏi cấu trúc dữ liệu."""
+        """b) Xóa toàn bộ thông tin của xe khỏi hệ thống."""
         # TODO
         pass
 
     def list_in_range(self, time_from, time_to):
-        """c) Liệt kê các xe vào bãi trong khoảng thời gian [time_from, time_to]."""
+        """c) Liệt kê các xe vào bãi trong khoảng [time_from, time_to], sắp theo thời gian vào."""
         # TODO
         pass
 
     def count_entries_by_day(self, day):
-        """d) Thống kê số lượt xe vào trong 1 ngày (day dạng 'yyyy-MM-dd')."""
+        """d) Số lượt xe vào trong một ngày (day dạng 'yyyy-MM-dd')."""
         # TODO
         return 0
 
-    def _height(self, node):
-        return node.height if node else 0
+    def list_parked_vehicles(self):
+        """e) Liệt kê các xe hiện còn trong bãi (đã vào, chưa ra)."""
+        # TODO
+        pass
 
-    # TODO: các hàm hỗ trợ (xoay trái/phải, cân bằng, tìm kiếm, duyệt cây...)
+    def longest_stay(self, day):
+        """f) In ra xe có lượt ở lại bãi lâu nhất trong một ngày (biển số và số phút)."""
+        # TODO
+        pass
 
 
 def main():
-    parking = ParkingAVL()
+    parking = ParkingLot()
     while True:
-        print("\n1. Them xe\n2. Xoa xe\n3. Liet ke xe trong khoang thoi gian\n4. Thong ke luot vao trong ngay\n0. Thoat")
+        print("\n1. Xe vao\n2. Xe ra\n3. Xoa xe\n4. Liet ke xe vao trong khoang thoi gian\n5. Thong ke luot vao trong ngay\n6. Xe dang trong bai\n7. Xe o lau nhat trong ngay\n0. Thoat")
         choice = input("Chon: ").strip()
         if choice == "1":
             plate = input("Bien so: ").strip()
-            time_in = input("Gio vao (yyyy-MM-dd HH:mm): ").strip()
-            time_out = input("Gio ra (yyyy-MM-dd HH:mm): ").strip()
-            parking.add_vehicle(plate, time_in, time_out)
+            parking.vehicle_in(plate, input("Gio vao (yyyy-MM-dd HH:mm): ").strip())
         elif choice == "2":
-            parking.remove_vehicle(input("Bien so: ").strip())
+            plate = input("Bien so: ").strip()
+            parking.vehicle_out(plate, input("Gio ra (yyyy-MM-dd HH:mm): ").strip())
         elif choice == "3":
+            parking.remove_vehicle(input("Bien so: ").strip())
+        elif choice == "4":
             time_from = input("Tu (yyyy-MM-dd HH:mm): ").strip()
             time_to = input("Den (yyyy-MM-dd HH:mm): ").strip()
             parking.list_in_range(time_from, time_to)
-        elif choice == "4":
-            day = input("Ngay (yyyy-MM-dd): ").strip()
-            print("So luot vao:", parking.count_entries_by_day(day))
+        elif choice == "5":
+            print("So luot vao:", parking.count_entries_by_day(input("Ngay (yyyy-MM-dd): ").strip()))
+        elif choice == "6":
+            parking.list_parked_vehicles()
+        elif choice == "7":
+            parking.longest_stay(input("Ngay (yyyy-MM-dd): ").strip())
         elif choice == "0":
             break
 
