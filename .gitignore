@@ -36,6 +36,7 @@ logs/
 .env.*
 !.env.example
 !.env.sample
+appsettings.Development.json
 appsettings.Local.json
 appsettings.*.local.json
 
@@ -50,3 +51,15 @@ dist/
 
 # Neon CLI project link
 .neon
+
+# Project console dùng để test cục bộ
+src/backend/CodeSimilarity.ConsoleTest/
+
+# Cấu hình editor Zed (cục bộ)
+.zed/
+
+# Script sinh biến thể dataset (dùng nội bộ)
+dataset/tools/
+
+# File nén (zip tải lên để thử quét)
+*.zip

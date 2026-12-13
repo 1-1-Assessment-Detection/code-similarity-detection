@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from 'react'
+import { formatTime, listScans, uploadZip, type ScanListItem } from '../api'
+
+export default function HomePage({ onView }: { onView: (scanId: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [scans, setScans] = useState<ScanListItem[]>([])
+  const [listError, setListError] = useState('')
+
+  useEffect(() => {
+    listScans().then((r) => setScans(r.items)).catch((e: Error) => setListError(e.message))
+  }, [])
+
+  const start = async () => {
+    if (!file) return
+    setBusy(true)
+    setError('')
+    try {
+      const result = await uploadZip(file)
+      onView(result.scan_id)
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="main">
+      <input ref={input} type="file" accept=".zip" hidden
+        onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError('') }} />
+      <div className="hero">
+        <h1>Quét tương đồng mã nguồn</h1>
+        <p>Tải lên bài nộp Python hoặc C++ để tìm các đoạn mã tương đồng.</p>
+      </div>
+
+      {!file ? (
+        <>
+          <button className="cta" onClick={() => input.current?.click()}>Chọn tệp ZIP</button>
+          <p className="cta-note">Tối đa 20 MB · file code khung đặt tên template trong ZIP</p>
+        </>
+      ) : (
+        <div className="form">
+          <div className="file">
+            <span>{file.name}</span>
+            <button onClick={() => input.current?.click()} disabled={busy}>Đổi tệp</button>
+          </div>
+          <button className="go" onClick={start} disabled={busy}>{busy ? 'Đang quét...' : 'Bắt đầu quét'}</button>
+          {error && <p className="error">{error}</p>}
+        </div>
+      )}
+
+      <section className="recent">
+        <h2>Lượt quét gần đây</h2>
+        <div className="card">
+          <table>
+            <thead>
+              <tr><th>Tên lượt quét</th><th>Trạng thái</th><th>Số bài</th><th>Thời gian tạo</th><th>Kết quả</th></tr>
+            </thead>
+            <tbody>
+              {scans.map((s) => (
+                <tr key={s.scan_id}>
+                  <td><span className="strong">{s.name || s.scan_id}</span><span className="sub">{s.scan_id} · {s.language}</span></td>
+                  <td className={s.status === 'done' ? 'status-done' : ''}>{s.status === 'done' ? 'Hoàn tất' : s.status}</td>
+                  <td>{s.submission_count}</td>
+                  <td>{formatTime(s.created_at)}</td>
+                  <td><a onClick={() => onView(s.scan_id)}>Xem</a></td>
+                </tr>
+              ))}
+              {scans.length === 0 && (
+                <tr><td colSpan={5} className="empty">{listError || 'Chưa có lượt quét nào.'}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  )
+}

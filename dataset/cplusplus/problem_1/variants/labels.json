@@ -1,0 +1,342 @@
+[
+  {
+    "file": "chatgpt_L0.cpp",
+    "copiedFrom": "chatgpt_sub.cpp",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ]
+  },
+  {
+    "file": "chatgpt_L1.cpp",
+    "copiedFrom": "chatgpt_sub.cpp",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống"
+    ]
+  },
+  {
+    "file": "chatgpt_L2.cpp",
+    "copiedFrom": "chatgpt_sub.cpp",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout"
+    ]
+  },
+  {
+    "file": "chatgpt_L3.cpp",
+    "copiedFrom": "chatgpt_sub.cpp",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private"
+    ]
+  },
+  {
+    "file": "chatgpt_L4.cpp",
+    "copiedFrom": "chatgpt_sub.cpp",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private",
+      "Chèn biến/hàm vô nghĩa (code chết)"
+    ]
+  },
+  {
+    "file": "claude_L0.cpp",
+    "copiedFrom": "claude_sub.cpp",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ]
+  },
+  {
+    "file": "claude_L1.cpp",
+    "copiedFrom": "claude_sub.cpp",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống"
+    ]
+  },
+  {
+    "file": "claude_L2.cpp",
+    "copiedFrom": "claude_sub.cpp",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout"
+    ]
+  },
+  {
+    "file": "claude_L3.cpp",
+    "copiedFrom": "claude_sub.cpp",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private"
+    ]
+  },
+  {
+    "file": "claude_L4.cpp",
+    "copiedFrom": "claude_sub.cpp",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private",
+      "Chèn biến/hàm vô nghĩa (code chết)"
+    ]
+  },
+  {
+    "file": "deepseek_L0.cpp",
+    "copiedFrom": "deepseek_sub.cpp",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ]
+  },
+  {
+    "file": "deepseek_L1.cpp",
+    "copiedFrom": "deepseek_sub.cpp",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống"
+    ]
+  },
+  {
+    "file": "deepseek_L2.cpp",
+    "copiedFrom": "deepseek_sub.cpp",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout"
+    ]
+  },
+  {
+    "file": "deepseek_L3.cpp",
+    "copiedFrom": "deepseek_sub.cpp",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private"
+    ]
+  },
+  {
+    "file": "deepseek_L4.cpp",
+    "copiedFrom": "deepseek_sub.cpp",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private",
+      "Chèn biến/hàm vô nghĩa (code chết)"
+    ]
+  },
+  {
+    "file": "gemini_L0.cpp",
+    "copiedFrom": "gemini_sub.cpp",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ]
+  },
+  {
+    "file": "gemini_L1.cpp",
+    "copiedFrom": "gemini_sub.cpp",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống"
+    ]
+  },
+  {
+    "file": "gemini_L2.cpp",
+    "copiedFrom": "gemini_sub.cpp",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout"
+    ]
+  },
+  {
+    "file": "gemini_L3.cpp",
+    "copiedFrom": "gemini_sub.cpp",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private"
+    ]
+  },
+  {
+    "file": "gemini_L4.cpp",
+    "copiedFrom": "gemini_sub.cpp",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private",
+      "Chèn biến/hàm vô nghĩa (code chết)"
+    ]
+  },
+  {
+    "file": "grok_L0.cpp",
+    "copiedFrom": "grok_sub.cpp",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ]
+  },
+  {
+    "file": "grok_L1.cpp",
+    "copiedFrom": "grok_sub.cpp",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống"
+    ]
+  },
+  {
+    "file": "grok_L2.cpp",
+    "copiedFrom": "grok_sub.cpp",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout"
+    ]
+  },
+  {
+    "file": "grok_L3.cpp",
+    "copiedFrom": "grok_sub.cpp",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private"
+    ]
+  },
+  {
+    "file": "grok_L4.cpp",
+    "copiedFrom": "grok_sub.cpp",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Đổi thụt lề, ngoặc kiểu Allman, bỏ dòng trống",
+      "++i/i++ thành i += 1",
+      "Đổi chiều so sánh trong for",
+      "Đổi chữ thông báo cout",
+      "for thành while",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các thành phần private",
+      "Chèn biến/hàm vô nghĩa (code chết)"
+    ]
+  }
+]
