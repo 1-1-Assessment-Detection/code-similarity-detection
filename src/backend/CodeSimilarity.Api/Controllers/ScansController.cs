@@ -48,7 +48,7 @@ public class ScansController(AppDbContext db) : ControllerBase
     [HttpGet("{scanId}")]
     public async Task<IActionResult> Get(string scanId, CancellationToken ct)
     {
-        var scan = await db.Scans.AsNoTracking().FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
+        var scan = await db.Scans.AsNoTracking().FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Api, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
         if (scan.Status != Models.ScanStatus.Done)

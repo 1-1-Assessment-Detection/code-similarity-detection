@@ -57,23 +57,44 @@ public static class WinnowingMatcher
         return result;
     }
 
+    /// <summary>Dữ liệu đã tính sẵn của một bài (dấu vân tay và tập hash) để so với nhiều bài khác mà không tính lại.</summary>
+    public sealed class Profile
+    {
+        internal Profile(IReadOnlyList<Token> tokens, List<Fingerprint> fingerprints, int k)
+        {
+            Tokens = tokens;
+            Fingerprints = fingerprints;
+            K = k;
+            Hashes = fingerprints.Select(f => f.Hash).ToHashSet();
+        }
+
+        internal IReadOnlyList<Token> Tokens { get; }
+        internal List<Fingerprint> Fingerprints { get; }
+        internal HashSet<ulong> Hashes { get; }
+        internal int K { get; }
+    }
+
+    /// <summary>Tính sẵn dữ liệu của một bài để dùng cho nhiều lần so sánh.</summary>
+    public static Profile Prepare(IReadOnlyList<Token> tokens, int k = DefaultK, int w = DefaultW)
+        => new(tokens, GetFingerprints(tokens, k, w), k);
+
     /// <summary>So sánh hai bài và trả về mức giống nhau cùng các đoạn nghi trùng.</summary>
     public static WinnowingResult Compare(IReadOnlyList<Token> a, IReadOnlyList<Token> b, int k = DefaultK, int w = DefaultW)
+        => Compare(Prepare(a, k, w), Prepare(b, k, w));
+
+    /// <summary>So sánh hai bài đã tính sẵn (phải cùng K).</summary>
+    public static WinnowingResult Compare(Profile a, Profile b)
     {
-        var fpA = GetFingerprints(a, k, w);
-        var fpB = GetFingerprints(b, k, w);
-        var setA = fpA.Select(f => f.Hash).ToHashSet();
-        var setB = fpB.Select(f => f.Hash).ToHashSet();
-        var shared = setA.Intersect(setB).ToHashSet();
-        var union = setA.Count + setB.Count - shared.Count;
+        var shared = a.Hashes.Where(b.Hashes.Contains).ToHashSet();
+        var union = a.Hashes.Count + b.Hashes.Count - shared.Count;
 
         return new WinnowingResult(
             union == 0 ? 0 : (double)shared.Count / union,
-            setA.Count == 0 ? 0 : (double)shared.Count / setA.Count,
-            setB.Count == 0 ? 0 : (double)shared.Count / setB.Count,
+            a.Hashes.Count == 0 ? 0 : (double)shared.Count / a.Hashes.Count,
+            b.Hashes.Count == 0 ? 0 : (double)shared.Count / b.Hashes.Count,
             shared.Count,
-            ToSpans(a, fpA, shared, k),
-            ToSpans(b, fpB, shared, k));
+            ToSpans(a.Tokens, a.Fingerprints, shared, a.K),
+            ToSpans(b.Tokens, b.Fingerprints, shared, b.K));
     }
 
     // Hash của từng cụm K token (FNV-1a 64 bit, ổn định giữa các lần chạy).
