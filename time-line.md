@@ -1,41 +1,33 @@
 # Timeline dự án Code Similarity Detection
 
-- Đọc kỹ requirement, dựng khung repo .NET 10 + Postgres + React ✅
-- Chốt sơ đồ luồng và JSON mẫu 2 API với Nhóm 1.2 ✅
-- Tách template_code giữ đúng số dòng gốc 🔃
+## 11/12
+- Thiết kế lại HLD cho toàn bộ dự án ✅
+
+## 12/12
+- Tách template_code giữ đúng số dòng gốc 
   - Tokenizing toàn bộ các file nộp để so sánh với template code.
-    - Giữ nguyên dạng raw nội dung của file trước khi tokenize
-      - Thêm hàm để đọc file xuất ra raw ✅
-    - Chọn thuật toán để tokenize file bài nộp: tree sitter ✅
-      - Chuẩn hóa tên biến/hàm -> 1 ID ✔️
-      - Lọc và bỏ luôn các đoạn comment trong nội dung bài nộp ✔️
-      - Giữ số dòng gốc ✔️
-      - Hỗ trợ python/c++ (nhưng phải truyền vào tham số là ngôn ngữ gì) ✔️
-    - Thống nhất response tọa độ của Thuật toán và AI 
-  - Đo usage của thuật toán khi chạy với số lượng file lớn. 🔃
+  - Xác định tọa độ vùng template trong bài nộp ✅
+    - Thuật toán: Sử dụng nội dung đã được tokenized ✔️
+    - AI (chỉ chạy các file tt không tìm ra): Sử dụng nội dung raw ✔️
+  - Thiết kế cơ chế chống prompt injection ✅
 - Thiết kế DB, làm 2 API trả dữ liệu mẫu và X-API-Key
-- Làm trang upload .zip và danh sách phiên quét
-- Viết script AI v1 trả đúng JSON, nâng dữ liệu lên ~20 bài
-- Mở rộng Lớp 1 sang C++, bắt mức 1 đến 3
-- Xuất tọa độ dòng 2 bài và matched_lines
-- Hàng đợi chạy nền, nối kết quả Lớp 1 vào API
-- Bảng xếp hạng cặp nghi vấn và màn hình Side-by-Side
-- Đủ 30–50 bài gán nhãn, viết logic 3 công cụ tra cứu
-- Viết prompt v2 và ép JSON Schema
-- Nối 3 công cụ vào AI qua tool calling
-- Vòng self-check số dòng và JSON
-- Đẩy cặp khó từ Lớp 1 sang Lớp 2, lưu kết quả
-- Hiện risk_level và giải thích AI trên Side-by-Side
-- Viết prompt v3 giảm báo nhầm
-- Xử lý bài lỗi cú pháp bằng băm văn bản
-- Xử lý lỗi đầu vào (zip rác, thiếu template, sai key 401)
-- Rà JSON khớp 100% với Nhóm 1.2
-- Chạy demo MVP từ đầu đến cuối
-- Làm đồ thị cụm sao chép
-- Tối ưu tốc độ quét cả lớp
-- Ghép nối API thật với Nhóm 1.2 và sửa lỗi
-- Chạy thực nghiệm phương án A, B, C
-- Đo tỷ lệ đúng theo mức, báo nhầm, thời gian, chi phí token
-- Lập bảng lỗi v1 và so sánh cải thiện v2, v3
-- Viết báo cáo
-- Chuẩn bị kịch bản demo chung
+  - Thiết kế DB ✅
+  - Thiết kế dto cho request và response. ✅
+  - Thêm xác thực API KEY ✅
+- Thiết kế wireframe figma ✅
+- Implement giao diện trên web ✅
+- Kết nối database đã deploy vào BE ✅
+- test thủ công luồng xử lý detect template code và che teplate ✅
+
+## 13/12
+- Luồng xử lý scan
+  - Che code template dựa vào tọa độ thuật toán & Gọi AI ✅
+  - Xóa hết các đoạn comment trong code.
+  - Hash toàn bộ nội dung
+  - Thực hiện tokenizing phần nội dung còn lại.
+  - So sánh token
+  - So sánh sử dụng thuật toán AST
+  - Build thuật toán nhận diện code trùng lặp giữa cặp bài
+    - So sánh độ lệch giữa các file raw với nhau (Cho các bài có lượng token ít)
+  - Build gọi AI cho các case khó.
+  - Sử dụng 2 đề bài cuối kỳ môn CTDL&GT để làm mẫu test.
