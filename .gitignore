@@ -57,3 +57,6 @@ src/backend/CodeSimilarity.ConsoleTest/
 
 # Cấu hình editor Zed (cục bộ)
 .zed/
+
+# Script sinh biến thể dataset (dùng nội bộ)
+dataset/tools/
