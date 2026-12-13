@@ -1,0 +1,128 @@
+using CodeSimilarity.CodeTokenizer;
+
+namespace CodeSimilarity.Matching;
+
+/// <summary>Một dấu vân tay: giá trị hash và vị trí token đầu của cụm token tạo ra nó.</summary>
+public record Fingerprint(ulong Hash, int TokenIndex);
+
+/// <summary>
+/// Kết quả so sánh Winnowing giữa hai bài.
+/// Jaccard: mức giống nhau chung. ContainmentA: bao nhiêu phần bài A nằm trong B (và ngược lại với ContainmentB).
+/// SpansA/SpansB: các đoạn code bị nghi trùng (đã gộp các token liền nhau) để tô màu.
+/// </summary>
+public record WinnowingResult(
+    double Jaccard, double ContainmentA, double ContainmentB, int SharedCount,
+    List<CodeSpan> SpansA, List<CodeSpan> SpansB);
+
+/// <summary>
+/// So sánh hai bài bằng kỹ thuật Winnowing: cắt token thành các cụm K token, băm từng cụm,
+/// rồi trượt cửa sổ W hash và chọn hash nhỏ nhất làm "dấu vân tay". Hai bài chia sẻ nhiều dấu vân tay thì giống nhau.
+/// Tên biến/hàm đã được chuẩn hóa thành "ID" nên đổi tên không đánh lừa được. Nên đưa vào token của code đã che template.
+/// </summary>
+public static class WinnowingMatcher
+{
+    /// <summary>Số token trong mỗi cụm. Đoạn trùng phải dài ít nhất K token mới có thể bị phát hiện.</summary>
+    public const int DefaultK = 5;
+
+    /// <summary>Kích thước cửa sổ. Đoạn trùng dài từ W+K-1 token trở lên chắc chắn được phát hiện.</summary>
+    public const int DefaultW = 4;
+
+    /// <summary>Tính tập dấu vân tay của một bài (đã loại trùng vị trí, sắp theo vị trí).</summary>
+    public static List<Fingerprint> GetFingerprints(IReadOnlyList<Token> tokens, int k = DefaultK, int w = DefaultW)
+    {
+        var result = new List<Fingerprint>();
+        var hashes = KGramHashes(tokens, k);
+        if (hashes.Length == 0)
+        {
+            return result;
+        }
+
+        var window = Math.Min(w, hashes.Length); // bài ngắn hơn một cửa sổ vẫn có 1 dấu vân tay
+        var lastPos = -1;
+        for (var start = 0; start + window <= hashes.Length; start++)
+        {
+            // Hash nhỏ nhất trong cửa sổ; hòa thì lấy bên phải nhất
+            var minPos = start;
+            for (var i = start + 1; i < start + window; i++)
+            {
+                if (hashes[i] <= hashes[minPos]) minPos = i;
+            }
+
+            if (minPos != lastPos)
+            {
+                result.Add(new Fingerprint(hashes[minPos], minPos));
+                lastPos = minPos;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>So sánh hai bài và trả về mức giống nhau cùng các đoạn nghi trùng.</summary>
+    public static WinnowingResult Compare(IReadOnlyList<Token> a, IReadOnlyList<Token> b, int k = DefaultK, int w = DefaultW)
+    {
+        var fpA = GetFingerprints(a, k, w);
+        var fpB = GetFingerprints(b, k, w);
+        var setA = fpA.Select(f => f.Hash).ToHashSet();
+        var setB = fpB.Select(f => f.Hash).ToHashSet();
+        var shared = setA.Intersect(setB).ToHashSet();
+        var union = setA.Count + setB.Count - shared.Count;
+
+        return new WinnowingResult(
+            union == 0 ? 0 : (double)shared.Count / union,
+            setA.Count == 0 ? 0 : (double)shared.Count / setA.Count,
+            setB.Count == 0 ? 0 : (double)shared.Count / setB.Count,
+            shared.Count,
+            ToSpans(a, fpA, shared, k),
+            ToSpans(b, fpB, shared, k));
+    }
+
+    // Hash của từng cụm K token (FNV-1a 64 bit, ổn định giữa các lần chạy).
+    private static ulong[] KGramHashes(IReadOnlyList<Token> tokens, int k)
+    {
+        var count = tokens.Count - k + 1;
+        if (k <= 0 || count <= 0)
+        {
+            return [];
+        }
+
+        var keys = tokens.Select(Key).ToArray();
+        var hashes = new ulong[count];
+        for (var i = 0; i < count; i++)
+        {
+            var h = 14695981039346656037UL;
+            for (var j = i; j < i + k; j++)
+            {
+                foreach (var c in keys[j])
+                {
+                    h = (h ^ c) * 1099511628211UL;
+                }
+                h = (h ^ 0x1F) * 1099511628211UL; // ký tự phân cách để "ab c" khác "a bc"
+            }
+            hashes[i] = h;
+        }
+        return hashes;
+    }
+
+    private static string Key(Token t) => t.Type == CodeTokenizer.CodeTokenizer.IdentifierType ? t.Type : t.Text;
+
+    // Các dấu vân tay chung -> token được phủ -> gộp token liền nhau thành đoạn để tô màu.
+    private static List<CodeSpan> ToSpans(IReadOnlyList<Token> tokens, List<Fingerprint> fps, HashSet<ulong> shared, int k)
+    {
+        var covered = new bool[tokens.Count];
+        foreach (var f in fps.Where(f => shared.Contains(f.Hash)))
+        {
+            for (var t = f.TokenIndex; t < f.TokenIndex + k; t++) covered[t] = true;
+        }
+
+        var spans = new List<CodeSpan>();
+        for (var i = 0; i < covered.Length; i++)
+        {
+            if (!covered[i]) continue;
+            var j = i;
+            while (j + 1 < covered.Length && covered[j + 1]) j++;
+            spans.Add(new CodeSpan(tokens[i].Line, tokens[i].Column, tokens[j].EndLine, tokens[j].EndColumn));
+            i = j;
+        }
+        return spans;
+    }
+}
