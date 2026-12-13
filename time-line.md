@@ -22,12 +22,13 @@
 ## 13/12
 - Luồng xử lý scan
   - Che code template dựa vào tọa độ thuật toán & Gọi AI ✅
-  - Xóa hết các đoạn comment trong code.
-  - Hash toàn bộ nội dung
-  - Thực hiện tokenizing phần nội dung còn lại.
+  - Xóa hết các đoạn comment trong code. ✅
+  - Hash toàn bộ nội dung ✅
+  - So sánh dạng hash trùng 100% trên mã hash ✅
+  - Thực hiện tokenizing phần nội dung còn lại. ✅
   - So sánh token
+    - Loại các bài trống không có gì.
+    - Log chi tiết tọa độ dòng cho các đoạn trùng
   - So sánh sử dụng thuật toán AST
-  - Build thuật toán nhận diện code trùng lặp giữa cặp bài
-    - So sánh độ lệch giữa các file raw với nhau (Cho các bài có lượng token ít)
   - Build gọi AI cho các case khó.
   - Sử dụng 2 đề bài cuối kỳ môn CTDL&GT để làm mẫu test.
