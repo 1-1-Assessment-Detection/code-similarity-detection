@@ -45,6 +45,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             Source = ScanSource.Upload,
             Language = zip.Language == "python" ? ScanLanguage.Python : ScanLanguage.Cpp,
             TemplateCode = zip.TemplateCode,
+            AssignmentId = Path.GetFileNameWithoutExtension(file.FileName),
             Status = Models.ScanStatus.Processing,
             CreatedAt = now,
             StartedAt = now,
@@ -111,6 +112,38 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity));
     }
 
+    // GET /{scanId}/compare?a=...&b=...: code gốc của hai bài cùng tọa độ các đoạn nghi trùng để FE tô màu
+    [HttpGet("{scanId}/compare")]
+    public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
+    {
+        var scan = await db.Scans.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
+        if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
+
+        var files = await db.Submissions.AsNoTracking()
+            .Where(s => s.ScanId == scan.Id && (s.ExternalId == a || s.ExternalId == b))
+            .Select(s => new { s.Id, s.ExternalId, s.SourceCode }).ToListAsync(ct);
+        var fa = files.FirstOrDefault(f => f.ExternalId == a);
+        var fb = files.FirstOrDefault(f => f.ExternalId == b);
+        if (fa == null || fb == null) return NotFound(new ErrorResponse("not_found", "Không tìm thấy bài nộp trong phiên quét."));
+
+        var pair = await db.PairMatches.AsNoTracking().FirstOrDefaultAsync(p => p.ScanId == scan.Id
+            && ((p.SubmissionAId == fa.Id && p.SubmissionBId == fb.Id) || (p.SubmissionAId == fb.Id && p.SubmissionBId == fa.Id)), ct);
+        if (pair == null) return NotFound(new ErrorResponse("not_found", "Hai bài này không có điểm chung nào."));
+
+        // Hiển thị code đã bỏ template và comment (cùng số dòng/cột với tọa độ)
+        var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
+        string Display(string code) => AnalysisPipeline.CleanForDisplay(code, scan.TemplateCode, language);
+
+        // Segments lưu theo thứ tự A/B của cặp trong DB, đổi lại theo thứ tự người dùng yêu cầu
+        var seg = ReadSegments(pair.Segments);
+        var same = pair.SubmissionAId == fa.Id;
+        return Ok(new CompareResponse((double)pair.Layer1Score,
+            same ? seg.AInB : seg.BInA, same ? seg.BInA : seg.AInB,
+            new CompareFileDto(fa.ExternalId, Display(fa.SourceCode), same ? seg.A : seg.B),
+            new CompareFileDto(fb.ExternalId, Display(fb.SourceCode), same ? seg.B : seg.A)));
+    }
+
     // GET: danh sách các phiên đã quét, mới nhất trước
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int page = 1, [FromQuery(Name = "page_size")] int pageSize = 20, CancellationToken ct = default)
@@ -122,31 +155,31 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(s => s.CreatedAt)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(s => new { s.PublicId, s.Status, s.Language, s.CreatedAt, Count = s.Submissions.Count })
+            .Select(s => new { s.PublicId, s.AssignmentId, s.Status, s.Language, s.CreatedAt, Count = s.Submissions.Count })
             .ToListAsync(ct);
 
         var items = rows.Select(r => new AnalysisListItemDto(
-            r.PublicId, r.Status.ToString().ToLowerInvariant(), r.Language.ToString().ToLowerInvariant(), r.CreatedAt, r.Count)).ToList();
+            r.PublicId, r.AssignmentId, r.Status.ToString().ToLowerInvariant(), r.Language.ToString().ToLowerInvariant(), r.CreatedAt, r.Count)).ToList();
         return Ok(new AnalysisListResponse(page, pageSize, total, items));
     }
 
     private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min)
     {
         var names = subs.ToDictionary(s => s.Id, s => s.ExternalId);
-        var config = scan.PipelineConfig == null ? null : JsonSerializer.Deserialize<ConfigJson>(scan.PipelineConfig);
+        var config = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig);
 
         var items = pairs
             .Where(p => (double)p.Layer1Score >= min)
             .OrderByDescending(p => p.Layer1Score)
             .Select(p =>
             {
-                var seg = JsonSerializer.Deserialize<SegmentsJson>(p.Segments)!;
+                var seg = ReadSegments(p.Segments);
                 return new AnalysisPairDto(names[p.SubmissionAId], names[p.SubmissionBId], (double)p.Layer1Score,
                     seg.AInB, seg.BInA, seg.A, seg.B);
             }).ToList();
 
         return new AnalysisResponse(
-            scan.PublicId, scan.Status.ToString().ToLowerInvariant(), scan.Language.ToString().ToLowerInvariant(),
+            scan.PublicId, scan.AssignmentId, scan.Status.ToString().ToLowerInvariant(), scan.Language.ToString().ToLowerInvariant(),
             scan.CreatedAt, subs.Count, min, items,
             config?.IdenticalGroups ?? [], config?.Skipped ?? [], config?.Warnings ?? []);
     }
@@ -182,6 +215,19 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             CreatedAt = now,
             UpdatedAt = now,
         };
+    }
+
+    // Phiên quét cũ có thể lưu theo định dạng khác: đọc không được thì coi như không có tọa độ, không để API lỗi 500
+    private static SegmentsJson ReadSegments(string json)
+    {
+        try { return JsonSerializer.Deserialize<SegmentsJson>(json) ?? new SegmentsJson(0, 0, [], []); }
+        catch (JsonException) { return new SegmentsJson(0, 0, [], []); }
+    }
+
+    private static ConfigJson? ReadConfig(string json)
+    {
+        try { return JsonSerializer.Deserialize<ConfigJson>(json); }
+        catch (JsonException) { return null; }
     }
 
     private static SpanDto ToDto(CodeSpan s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);

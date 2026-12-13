@@ -60,3 +60,6 @@ src/backend/CodeSimilarity.ConsoleTest/
 
 # Script sinh biến thể dataset (dùng nội bộ)
 dataset/tools/
+
+# File nén (zip tải lên để thử quét)
+*.zip

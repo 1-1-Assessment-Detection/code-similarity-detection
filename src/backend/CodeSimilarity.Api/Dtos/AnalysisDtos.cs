@@ -28,6 +28,7 @@ public record SkippedDto(
 
 public record AnalysisResponse(
     [property: JsonPropertyName("scan_id")] string ScanId,
+    [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("language")] string Language,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
@@ -40,6 +41,7 @@ public record AnalysisResponse(
 
 public record AnalysisListItemDto(
     [property: JsonPropertyName("scan_id")] string ScanId,
+    [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("language")] string Language,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
@@ -50,3 +52,15 @@ public record AnalysisListResponse(
     [property: JsonPropertyName("page_size")] int PageSize,
     [property: JsonPropertyName("total")] int Total,
     [property: JsonPropertyName("items")] List<AnalysisListItemDto> Items);
+
+public record CompareFileDto(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("segments")] List<SpanDto> Segments);
+
+public record CompareResponse(
+    [property: JsonPropertyName("similarity")] double Similarity,
+    [property: JsonPropertyName("a_in_b")] double AInB,
+    [property: JsonPropertyName("b_in_a")] double BInA,
+    [property: JsonPropertyName("a")] CompareFileDto A,
+    [property: JsonPropertyName("b")] CompareFileDto B);

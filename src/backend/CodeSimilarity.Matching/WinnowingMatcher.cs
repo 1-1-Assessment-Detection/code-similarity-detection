@@ -66,12 +66,17 @@ public static class WinnowingMatcher
             Fingerprints = fingerprints;
             K = k;
             Hashes = fingerprints.Select(f => f.Hash).ToHashSet();
+            AllHashes = KGramHashes(tokens, k);
+            AllHashSet = AllHashes.ToHashSet();
         }
 
         internal IReadOnlyList<Token> Tokens { get; }
         internal List<Fingerprint> Fingerprints { get; }
         internal HashSet<ulong> Hashes { get; }
         internal int K { get; }
+        // Hash của mọi cụm K token (không chỉ dấu vân tay), dùng để xác định đúng ranh giới đoạn trùng khi tô màu
+        internal ulong[] AllHashes { get; }
+        internal HashSet<ulong> AllHashSet { get; }
     }
 
     /// <summary>Tính sẵn dữ liệu của một bài để dùng cho nhiều lần so sánh.</summary>
@@ -93,8 +98,8 @@ public static class WinnowingMatcher
             a.Hashes.Count == 0 ? 0 : (double)shared.Count / a.Hashes.Count,
             b.Hashes.Count == 0 ? 0 : (double)shared.Count / b.Hashes.Count,
             shared.Count,
-            ToSpans(a.Tokens, a.Fingerprints, shared, a.K),
-            ToSpans(b.Tokens, b.Fingerprints, shared, b.K));
+            shared.Count == 0 ? [] : ToSpans(a.Tokens, a.AllHashes, b.AllHashSet, a.K),
+            shared.Count == 0 ? [] : ToSpans(b.Tokens, b.AllHashes, a.AllHashSet, b.K));
     }
 
     // Hash của từng cụm K token (FNV-1a 64 bit, ổn định giữa các lần chạy).
@@ -126,13 +131,15 @@ public static class WinnowingMatcher
 
     private static string Key(Token t) => t.Type == CodeTokenizer.CodeTokenizer.IdentifierType ? t.Type : t.Text;
 
-    // Các dấu vân tay chung -> token được phủ -> gộp token liền nhau thành đoạn để tô màu.
-    private static List<CodeSpan> ToSpans(IReadOnlyList<Token> tokens, List<Fingerprint> fps, HashSet<ulong> shared, int k)
+    // Mọi cụm K token của bài này có mặt ở bài kia -> token được phủ -> gộp token liền nhau thành đoạn để tô màu.
+    // Dùng toàn bộ cụm (không chỉ dấu vân tay) để đoạn trùng được khoanh đủ từ đầu đến cuối.
+    private static List<CodeSpan> ToSpans(IReadOnlyList<Token> tokens, ulong[] allHashes, HashSet<ulong> otherHashes, int k)
     {
         var covered = new bool[tokens.Count];
-        foreach (var f in fps.Where(f => shared.Contains(f.Hash)))
+        for (var i = 0; i < allHashes.Length; i++)
         {
-            for (var t = f.TokenIndex; t < f.TokenIndex + k; t++) covered[t] = true;
+            if (!otherHashes.Contains(allHashes[i])) continue;
+            for (var t = i; t < i + k; t++) covered[t] = true;
         }
 
         var spans = new List<CodeSpan>();
