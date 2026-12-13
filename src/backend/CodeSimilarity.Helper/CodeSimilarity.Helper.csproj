@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CodeSimilarity.CodeTokenizer\CodeSimilarity.CodeTokenizer.csproj" />
+  </ItemGroup>
+
 </Project>

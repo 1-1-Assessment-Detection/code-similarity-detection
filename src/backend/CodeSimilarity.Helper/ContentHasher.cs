@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using CodeSimilarity.CodeTokenizer;
 
 namespace CodeSimilarity.Helper;
 
@@ -21,6 +22,31 @@ public static class ContentHasher
 
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
         return Convert.ToHexStringLower(bytes);
+    }
+
+    /// <summary>
+    /// Băm chuỗi token của bài nộp. Tên biến/hàm/class đã được chuẩn hóa thành "ID" nên bài đổi tên vẫn ra cùng mã.
+    /// Khoảng trắng, xuống dòng, comment không ảnh hưởng vì không nằm trong token.
+    /// </summary>
+    public static string Hash(IEnumerable<Token> tokens)
+    {
+        var sb = new StringBuilder();
+        foreach (var t in tokens)
+        {
+            // Tên đã chuẩn hóa thì dùng Type ("ID"), còn lại dùng nội dung gốc. \u001F ngăn hai token dính vào nhau.
+            sb.Append(t.Type == CodeTokenizer.CodeTokenizer.IdentifierType ? t.Type : t.Text).Append('\u001F');
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
+    }
+
+    /// <summary>Giống bản băm text nhưng nhận (id bài nộp -> token), nhóm theo mã băm token.</summary>
+    public static Dictionary<string, List<string>> FindDuplicateGroups(IEnumerable<KeyValuePair<string, IReadOnlyList<Token>>> submissions)
+    {
+        return submissions
+            .GroupBy(s => Hash(s.Value), s => s.Key)
+            .Where(g => g.Count() > 1)
+            .ToDictionary(g => g.Key, g => g.ToList());
     }
 
     /// <summary>
