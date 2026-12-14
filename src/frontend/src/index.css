@@ -45,6 +45,10 @@ a { color: var(--primary-text); font-weight: 600; text-decoration: none; cursor:
 
 /* Home */
 .cta { background: var(--primary); color: #fff; font-size: 20px; font-weight: 600; height: 60px; padding: 0 48px; border-radius: 12px; box-shadow: 0 4px 12px rgba(217, 45, 39, .25); }
+.dropzone { width: 560px; padding: 32px; border: 2px dashed var(--border); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; align-items: center; gap: 12px; transition: border-color .15s, background .15s; }
+.dropzone p { font-size: 18px; font-weight: 600; }
+.dropzone span { font-size: 13px; color: var(--muted); }
+.dragging .dropzone { border-color: var(--primary); background: var(--primary-soft); }
 .cta-note { font-size: 13px; color: var(--ink-2); margin-top: -20px; }
 .form { width: 560px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
 .file { background: var(--primary-soft); border-radius: 10px; padding: 6px 6px 6px 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }

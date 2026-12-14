@@ -5,6 +5,7 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
   const [scans, setScans] = useState<ScanListItem[]>([])
   const [listError, setListError] = useState('')
@@ -26,8 +27,28 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
     }
   }
 
+  // Kéo thả: thả file vào bất kỳ đâu trong trang
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    if (busy) return
+    const dropped = e.dataTransfer.files[0]
+    if (!dropped) return
+    if (!dropped.name.toLowerCase().endsWith('.zip')) {
+      setError('Chỉ nhận tệp .zip')
+      return
+    }
+    setFile(dropped)
+    setError('')
+  }
+
   return (
-    <main className="main">
+    <main
+      className={dragging ? 'main dragging' : 'main'}
+      onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false) }}
+      onDrop={onDrop}
+    >
       <input ref={input} type="file" accept=".zip" hidden
         onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError('') }} />
       <div className="hero">
@@ -37,7 +58,12 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
 
       {!file ? (
         <>
-          <button className="cta" onClick={() => input.current?.click()}>Chọn tệp ZIP</button>
+          <div className="dropzone">
+            <p>{dragging ? 'Thả tệp ZIP vào đây' : 'Kéo và thả tệp ZIP vào đây'}</p>
+            <span>hoặc</span>
+            <button className="cta" onClick={() => input.current?.click()}>Chọn tệp ZIP</button>
+          </div>
+          {error && <p className="error">{error}</p>}
           <p className="cta-note">Tối đa 20 MB · file code khung đặt tên template trong ZIP</p>
         </>
       ) : (
