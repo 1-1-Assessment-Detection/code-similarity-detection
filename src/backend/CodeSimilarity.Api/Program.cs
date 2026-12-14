@@ -1,3 +1,4 @@
+using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
@@ -53,6 +54,15 @@ public class Program
                 .MapEnum<AiStatus>("ai_status")
                 .MapEnum<Models.RiskLevel>("risk_level"))
             .UseSnakeCaseNamingConvention());
+
+        // AI nhận diện template (DeepSeek): chỉ bật khi đã cấu hình AIProvider:DEEPSEEK-API-KEY, không có thì bỏ qua bước AI
+        var aiOptions = builder.Configuration.GetSection("AIProvider").Get<DeepSeekOptions>();
+        if (!string.IsNullOrWhiteSpace(aiOptions?.ApiKey))
+        {
+            builder.Services.AddSingleton(aiOptions);
+            builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
+            builder.Services.AddTransient<AiTemplateDetector>();
+        }
 
         builder.Services.AddScoped<ApiKeyFilter>();
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
