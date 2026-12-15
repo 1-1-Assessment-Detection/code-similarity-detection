@@ -1,3 +1,5 @@
+using CodeSimilarity.AIHarness.Models;
+
 namespace CodeSimilarity.AIHarness;
 
 // Hợp đồng giữa API (gọi) và module AI (thực thi) cho bước kiểm tra một cặp bài "căng".
@@ -11,21 +13,25 @@ public record LineRange(int FromLine, int ToLine);
 /// <param name="SegmentsA">Các đoạn nghi trùng của bài A do Lớp 1 tìm ra.</param>
 /// <param name="TemplateCode">Code khung của giảng viên, null nếu không có.</param>
 /// <param name="Language">"cpp" hoặc "python".</param>
+/// <param name="ClassSubmissions">Code gốc cả lớp trong lượt quét (chưa bỏ template/comment), để AI đếm một đoạn code có ở bao nhiêu bài; null thì AI không đếm được.</param>
 public record PairCheckRequest(
     string NameA, string NameB,
     string CodeA, string CodeB,
     double Similarity,
     IReadOnlyList<LineRange> SegmentsA, IReadOnlyList<LineRange> SegmentsB,
-    string? TemplateCode, string Language);
+    string? TemplateCode, string Language,
+    IReadOnlyList<SessionSubmission>? ClassSubmissions = null);
 
 /// <param name="Success">false nếu AI lỗi/trả sai quá số lần thử; khi đó API dùng kết quả Lớp 1.</param>
 /// <param name="RiskLevel">"low" | "medium" | "high".</param>
 /// <param name="Explanation">Tiếng Việt.</param>
 /// <param name="Attempts">Số lần đã gọi AI (tối đa 3).</param>
+/// <param name="AttemptLogs">Log từng lần gọi AI, mỗi phần tử ứng với một dòng bảng ai_attempts; null nếu không gọi AI thật.</param>
 public record PairCheckResult(
     bool Success, string RiskLevel,
     IReadOnlyList<LineRange> MatchedLinesA, IReadOnlyList<LineRange> MatchedLinesB,
-    string Explanation, string PromptVersion, int Attempts, string? Error = null);
+    string Explanation, string PromptVersion, int Attempts, string? Error = null,
+    IReadOnlyList<AiAttemptLog>? AttemptLogs = null);
 
 public interface IPairChecker
 {

@@ -44,15 +44,22 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
     private const string FinalAnswerMessage =
         "Bạn đã dùng hết số lượt gọi công cụ cho phép. Không gọi thêm công cụ nào nữa. Hãy trả lời ngay, chỉ gồm đối tượng JSON.";
 
-    public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default) =>
-        (await RunAsync(request, null, cancellationToken)).Result;
+    public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default)
+    {
+        var run = await RunAsync(request, null, cancellationToken);
+        return run.Result with { AttemptLogs = run.Attempts };
+    }
 
-    /// <param name="classContext">Code gốc cả lớp để AI đếm tần suất; null thì AI chỉ có 2 công cụ.</param>
+    /// <param name="classContext">Code gốc cả lớp để AI đếm tần suất; null thì lấy từ request.ClassSubmissions, không có nữa thì AI chỉ có 2 công cụ.</param>
     public async Task<PairCheckRun> RunAsync(PairCheckRequest request, ScanSessionContext? classContext = null,
         CancellationToken cancellationToken = default)
     {
         var linesA = Lines(request.CodeA);
         var linesB = Lines(request.CodeB);
+        classContext ??= request.ClassSubmissions is { Count: > 0 } subs
+            ? new ScanSessionContext("scan", "assignment",
+                request.Language == "python" ? SourceLanguage.Python : SourceLanguage.Cpp, request.TemplateCode, subs)
+            : null;
         var tools = new PairCheckTools(request, classContext);
         var nonce = Guid.NewGuid().ToString("N")[..12];
         var values = new Dictionary<string, string>

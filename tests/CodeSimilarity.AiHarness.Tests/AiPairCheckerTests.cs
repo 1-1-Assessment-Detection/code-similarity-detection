@@ -197,3 +197,37 @@ public class AiPairCheckerRegistrationTests
         Assert.IsType<AiPairChecker>(provider.GetRequiredService<IPairChecker>());
     }
 }
+
+public class AiPairCheckerApiPathTests
+{
+    private const string Valid = """{"risk_level":"low","matched_lines":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
+    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+
+    [Fact]
+    public async Task CheckAsync_RequestWithClassSubmissions_OffersFrequencyTool()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+        var request = PairCheckToolsTests.Request() with
+        {
+            ClassSubmissions = [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;")]
+        };
+
+        await new AiPairChecker(fake.CreateClient()).CheckAsync(request);
+
+        Assert.Equal(3, fake.Requests[0].RootElement.GetProperty("tools").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task CheckAsync_ReturnsLogOfEveryAttempt()
+    {
+        var fake = new FakeDeepSeek().Reply(BadLines).Reply(Valid);
+
+        var result = await new AiPairChecker(fake.CreateClient()).CheckAsync(PairCheckToolsTests.Request());
+
+        Assert.True(result.Success);
+        Assert.NotNull(result.AttemptLogs);
+        Assert.Equal([1, 2], result.AttemptLogs!.Select(a => a.AttemptNo));
+        Assert.NotNull(result.AttemptLogs[0].ValidationError);
+        Assert.Null(result.AttemptLogs[1].ValidationError);
+    }
+}

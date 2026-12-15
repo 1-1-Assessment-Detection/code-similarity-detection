@@ -7,7 +7,7 @@ namespace CodeSimilarity.AiHarness.Tests;
 
 /// <summary>
 /// Gọi DeepSeek thật (chỉ chạy khi RUN_AI_TESTS=1): AI Lớp 2 chấm vài cặp có nhãn trong dataset/cplusplus/problem_1.
-/// Dữ liệu gửi AI đi qua đúng luồng Lớp 1 (bỏ template, bỏ comment, tìm đoạn trùng); AI có đủ 3 công cụ.
+/// Dữ liệu gửi AI đi qua đúng luồng Lớp 1 (bỏ template, bỏ comment, tìm đoạn trùng) và gọi qua CheckAsync như API; AI có đủ 3 công cụ.
 /// </summary>
 [Trait("Category", "AI")]
 public class AiPairCheckerLiveTests(ITestOutputHelper output)
@@ -40,8 +40,8 @@ public class AiPairCheckerLiveTests(ITestOutputHelper output)
                 AnalysisPipeline.CleanForDisplay(files.Single(f => f.Name == second).Code, template, "cpp"),
                 0, [], [], template, "cpp");
         }
-        var session = new ScanSessionContext("live-test", "problem_1", SourceLanguage.Cpp, template,
-            files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList());
+        // Đi đúng đường API: code cả lớp nằm trong request, gọi qua CheckAsync
+        request = request with { ClassSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList() };
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
         var options = new DeepSeekOptions
@@ -50,23 +50,24 @@ public class AiPairCheckerLiveTests(ITestOutputHelper output)
         };
         if (Layer1AiPipelineToolsTests.Setting(root, "AI_MODEL") is { } model) options.Model = model;
 
-        var run = await new AiPairChecker(new DeepSeekClient(http, options)).RunAsync(request, session);
+        var result = await new AiPairChecker(new DeepSeekClient(http, options)).CheckAsync(request);
+        var attempts = result.AttemptLogs ?? [];
 
         output.WriteLine($"Cặp {request.NameA} / {request.NameB}, Lớp 1 = {request.Similarity}%, model = {options.Model}, kỳ vọng = {expected}");
-        output.WriteLine($"Kết quả: success={run.Result.Success} risk={run.Result.RiskLevel} matched_lines_A=[{string.Join(", ", run.Result.MatchedLinesA.Select(r => $"{r.FromLine}-{r.ToLine}"))}]");
-        output.WriteLine($"Giải thích: {run.Result.Explanation}");
-        if (run.Result.Error != null) output.WriteLine($"Lỗi: {run.Result.Error}");
-        foreach (var a in run.Attempts)
+        output.WriteLine($"Kết quả: success={result.Success} risk={result.RiskLevel} matched_lines_A=[{string.Join(", ", result.MatchedLinesA.Select(r => $"{r.FromLine}-{r.ToLine}"))}]");
+        output.WriteLine($"Giải thích: {result.Explanation}");
+        if (result.Error != null) output.WriteLine($"Lỗi: {result.Error}");
+        foreach (var a in attempts)
         {
             output.WriteLine($"-- Lần {a.AttemptNo}: {a.ToolCalls.Count} lần gọi công cụ, token {a.PromptTokens}+{a.CompletionTokens}, {a.LatencyMs} ms");
             foreach (var call in a.ToolCalls) output.WriteLine($"   tool {call.Name} {Short(call.Arguments)} -> {Short(call.Result)}");
             if (a.ValidationError != null) output.WriteLine($"   Self-check chặn: {a.ValidationError}");
         }
 
-        Assert.True(run.Result.Success, run.Result.Error);
-        Assert.Contains(run.Attempts, a => a.ToolCalls.Count > 0);
-        if (expected == "low") Assert.Equal("low", run.Result.RiskLevel);
-        else Assert.NotEqual("low", run.Result.RiskLevel);
+        Assert.True(result.Success, result.Error);
+        Assert.Contains(attempts, a => a.ToolCalls.Count > 0);
+        if (expected == "low") Assert.Equal("low", result.RiskLevel);
+        else Assert.NotEqual("low", result.RiskLevel);
     }
 
     private static string Short(string text)
