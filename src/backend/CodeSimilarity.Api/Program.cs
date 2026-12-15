@@ -63,11 +63,16 @@ public class Program
             builder.Services.AddSingleton(aiOptions);
             builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
             builder.Services.AddTransient<AiTemplateDetector>();
+            builder.Services.AddTransient<IPairChecker, AiPairChecker>();
+        }
+        else
+        {
+            // Chưa có khóa AI: dùng bản giả quy đổi từ điểm Lớp 1
+            builder.Services.AddSingleton<IPairChecker, FakePairChecker>();
         }
 
-        // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp + bộ kiểm tra (đang là bản giả, thay bằng bản thật khi module AI xong)
+        // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp gửi AI
         builder.Services.Configure<PairSelectionOptions>(builder.Configuration.GetSection("AiPairCheck"));
-        builder.Services.AddSingleton<IPairChecker, FakePairChecker>();
 
         // Xử lý nền cho các scan nhóm 1.2 gửi qua API
         builder.Services.AddSingleton<ScanQueue>();

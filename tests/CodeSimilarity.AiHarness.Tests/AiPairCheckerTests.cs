@@ -1,0 +1,169 @@
+using System.Net;
+using System.Text.Json;
+using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
+using CodeSimilarity.AIHarness.Tools;
+
+namespace CodeSimilarity.AiHarness.Tests;
+
+public class AiPairCheckerTests
+{
+    // Bài A có 4 dòng
+    private const string Valid = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
+    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+
+    private static PairCheckRequest Request() => PairCheckToolsTests.Request();
+
+    private static JsonElement Messages(FakeDeepSeek fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
+
+    private static JsonElement Last(JsonElement array) => array[array.GetArrayLength() - 1];
+
+    [Fact]
+    public async Task ToolCallThenValidAnswer_Succeeds_AndLogsToolCallAndTokens()
+    {
+        var fake = new FakeDeepSeek()
+            .CallTool("call_1", SimilarSnippetTool.ToolName, "{}", promptTokens: 100, completionTokens: 10)
+            .Reply(Valid, promptTokens: 150, completionTokens: 40);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal("high", run.Result.RiskLevel);
+        Assert.Equal([new LineRange(2, 3)], run.Result.MatchedLinesA);
+        Assert.Equal(Request().SegmentsB, run.Result.MatchedLinesB);
+        Assert.Equal("v2", run.Result.PromptVersion);
+        Assert.Equal(1, run.Result.Attempts);
+        Assert.Contains("đổi tên biến", run.Result.Explanation);
+
+        var attempt = Assert.Single(run.Attempts);
+        Assert.Equal(1, attempt.AttemptNo);
+        Assert.Null(attempt.ValidationError);
+        Assert.Equal(Valid, attempt.RawResponse);
+        Assert.Equal(250, attempt.PromptTokens);
+        Assert.Equal(50, attempt.CompletionTokens);
+        var call = Assert.Single(attempt.ToolCalls);
+        Assert.Equal(SimilarSnippetTool.ToolName, call.Name);
+        Assert.Contains("bai_a", call.Result);
+
+        var first = fake.Requests[0].RootElement;
+        Assert.Equal(2, first.GetProperty("tools").GetArrayLength());
+        Assert.Equal("json_object", first.GetProperty("response_format").GetProperty("type").GetString());
+        var toolMessage = Last(Messages(fake, 1));
+        Assert.Equal("tool", toolMessage.GetProperty("role").GetString());
+        Assert.Equal("call_1", toolMessage.GetProperty("tool_call_id").GetString());
+    }
+
+    [Fact]
+    public async Task Prompt_HasNumberedCode_AndNoLeftoverPlaceholders()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+        await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        var messages = Messages(fake, 0);
+        var system = messages[0].GetProperty("content").GetString()!;
+        var user = messages[1].GetProperty("content").GetString()!;
+        Assert.DoesNotContain("{NONCE}", system);
+        foreach (var placeholder in new[] { "{NONCE}", "{LANGUAGE}", "{SIMILARITY}", "{LINES_A}", "{LINES_B}", "{CODE_A}", "{CODE_B}" })
+            Assert.DoesNotContain(placeholder, user);
+        Assert.Contains("Bài A has 4 lines, Bài B has 3 lines", user);
+        Assert.Contains("1: int a = 1;", user);
+        Assert.Contains("3: int z = x + y;", user);
+        Assert.DoesNotContain("A.cpp", user);
+    }
+
+    [Fact]
+    public async Task WrongLineNumbers_AreSentBackToAi_ThenFixed()
+    {
+        var fake = new FakeDeepSeek().Reply(BadLines).Reply(Valid);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal(2, run.Result.Attempts);
+        Assert.Equal(2, run.Attempts.Count);
+        Assert.NotNull(run.Attempts[0].ValidationError);
+        Assert.Null(run.Attempts[1].ValidationError);
+
+        var retry = Last(Messages(fake, 1));
+        Assert.Equal("user", retry.GetProperty("role").GetString());
+        Assert.Contains(run.Attempts[0].ValidationError!, retry.GetProperty("content").GetString());
+    }
+
+    [Fact]
+    public async Task ThreeInvalidAnswers_Fail()
+    {
+        var fake = new FakeDeepSeek().Reply(BadLines).Reply("not json").Reply("""{"risk_level":"very high"}""");
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.False(run.Result.Success);
+        Assert.Equal(3, run.Result.Attempts);
+        Assert.Equal(3, run.Attempts.Count);
+        Assert.All(run.Attempts, a => Assert.NotNull(a.ValidationError));
+        Assert.NotNull(run.Result.Error);
+        Assert.Equal(3, fake.Requests.Count);
+    }
+
+    [Fact]
+    public async Task TooManyToolCalls_StopsOfferingTools()
+    {
+        var fake = new FakeDeepSeek();
+        for (var i = 0; i < AiPairChecker.MaxToolRounds; i++) fake.CallTool($"call_{i}", TemplateCodeTool.ToolName);
+        fake.Reply(Valid);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal(AiPairChecker.MaxToolRounds, run.Attempts[0].ToolCalls.Count);
+        var final = fake.Requests[AiPairChecker.MaxToolRounds].RootElement;
+        Assert.False(final.TryGetProperty("tools", out _));
+        Assert.Equal("user", Last(final.GetProperty("messages")).GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public async Task UnknownTool_GetsErrorText_AndRunContinues()
+    {
+        var fake = new FakeDeepSeek().CallTool("call_1", "xoa_bai_nop").Reply(Valid);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.StartsWith("LỖI", Last(Messages(fake, 1)).GetProperty("content").GetString());
+    }
+
+    [Fact]
+    public async Task ClassContext_OffersFrequencyTool()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+        var session = new ScanSessionContext("scan", "problem_1", SourceLanguage.Cpp, null,
+            [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;")]);
+
+        await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), session);
+
+        Assert.Equal(3, fake.Requests[0].RootElement.GetProperty("tools").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task HttpError_FailsWithErrorAndLog()
+    {
+        var fake = new FakeDeepSeek().Fail(HttpStatusCode.InternalServerError);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        Assert.False(run.Result.Success);
+        Assert.Contains("500", run.Result.Error);
+        Assert.Single(run.Attempts);
+    }
+
+    [Fact]
+    public async Task CheckAsync_ImplementsIPairChecker()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+        IPairChecker checker = new AiPairChecker(fake.CreateClient());
+
+        var result = await checker.CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Equal("high", result.RiskLevel);
+    }
+}
