@@ -34,6 +34,16 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
 
     private readonly PairCheckPrompt _prompt = PairCheckPrompt.Load(promptVersion);
 
+    // Hai tin nhắn ngắn gắn với vòng lặp, dùng chung cho mọi phiên bản prompt
+    private const string RetryMessage = """
+        Câu trả lời trước của bạn không qua bước kiểm tra tự động:
+        {ERRORS}
+        Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}.
+        """;
+
+    private const string FinalAnswerMessage =
+        "Bạn đã dùng hết số lượt gọi công cụ cho phép. Không gọi thêm công cụ nào nữa. Hãy trả lời ngay, chỉ gồm đối tượng JSON.";
+
     public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default) =>
         (await RunAsync(request, null, cancellationToken)).Result;
 
@@ -99,7 +109,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
                         raw = completion.Message.Content ?? "";
                         break;
                     }
-                    if (round + 1 == MaxToolRounds) messages.Add(ChatMessage.User(_prompt.FinalAnswer));
+                    if (round + 1 == MaxToolRounds) messages.Add(ChatMessage.User(FinalAnswerMessage));
                 }
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or JsonException
@@ -119,7 +129,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
             if (errorText == null) return new PairCheckRun(Parse(raw, request, attemptNo), log);
 
             values["ERRORS"] = errorText;
-            messages.Add(ChatMessage.User(Fill(_prompt.Retry, values)));
+            messages.Add(ChatMessage.User(Fill(RetryMessage, values)));
         }
 
         return new PairCheckRun(Failed(MaxAttempts,

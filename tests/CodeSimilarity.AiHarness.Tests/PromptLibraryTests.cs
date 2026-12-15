@@ -12,8 +12,6 @@ public class PromptLibraryTests
         Assert.Equal("v2", prompt.Version);
         Assert.Contains("{NONCE}", prompt.System);
         Assert.Contains("{CODE_A}", prompt.User);
-        Assert.Contains("{ERRORS}", prompt.Retry);
-        Assert.False(string.IsNullOrWhiteSpace(prompt.FinalAnswer));
     }
 
     [Fact]

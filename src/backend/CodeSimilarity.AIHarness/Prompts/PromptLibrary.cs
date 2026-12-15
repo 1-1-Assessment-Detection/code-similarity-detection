@@ -24,15 +24,11 @@ public static class PromptLibrary
 /// <summary>Bộ prompt AI Lớp 2 của một phiên bản, nằm ở Prompts/PairCheck/{version}/.</summary>
 /// <param name="System">system.txt: vai trò, định nghĩa mức nghi vấn, định dạng JSON.</param>
 /// <param name="User">user.txt: chỗ chèn {NONCE}, {LANGUAGE}, {SIMILARITY}, {LINES_A}, {LINES_B}, {CODE_A}, {CODE_B}.</param>
-/// <param name="Retry">retry.txt: gửi lại khi Self-check báo lỗi; chỗ chèn {ERRORS}, {LINES_A}.</param>
-/// <param name="FinalAnswer">final.txt: gửi khi AI đã dùng hết lượt gọi công cụ.</param>
-public sealed record PairCheckPrompt(string Version, string System, string User, string Retry, string FinalAnswer)
+public sealed record PairCheckPrompt(string Version, string System, string User)
 {
     public const string CurrentVersion = "v2";
 
     public static PairCheckPrompt Load(string version) => new(version,
         PromptLibrary.Load($"PairCheck/{version}/system.txt"),
-        PromptLibrary.Load($"PairCheck/{version}/user.txt"),
-        PromptLibrary.Load($"PairCheck/{version}/retry.txt"),
-        PromptLibrary.Load($"PairCheck/{version}/final.txt"));
+        PromptLibrary.Load($"PairCheck/{version}/user.txt"));
 }
