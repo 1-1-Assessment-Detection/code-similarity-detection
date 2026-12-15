@@ -67,7 +67,7 @@ public class Layer1AiPipelineToolsTests(ITestOutputHelper output)
         }
     }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             if (Directory.Exists(Path.Combine(dir.FullName, "dataset", "cplusplus")))
@@ -76,7 +76,7 @@ public class Layer1AiPipelineToolsTests(ITestOutputHelper output)
     }
 
     // Biến môi trường của terminal ưu tiên hơn .env.local
-    private static string? Setting(string root, string name)
+    internal static string? Setting(string root, string name)
     {
         var value = Environment.GetEnvironmentVariable(name);
         if (!string.IsNullOrWhiteSpace(value)) return value;
