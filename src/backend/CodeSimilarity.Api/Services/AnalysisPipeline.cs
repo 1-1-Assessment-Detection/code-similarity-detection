@@ -15,7 +15,8 @@ public record PipelineOutput(
     List<IdenticalGroup> IdenticalGroups,
     List<SkippedFile> Skipped,
     List<string> Warnings,
-    Dictionary<string, List<CodeSpan>> AiTemplateRegions);
+    Dictionary<string, List<CodeSpan>> AiTemplateRegions,
+    List<PairCheckRequest> AiCandidates);
 
 /// <summary>
 /// Luồng xử lý một lô bài nộp: tách token (cả template) -> tìm và che template -> xóa comment ->
@@ -31,7 +32,7 @@ public static class AnalysisPipeline
     /// <param name="language">"cpp" hoặc "python"</param>
     /// <param name="ai">Có thể null (chưa cấu hình AI). Chỉ dùng khi thuật toán không tìm thấy template trong bài.</param>
     public static async Task<PipelineOutput> RunAsync(IReadOnlyList<InputFile> files, string? templateCode, string language,
-        AiTemplateDetector? ai = null, CancellationToken ct = default)
+        AiTemplateDetector? ai = null, PairSelectionOptions? selection = null, CancellationToken ct = default)
     {
         var warnings = new List<string>();
         var skipped = new List<SkippedFile>();
@@ -68,6 +69,7 @@ public static class AnalysisPipeline
         }
 
         var cleaned = new Dictionary<string, IReadOnlyList<Token>>();
+        var cleanedCode = new Dictionary<string, string>();
         // Vùng đã bị xóa khỏi từng bài (template + comment) và các dòng gốc, để cắt khỏi đoạn trùng khi trả tọa độ
         var removed = new Dictionary<string, (string[] Lines, List<CodeSpan> Blanked)>();
         foreach (var file in files)
@@ -82,6 +84,7 @@ public static class AnalysisPipeline
                 continue;
             }
             cleaned[file.Name] = Tokenizer.Tokenize(code, language);
+            cleanedCode[file.Name] = code;
         }
 
         // Bước 5: gom bài trùng 100%, rồi Winnowing từng cặp
@@ -108,8 +111,19 @@ public static class AnalysisPipeline
 
         var aiSpans = aiRegions.ToDictionary(r => r.Key,
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
-        return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans);
+        // Bước 6: chọn các cặp vùng xám cần AI xem lại
+        var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions())
+            .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
+                Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
+                templateCode, language))
+            .ToList();
+
+        return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);
     }
+
+    // Tọa độ đoạn trùng -> khoảng dòng; đoạn kết thúc ở cột 0 thì dòng cuối thực ra là dòng trước đó
+    private static List<LineRange> ToLineRanges(IEnumerable<CodeSpan> spans) =>
+        spans.Select(s => new LineRange(s.StartLine, s.EndColumn == 0 && s.EndLine > s.StartLine ? s.EndLine - 1 : s.EndLine)).ToList();
 
     // Thuật toán: so khớp token của template với bài nộp
     private static List<MaskRegion> FindRegions(string code, IReadOnlyList<Token> templateTokens, string language) =>

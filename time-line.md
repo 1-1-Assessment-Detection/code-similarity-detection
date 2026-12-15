@@ -23,15 +23,20 @@
 - Luồng xử lý scan
   - Che code template dựa vào tọa độ thuật toán & Gọi AI ✅
   - Xóa hết các đoạn comment trong code. ✅
-  - - Thực hiện tokenizing phần nội dung còn lại. ✅
+  - Thực hiện tokenizing phần nội dung còn lại. ✅
   - Hash toàn bộ nội dung (input là nội dung đã được tokenize) ✅
-  - So sánh dạng hash trùng 100% trên mã hash ✅
   - So sánh token ✅
     - Loại các bài trống không có gì. ✅
     - Log chi tiết tọa độ dòng cho các đoạn trùng ✅
+    - Áp dụng thuật toán Winnowing ✅
+  - Lọc nhanh các bài giống nhau 100% ✅
+  - Thêm bộ test chi tiết hơn.
+    - Nhóm 20 bài khác nhau.
+  - Quyết định các cặp nào đáng gửi cho AI
   - So sánh sử dụng thuật toán AST 
   - Build gọi AI cho các case khó.
-  - Sử dụng 2 đề bài cuối kỳ môn CTDL&GT để làm mẫu test.
+  - Tối ưu truy vấn:
+    - Lưu cache, nếu không có dữ liệu mới thì không gọi database
 
 ### MỨC ĐỘ SỬ DỤNG AI
 Mức 1: Sửa bề ngoài (hash token bắt được)
@@ -62,8 +67,6 @@ Các tình huống cần tránh báo nhầm (hai bài giống nhau nhưng không
 - Giống nhau do đề bài và template ép buộc.
 - Cùng dùng một cách giải kinh điển, như vòng lặp tìm max.
 - Bài trống hoặc gần như trống.
-
-Gợi ý tạo biến thể từ 5 bài AI của bạn. Với mỗi bài, bạn nên tạo khoảng 6 biến thể: một bài chỉ đổi tên (mức 1), một bài đổi giá trị và cách viết (mức 2), một bài đổi for sang while và tách hàm (mức 3), một bài chèn code thừa (mức 4), một bài trộn hai bài gốc, và một bài hoàn toàn khác để làm mốc “không đạo”. Cách này cho 30 bài có đáp án biết trước, đủ để đo hệ thống bắt được bao nhiêu phần trăm ở từng mức.
 
 1. Mức nghi vấn bằng chữ và màu, thay cho số
 Dùng 4 mức: Rất cao (đỏ), Cao (cam), Cần xem (vàng), Bình thường (không hiện).

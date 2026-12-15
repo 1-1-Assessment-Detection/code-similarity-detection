@@ -4,6 +4,7 @@ using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
+using CodeSimilarity.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,17 +13,23 @@ namespace CodeSimilarity.Api.Controllers;
 [ApiController]
 [Route("api/v1/similarity/scans")]
 [ServiceFilter(typeof(ApiKeyFilter))]
-public class ScansController(AppDbContext db) : ControllerBase
+public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration config) : ControllerBase
 {
+    private const long MaxRequestBytes = 20 * 1024 * 1024;
+
     // POST /api/v1/similarity/scans: tiếp nhận yêu cầu, lưu scan + bài nộp, trả 202
     [HttpPost]
+    [RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create([FromBody] CreateScanRequest request, CancellationToken ct)
     {
         var error = Validate(request, out var language);
         if (error != null) return BadRequest(new ErrorResponse("bad_request", error));
 
+        var now = DateTimeOffset.UtcNow;
         var scan = new Scan
         {
+            Id = Guid.NewGuid(),
+            CreatedAt = now,
             PublicId = "scan_" + Guid.NewGuid().ToString("N")[..12],
             Source = ScanSource.Api,
             AssignmentId = request.AssignmentId,
@@ -31,6 +38,8 @@ public class ScansController(AppDbContext db) : ControllerBase
             Status = Models.ScanStatus.Processing,
             Submissions = request.Submissions.Select(s => new Submission
             {
+                Id = Guid.NewGuid(),
+                CreatedAt = now,
                 ExternalId = s.SubmissionId,
                 StudentId = s.StudentId,
                 SourceCode = s.SourceCode,
@@ -40,6 +49,7 @@ public class ScansController(AppDbContext db) : ControllerBase
 
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
+        queue.Enqueue(scan.Id);
 
         return Accepted(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Processing));
     }
@@ -53,13 +63,14 @@ public class ScansController(AppDbContext db) : ControllerBase
 
         if (scan.Status != Models.ScanStatus.Done)
         {
-            var status = scan.Status == Models.ScanStatus.Failed ? "failed" : Dtos.ScanStatus.Processing;
+            var status = scan.Status == Models.ScanStatus.Failed ? Dtos.ScanStatus.Failed : Dtos.ScanStatus.Processing;
             return Ok(new ScanResponse(scan.PublicId, status));
         }
 
         var submissions = await db.Submissions.AsNoTracking().Where(s => s.ScanId == scan.Id).ToListAsync(ct);
         var pairs = await db.PairMatches.AsNoTracking().Where(p => p.ScanId == scan.Id).ToListAsync(ct);
-        var baseUrl = $"{Request.Scheme}://{Request.Host}/reports/{scan.PublicId}";
+        // Tạm trả link dạng ví dụ của hợp đồng; khi có trang báo cáo thật thì đổi ReportBaseUrl trong cấu hình
+        var baseUrl = $"{config["ReportBaseUrl"] ?? "https://example.com/reports"}/{scan.PublicId}";
 
         // Mỗi bài nộp lấy cặp có độ giống cao nhất
         var results = new List<ScanResultDto>();
@@ -69,7 +80,13 @@ public class ScansController(AppDbContext db) : ControllerBase
                 .Where(p => p.SubmissionAId == sub.Id || p.SubmissionBId == sub.Id)
                 .OrderByDescending(p => p.Layer1Score)
                 .FirstOrDefault();
-            if (best == null) continue;
+            var reportUrl = $"{baseUrl}/{sub.ExternalId}";
+            if (best == null)
+            {
+                // Bài không trùng với bài nào vẫn có trong kết quả để nhóm 1.2 đối chiếu đủ danh sách
+                results.Add(new ScanResultDto(sub.ExternalId, sub.StudentId, 0, null, [], "Không phát hiện đoạn trùng với bài nào khác.", Dtos.RiskLevel.Low, reportUrl));
+                continue;
+            }
 
             var isA = best.SubmissionAId == sub.Id;
             var other = submissions.First(s => s.Id == (isA ? best.SubmissionBId : best.SubmissionAId));
@@ -82,7 +99,7 @@ public class ScansController(AppDbContext db) : ControllerBase
                 ReadLines(best.Segments, isA),
                 best.AiExplanation ?? "",
                 (best.RiskLevel ?? Models.RiskLevel.Low).ToString().ToLowerInvariant(),
-                $"{baseUrl}/{sub.ExternalId}"));
+                reportUrl));
         }
 
         return Ok(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Done, results));
@@ -113,23 +130,20 @@ public class ScansController(AppDbContext db) : ControllerBase
 
     private static int CountLines(string code) => code.Split('\n').Length;
 
-    // Giả định định dạng segments (jsonb): [{"a":{"from_line":3,"to_line":4},"b":{"from_line":3,"to_line":4}}]
-    // "a"/"b" là đoạn trùng trong submission_a/submission_b của cặp.
+    // Segments (jsonb) do AnalysisController lưu: {"a":[{start_line,..}],"b":[...]}, a/b theo thứ tự A/B của cặp trong DB.
+    // Đổi tọa độ thành khoảng dòng; đoạn kết thúc ở cột 0 thì dòng cuối là dòng trước đó.
     private static List<LineRangeDto> ReadLines(string segmentsJson, bool isA)
     {
-        var segments = JsonSerializer.Deserialize<List<SegmentJson>>(segmentsJson) ?? [];
-        return segments
-            .Select(s => isA ? s.A : s.B)
-            .Where(r => r != null)
-            .Select(r => new LineRangeDto(r!.FromLine, r.ToLine))
-            .ToList();
+        SegmentsJson? segments;
+        try { segments = JsonSerializer.Deserialize<SegmentsJson>(segmentsJson); }
+        catch (JsonException) { segments = null; }
+
+        return (isA ? segments?.A : segments?.B)?
+            .Select(s => new LineRangeDto(s.StartLine, s.EndColumn == 0 && s.EndLine > s.StartLine ? s.EndLine - 1 : s.EndLine))
+            .ToList() ?? [];
     }
 
-    private record SegmentJson(
-        [property: JsonPropertyName("a")] LineJson? A,
-        [property: JsonPropertyName("b")] LineJson? B);
-
-    private record LineJson(
-        [property: JsonPropertyName("from_line")] int FromLine,
-        [property: JsonPropertyName("to_line")] int ToLine);
+    private record SegmentsJson(
+        [property: JsonPropertyName("a")] List<SpanDto> A,
+        [property: JsonPropertyName("b")] List<SpanDto> B);
 }

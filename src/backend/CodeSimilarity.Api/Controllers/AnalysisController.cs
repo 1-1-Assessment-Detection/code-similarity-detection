@@ -9,6 +9,7 @@ using CodeSimilarity.Api.Services;
 using CodeSimilarity.Matching;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CodeSimilarity.Api.Controllers;
 
@@ -16,7 +17,8 @@ namespace CodeSimilarity.Api.Controllers;
 [ApiController]
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
-public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger, AiTemplateDetector? ai = null) : ControllerBase
+public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger,
+    IOptions<PairSelectionOptions> pairSelection, AiTemplateDetector? ai = null) : ControllerBase
 {
     private const double DefaultMinSimilarity = 30;
     private const long MaxZipBytes = 20 * 1024 * 1024;
@@ -55,7 +57,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         PipelineOutput output;
         try
         {
-            output = await AnalysisPipeline.RunAsync(zip.Submissions, zip.TemplateCode, zip.Language, ai, ct);
+            output = await AnalysisPipeline.RunAsync(zip.Submissions, zip.TemplateCode, zip.Language, ai, pairSelection.Value, ct);
+            logger.LogInformation("Vùng xám: {Count} cặp cần AI xem lại", output.AiCandidates.Count);
         }
         catch (Exception ex)
         {
@@ -119,7 +122,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
     {
         var scan = await db.Scans.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
+            .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
         var files = await db.Submissions.AsNoTracking()
@@ -191,7 +194,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
     // DB bắt buộc submission_a < submission_b (CK_pair_matches_submission_order), nên đổi chỗ A/B nếu cần.
     // So sánh theo chuỗi hex vì thứ tự uuid của PostgreSQL khác Guid.CompareTo của .NET.
-    private static PairMatch ToPairMatch(Guid scanId, Dictionary<string, Submission> subs, PairOutcome p, DateTimeOffset now)
+    internal static PairMatch ToPairMatch(Guid scanId, Dictionary<string, Submission> subs, PairOutcome p, DateTimeOffset now)
     {
         var a = subs[p.NameA];
         var b = subs[p.NameB];
