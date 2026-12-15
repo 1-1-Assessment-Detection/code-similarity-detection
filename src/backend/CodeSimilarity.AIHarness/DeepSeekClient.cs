@@ -37,19 +37,30 @@ public class DeepSeekClient
     public async Task<string> ChatAsync(string systemPrompt, string userPrompt, bool jsonOutput = false,
         CancellationToken cancellationToken = default)
     {
+        OnRequest?.Invoke(systemPrompt, userPrompt);
+        var completion = await CompleteAsync([ChatMessage.System(systemPrompt), ChatMessage.User(userPrompt)],
+            null, jsonOutput, cancellationToken);
+        var content = completion.Message.Content ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+        OnResponse?.Invoke(content);
+        return content;
+    }
+
+    /// <summary>
+    /// Gửi cả hội thoại (kể cả các lượt AI gọi tool và kết quả tool) và trả về lượt trả lời tiếp theo của AI.
+    /// </summary>
+    /// <param name="tools">Các tool AI được phép gọi; null hoặc rỗng = không cho gọi tool.</param>
+    /// <param name="jsonOutput">true nếu muốn ép AI trả JSON.</param>
+    public async Task<ChatCompletion> CompleteAsync(IReadOnlyList<ChatMessage> messages,
+        IReadOnlyList<ToolDefinition>? tools = null, bool jsonOutput = false, CancellationToken cancellationToken = default)
+    {
         var request = new ChatRequest
         {
             Model = _options.Model,
             Temperature = _options.Temperature,
-            Messages =
-            [
-                new ChatMessage("system", systemPrompt),
-                new ChatMessage("user", userPrompt)
-            ],
+            Messages = messages,
+            Tools = tools is { Count: > 0 } ? tools : null,
             ResponseFormat = jsonOutput ? new ResponseFormat("json_object") : null
         };
-
-        OnRequest?.Invoke(systemPrompt, userPrompt);
 
         using var response = await _http.PostAsJsonAsync("/chat/completions", request, cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -59,15 +70,10 @@ public class DeepSeekClient
         }
 
         var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
-        var content = result?.Choices?.FirstOrDefault()?.Message?.Content
+        var message = result?.Choices?.FirstOrDefault()?.Message
                       ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
-        OnResponse?.Invoke(content);
-        return content;
+        return new ChatCompletion(message, result.Usage);
     }
-
-    private record ChatMessage(
-        [property: JsonPropertyName("role")] string Role,
-        [property: JsonPropertyName("content")] string? Content);
 
     private record ResponseFormat([property: JsonPropertyName("type")] string Type);
 
@@ -75,7 +81,12 @@ public class DeepSeekClient
     {
         [JsonPropertyName("model")] public string Model { get; set; } = "";
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
-        [JsonPropertyName("messages")] public List<ChatMessage> Messages { get; set; } = [];
+        [JsonPropertyName("messages")] public IReadOnlyList<ChatMessage> Messages { get; set; } = [];
+
+        [JsonPropertyName("tools")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<ToolDefinition>? Tools { get; set; }
+
         [JsonPropertyName("response_format")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ResponseFormat? ResponseFormat { get; set; }
@@ -84,6 +95,7 @@ public class DeepSeekClient
     private class ChatResponse
     {
         [JsonPropertyName("choices")] public List<Choice>? Choices { get; set; }
+        [JsonPropertyName("usage")] public Usage? Usage { get; set; }
     }
 
     private class Choice
@@ -91,3 +103,60 @@ public class DeepSeekClient
         [JsonPropertyName("message")] public ChatMessage? Message { get; set; }
     }
 }
+
+/// <summary>Một lượt trong hội thoại: system, user, assistant (có thể kèm tool_calls) hoặc tool (kết quả tool).</summary>
+public sealed class ChatMessage
+{
+    [JsonPropertyName("role")] public string Role { get; init; } = "";
+    [JsonPropertyName("content")] public string? Content { get; init; }
+
+    /// <summary>Phần suy luận của model có chế độ thinking; phải gửi lại nguyên văn trong cùng lượt gọi tool.</summary>
+    [JsonPropertyName("reasoning_content")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReasoningContent { get; init; }
+
+    [JsonPropertyName("tool_calls")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ToolCall>? ToolCalls { get; init; }
+
+    [JsonPropertyName("tool_call_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ToolCallId { get; init; }
+
+    public static ChatMessage System(string content) => new() { Role = "system", Content = content };
+    public static ChatMessage User(string content) => new() { Role = "user", Content = content };
+    public static ChatMessage ToolResult(string toolCallId, string content) =>
+        new() { Role = "tool", ToolCallId = toolCallId, Content = content };
+}
+
+public sealed record ToolCall(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("function")] FunctionCall Function);
+
+/// <param name="Arguments">Tham số dạng chuỗi JSON do AI sinh ra, có thể hỏng.</param>
+public sealed record FunctionCall(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("arguments")] string Arguments);
+
+/// <summary>Khai báo một tool cho AI (dạng "function" của chuẩn OpenAI).</summary>
+public sealed record ToolDefinition(
+    [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("function")] FunctionDefinition Function)
+{
+    /// <param name="parametersJsonSchema">JSON Schema của tham số, ví dụ {"type":"object","properties":{}}.</param>
+    public static ToolDefinition Create(string name, string description, string parametersJsonSchema) =>
+        new("function", new FunctionDefinition(name, description, JsonDocument.Parse(parametersJsonSchema).RootElement.Clone()));
+}
+
+public sealed record FunctionDefinition(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("description")] string Description,
+    [property: JsonPropertyName("parameters")] JsonElement Parameters);
+
+public sealed record Usage(
+    [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
+    [property: JsonPropertyName("completion_tokens")] int CompletionTokens);
+
+/// <param name="Usage">Số token của lượt gọi này, null nếu API không trả.</param>
+public sealed record ChatCompletion(ChatMessage Message, Usage? Usage);
