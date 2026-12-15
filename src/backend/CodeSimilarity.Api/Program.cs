@@ -3,6 +3,7 @@ using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
+using CodeSimilarity.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -63,6 +64,14 @@ public class Program
             builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
             builder.Services.AddTransient<AiTemplateDetector>();
         }
+
+        // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp + bộ kiểm tra (đang là bản giả, thay bằng bản thật khi module AI xong)
+        builder.Services.Configure<PairSelectionOptions>(builder.Configuration.GetSection("AiPairCheck"));
+        builder.Services.AddSingleton<IPairChecker, FakePairChecker>();
+
+        // Xử lý nền cho các scan nhóm 1.2 gửi qua API
+        builder.Services.AddSingleton<ScanQueue>();
+        builder.Services.AddHostedService<ScanWorker>();
 
         builder.Services.AddScoped<ApiKeyFilter>();
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
