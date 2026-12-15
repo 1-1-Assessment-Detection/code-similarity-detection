@@ -1,0 +1,84 @@
+-- Cấu trúc database (xuất từ Neon, chỉ gồm schema public, không có dữ liệu)
+
+CREATE TYPE ai_status AS ENUM ('skipped', 'pending', 'done', 'failed');
+CREATE TYPE risk_level AS ENUM ('low', 'medium', 'high');
+CREATE TYPE scan_language AS ENUM ('python', 'cpp');
+CREATE TYPE scan_source AS ENUM ('api', 'upload');
+CREATE TYPE scan_status AS ENUM ('queued', 'processing', 'done', 'failed');
+
+CREATE TABLE ai_attempts (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  pair_match_id uuid NOT NULL,
+  prompt_version character varying(16) NOT NULL,
+  attempt_no integer NOT NULL,
+  tool_calls jsonb,
+  raw_response text,
+  validation_error text,
+  prompt_tokens integer,
+  completion_tokens integer,
+  latency_ms integer,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "PK_ai_attempts" PRIMARY KEY (id)
+);
+
+CREATE TABLE pair_matches (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  scan_id uuid NOT NULL,
+  submission_a_id uuid NOT NULL,
+  submission_b_id uuid NOT NULL,
+  layer1_score numeric(5,2) NOT NULL,
+  segments jsonb DEFAULT '[]'::jsonb NOT NULL,
+  ai_status ai_status DEFAULT 'skipped'::ai_status NOT NULL,
+  risk_level risk_level,
+  ai_explanation text,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "PK_pair_matches" PRIMARY KEY (id),
+  CONSTRAINT "CK_pair_matches_submission_order" CHECK ((submission_a_id < submission_b_id))
+);
+
+CREATE TABLE scans (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  public_id character varying(64) NOT NULL,
+  source scan_source NOT NULL,
+  assignment_id character varying(64),
+  language scan_language NOT NULL,
+  template_code text,
+  status scan_status DEFAULT 'queued'::scan_status NOT NULL,
+  error_message text,
+  pipeline_config jsonb,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  started_at timestamp with time zone,
+  finished_at timestamp with time zone,
+  CONSTRAINT "PK_scans" PRIMARY KEY (id)
+);
+
+CREATE TABLE submissions (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  scan_id uuid NOT NULL,
+  external_id character varying(64) NOT NULL,
+  student_id character varying(64) NOT NULL,
+  source_code text NOT NULL,
+  line_count integer NOT NULL,
+  parse_failed boolean DEFAULT false NOT NULL,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "PK_submissions" PRIMARY KEY (id)
+);
+
+ALTER TABLE ai_attempts ADD CONSTRAINT "FK_ai_attempts_pair_matches_pair_match_id" FOREIGN KEY (pair_match_id) REFERENCES pair_matches(id) ON DELETE CASCADE;
+ALTER TABLE pair_matches ADD CONSTRAINT "FK_pair_matches_scans_scan_id" FOREIGN KEY (scan_id) REFERENCES scans(id) ON DELETE CASCADE;
+ALTER TABLE pair_matches ADD CONSTRAINT "FK_pair_matches_submissions_submission_a_id" FOREIGN KEY (submission_a_id) REFERENCES submissions(id) ON DELETE RESTRICT;
+ALTER TABLE pair_matches ADD CONSTRAINT "FK_pair_matches_submissions_submission_b_id" FOREIGN KEY (submission_b_id) REFERENCES submissions(id) ON DELETE RESTRICT;
+ALTER TABLE submissions ADD CONSTRAINT "FK_submissions_scans_scan_id" FOREIGN KEY (scan_id) REFERENCES scans(id) ON DELETE CASCADE;
+
+CREATE UNIQUE INDEX "IX_ai_attempts_pair_match_id_attempt_no" ON public.ai_attempts USING btree (pair_match_id, attempt_no);
+CREATE INDEX "IX_ai_attempts_prompt_version" ON public.ai_attempts USING btree (prompt_version);
+CREATE INDEX "IX_pair_matches_scan_id_layer1_score" ON public.pair_matches USING btree (scan_id, layer1_score);
+CREATE INDEX "IX_pair_matches_scan_id_submission_a_id" ON public.pair_matches USING btree (scan_id, submission_a_id);
+CREATE UNIQUE INDEX "IX_pair_matches_scan_id_submission_a_id_submission_b_id" ON public.pair_matches USING btree (scan_id, submission_a_id, submission_b_id);
+CREATE INDEX "IX_pair_matches_scan_id_submission_b_id" ON public.pair_matches USING btree (scan_id, submission_b_id);
+CREATE INDEX "IX_pair_matches_submission_a_id" ON public.pair_matches USING btree (submission_a_id);
+CREATE INDEX "IX_pair_matches_submission_b_id" ON public.pair_matches USING btree (submission_b_id);
+CREATE UNIQUE INDEX "IX_scans_public_id" ON public.scans USING btree (public_id);
+CREATE INDEX "IX_scans_status" ON public.scans USING btree (status);
+CREATE UNIQUE INDEX "IX_submissions_scan_id_external_id" ON public.submissions USING btree (scan_id, external_id);
