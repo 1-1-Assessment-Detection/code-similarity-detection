@@ -6,5 +6,6 @@ RUN dotnet publish CodeSimilarity.Api/CodeSimilarity.Api.csproj -c Release -o /a
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
-# Railway cấp cổng qua biến PORT
-CMD ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080} dotnet CodeSimilarity.Api.dll"]
+# Chạy trực tiếp (không qua sh) để không mất các biến môi trường có dấu gạch ngang như CSD-API-KEY__Key
+# Cổng mặc định của image là 8080
+ENTRYPOINT ["dotnet", "CodeSimilarity.Api.dll"]
