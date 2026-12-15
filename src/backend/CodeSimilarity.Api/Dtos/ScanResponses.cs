@@ -6,6 +6,7 @@ public static class ScanStatus
 {
     public const string Processing = "processing";
     public const string Done = "done";
+    public const string Failed = "failed";
 }
 
 public static class RiskLevel
@@ -27,7 +28,7 @@ public record ScanResultDto(
     [property: JsonPropertyName("submission_id")] string SubmissionId,
     [property: JsonPropertyName("student_id")] string StudentId,
     [property: JsonPropertyName("max_similarity")] double MaxSimilarity,
-    [property: JsonPropertyName("matched_with_submission_id")] string MatchedWithSubmissionId,
+    [property: JsonPropertyName("matched_with_submission_id")] string? MatchedWithSubmissionId,
     [property: JsonPropertyName("matched_lines")] List<LineRangeDto> MatchedLines,
     [property: JsonPropertyName("ai_explanation")] string AiExplanation,
     [property: JsonPropertyName("risk_level")] string RiskLevel,

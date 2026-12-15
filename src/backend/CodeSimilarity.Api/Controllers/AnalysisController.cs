@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
@@ -8,6 +9,7 @@ using CodeSimilarity.Api.Services;
 using CodeSimilarity.Matching;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CodeSimilarity.Api.Controllers;
 
@@ -15,7 +17,8 @@ namespace CodeSimilarity.Api.Controllers;
 [ApiController]
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
-public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger) : ControllerBase
+public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger,
+    IOptions<PairSelectionOptions> pairSelection, AiTemplateDetector? ai = null) : ControllerBase
 {
     private const double DefaultMinSimilarity = 30;
     private const long MaxZipBytes = 20 * 1024 * 1024;
@@ -54,7 +57,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         PipelineOutput output;
         try
         {
-            output = AnalysisPipeline.Run(zip.Submissions, zip.TemplateCode, zip.Language);
+            output = await AnalysisPipeline.RunAsync(zip.Submissions, zip.TemplateCode, zip.Language, ai, pairSelection.Value, ct);
+            logger.LogInformation("Vùng xám: {Count} cặp cần AI xem lại", output.AiCandidates.Count);
         }
         catch (Exception ex)
         {
@@ -86,7 +90,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             AnalysisPipeline.K, AnalysisPipeline.W, zip.TemplateName,
             output.IdenticalGroups.Select(g => new IdenticalGroupDto(g.Kind.ToString().ToLowerInvariant(), g.SubmissionIds)).ToList(),
             output.Skipped.Select(s => new SkippedDto(s.Name, s.Reason)).ToList(),
-            output.Warnings));
+            output.Warnings,
+            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList())));
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
 
@@ -117,7 +122,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
     {
         var scan = await db.Scans.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
+            .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
         var files = await db.Submissions.AsNoTracking()
@@ -133,15 +138,18 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
         // Hiển thị code đã bỏ template và comment (cùng số dòng/cột với tọa độ)
         var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
-        string Display(string code) => AnalysisPipeline.CleanForDisplay(code, scan.TemplateCode, language);
+        var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
+        string Display(string name, string code) => AnalysisPipeline.CleanForDisplay(code, scan.TemplateCode, language,
+            aiRegions != null && aiRegions.TryGetValue(name, out var spans)
+                ? spans.Select(s => new CodeSpan(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn)) : null);
 
         // Segments lưu theo thứ tự A/B của cặp trong DB, đổi lại theo thứ tự người dùng yêu cầu
         var seg = ReadSegments(pair.Segments);
         var same = pair.SubmissionAId == fa.Id;
         return Ok(new CompareResponse((double)pair.Layer1Score,
             same ? seg.AInB : seg.BInA, same ? seg.BInA : seg.AInB,
-            new CompareFileDto(fa.ExternalId, Display(fa.SourceCode), same ? seg.A : seg.B),
-            new CompareFileDto(fb.ExternalId, Display(fb.SourceCode), same ? seg.B : seg.A)));
+            new CompareFileDto(fa.ExternalId, Display(fa.ExternalId, fa.SourceCode), same ? seg.A : seg.B),
+            new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A)));
     }
 
     // GET: danh sách các phiên đã quét, mới nhất trước
@@ -186,7 +194,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
     // DB bắt buộc submission_a < submission_b (CK_pair_matches_submission_order), nên đổi chỗ A/B nếu cần.
     // So sánh theo chuỗi hex vì thứ tự uuid của PostgreSQL khác Guid.CompareTo của .NET.
-    private static PairMatch ToPairMatch(Guid scanId, Dictionary<string, Submission> subs, PairOutcome p, DateTimeOffset now)
+    internal static PairMatch ToPairMatch(Guid scanId, Dictionary<string, Submission> subs, PairOutcome p, DateTimeOffset now)
     {
         var a = subs[p.NameA];
         var b = subs[p.NameB];
@@ -245,5 +253,6 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         [property: JsonPropertyName("template_file")] string? TemplateFile,
         [property: JsonPropertyName("identical_groups")] List<IdenticalGroupDto> IdenticalGroups,
         [property: JsonPropertyName("skipped")] List<SkippedDto> Skipped,
-        [property: JsonPropertyName("warnings")] List<string> Warnings);
+        [property: JsonPropertyName("warnings")] List<string> Warnings,
+        [property: JsonPropertyName("ai_template_regions")] Dictionary<string, List<SpanDto>>? AiTemplateRegions = null);
 }

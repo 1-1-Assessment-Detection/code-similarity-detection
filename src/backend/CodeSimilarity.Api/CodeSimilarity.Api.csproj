@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CodeSimilarity.AIHarness\CodeSimilarity.AIHarness.csproj" />
     <ProjectReference Include="..\CodeSimilarity.CodeTokenizer\CodeSimilarity.CodeTokenizer.csproj" />
     <ProjectReference Include="..\CodeSimilarity.Helper\CodeSimilarity.Helper.csproj" />
     <ProjectReference Include="..\CodeSimilarity.Matching\CodeSimilarity.Matching.csproj" />
