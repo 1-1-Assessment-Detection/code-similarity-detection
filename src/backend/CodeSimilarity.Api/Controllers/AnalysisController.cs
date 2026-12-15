@@ -122,7 +122,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
     {
         var scan = await db.Scans.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
+            .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
         var files = await db.Submissions.AsNoTracking()

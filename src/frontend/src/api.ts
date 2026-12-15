@@ -76,3 +76,18 @@ export const riskOf = (similarity: number): Risk =>
 
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+
+// Kết quả quét của nhóm 1.2 (API công khai), dùng cho trang báo cáo chi tiết một bài nộp
+export interface ReportItem {
+  submission_id: string
+  student_id: string
+  max_similarity: number
+  matched_with_submission_id: string | null
+  matched_lines: { from_line: number; to_line: number }[]
+  ai_explanation: string
+  risk_level: 'low' | 'medium' | 'high'
+  report_url: string
+}
+
+export const getReport = (scanId: string) =>
+  request<{ scan_id: string; status: string; results?: ReportItem[] }>(`/api/v1/similarity/scans/${encodeURIComponent(scanId)}`)
