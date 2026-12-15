@@ -1,3 +1,3 @@
-Your previous answer failed the automatic check:
+Câu trả lời trước của bạn không qua bước kiểm tra tự động:
 {ERRORS}
-Fix these problems and reply again with ONE valid JSON object in exactly the required format (risk_level, matched_lines, ai_explanation). Remember: matched_lines are line numbers of Bài A, between 1 and {LINES_A}.
+Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}.

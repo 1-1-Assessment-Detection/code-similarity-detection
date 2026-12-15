@@ -66,7 +66,7 @@ public class AiPairCheckerTests
         Assert.DoesNotContain("{NONCE}", system);
         foreach (var placeholder in new[] { "{NONCE}", "{LANGUAGE}", "{SIMILARITY}", "{LINES_A}", "{LINES_B}", "{CODE_A}", "{CODE_B}" })
             Assert.DoesNotContain(placeholder, user);
-        Assert.Contains("Bài A has 4 lines, Bài B has 3 lines", user);
+        Assert.Contains("Bài A có 4 dòng, Bài B có 3 dòng", user);
         Assert.Contains("1: int a = 1;", user);
         Assert.Contains("3: int z = x + y;", user);
         Assert.DoesNotContain("A.cpp", user);
