@@ -3,6 +3,7 @@ using System.Text.Json;
 using CodeSimilarity.AIHarness;
 using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.AIHarness.Tools;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeSimilarity.AiHarness.Tests;
 
@@ -69,6 +70,18 @@ public class AiPairCheckerTests
         Assert.Contains("1: int a = 1;", user);
         Assert.Contains("3: int z = x + y;", user);
         Assert.DoesNotContain("A.cpp", user);
+    }
+
+    [Fact]
+    public async Task PlaceholderTextInsideStudentCode_IsNotReplaced()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+        var request = Request() with { CodeA = "// {CODE_B} {NONCE}\nint a = 1;" };
+
+        await new AiPairChecker(fake.CreateClient()).RunAsync(request);
+
+        var user = Messages(fake, 0)[1].GetProperty("content").GetString()!;
+        Assert.Contains("1: // {CODE_B} {NONCE}", user);
     }
 
     [Fact]
@@ -165,5 +178,22 @@ public class AiPairCheckerTests
 
         Assert.True(result.Success);
         Assert.Equal("high", result.RiskLevel);
+    }
+}
+
+public class AiPairCheckerRegistrationTests
+{
+    [Fact]
+    public void DependencyInjection_CanCreateAiPairChecker()
+    {
+        // Giống đăng ký trong Program.cs: constructor có tham số mặc định (promptVersion) vẫn tạo được
+        var services = new ServiceCollection();
+        services.AddSingleton(new DeepSeekOptions { ApiKey = "test-key" });
+        services.AddHttpClient<DeepSeekClient>();
+        services.AddTransient<IPairChecker, AiPairChecker>();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<AiPairChecker>(provider.GetRequiredService<IPairChecker>());
     }
 }

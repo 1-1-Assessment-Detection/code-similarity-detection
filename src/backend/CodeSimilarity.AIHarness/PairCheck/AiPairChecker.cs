@@ -22,13 +22,17 @@ public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemp
 /// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON 3 trường và phải qua Self-check.
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
-public sealed class AiPairChecker(DeepSeekClient client) : IPairChecker
+/// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
+public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = PairCheckPrompt.CurrentVersion) : IPairChecker
 {
     public const int MaxAttempts = 3;
     public const int MaxToolRounds = 5;
     private const int MaxLoggedResultLength = 2000;
 
     private static readonly Regex LineBreak = new(@"\r\n|\r|\n");
+    private static readonly Regex Placeholder = new(@"\{([A-Z_]+)\}");
+
+    private readonly PairCheckPrompt _prompt = PairCheckPrompt.Load(promptVersion);
 
     public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default) =>
         (await RunAsync(request, null, cancellationToken)).Result;
@@ -41,17 +45,20 @@ public sealed class AiPairChecker(DeepSeekClient client) : IPairChecker
         var linesB = Lines(request.CodeB);
         var tools = new PairCheckTools(request, classContext);
         var nonce = Guid.NewGuid().ToString("N")[..12];
+        var values = new Dictionary<string, string>
+        {
+            ["NONCE"] = nonce,
+            ["LANGUAGE"] = request.Language,
+            ["SIMILARITY"] = request.Similarity.ToString("0.##", CultureInfo.InvariantCulture),
+            ["LINES_A"] = linesA.Length.ToString(),
+            ["LINES_B"] = linesB.Length.ToString(),
+            ["CODE_A"] = Numbered(linesA),
+            ["CODE_B"] = Numbered(linesB),
+        };
         var messages = new List<ChatMessage>
         {
-            ChatMessage.System(PairCheckPromptV2.SystemPrompt.Replace("{NONCE}", nonce)),
-            ChatMessage.User(PairCheckPromptV2.UserPrompt
-                .Replace("{NONCE}", nonce)
-                .Replace("{LANGUAGE}", request.Language)
-                .Replace("{SIMILARITY}", request.Similarity.ToString("0.##", CultureInfo.InvariantCulture))
-                .Replace("{LINES_A}", linesA.Length.ToString())
-                .Replace("{LINES_B}", linesB.Length.ToString())
-                .Replace("{CODE_A}", Numbered(linesA))
-                .Replace("{CODE_B}", Numbered(linesB))),
+            ChatMessage.System(Fill(_prompt.System, values)),
+            ChatMessage.User(Fill(_prompt.User, values)),
         };
 
         var log = new List<AiAttemptLog>();
@@ -92,28 +99,27 @@ public sealed class AiPairChecker(DeepSeekClient client) : IPairChecker
                         raw = completion.Message.Content ?? "";
                         break;
                     }
-                    if (round + 1 == MaxToolRounds) messages.Add(ChatMessage.User(PairCheckPromptV2.FinalAnswerPrompt));
+                    if (round + 1 == MaxToolRounds) messages.Add(ChatMessage.User(_prompt.FinalAnswer));
                 }
             }
             catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or JsonException
                                            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
             {
                 var error = $"Gọi AI thất bại: {ex.Message}";
-                log.Add(new AiAttemptLog(attemptNo, PairCheckPromptV2.Version, toolLog, raw, error,
+                log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, error,
                     promptTokens, completionTokens, watch.ElapsedMilliseconds));
                 return new PairCheckRun(Failed(attemptNo, error), log);
             }
 
             var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length);
             var errorText = errors.Count == 0 ? null : string.Join("\n", errors.Select(e => "- " + e));
-            log.Add(new AiAttemptLog(attemptNo, PairCheckPromptV2.Version, toolLog, raw, errorText,
+            log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, errorText,
                 promptTokens, completionTokens, watch.ElapsedMilliseconds));
 
             if (errorText == null) return new PairCheckRun(Parse(raw, request, attemptNo), log);
 
-            messages.Add(ChatMessage.User(PairCheckPromptV2.RetryPrompt
-                .Replace("{ERRORS}", errorText)
-                .Replace("{LINES_A}", linesA.Length.ToString())));
+            values["ERRORS"] = errorText;
+            messages.Add(ChatMessage.User(Fill(_prompt.Retry, values)));
         }
 
         return new PairCheckRun(Failed(MaxAttempts,
@@ -121,7 +127,7 @@ public sealed class AiPairChecker(DeepSeekClient client) : IPairChecker
     }
 
     // Đã qua Self-check nên cấu trúc JSON chắc chắn đúng
-    private static PairCheckResult Parse(string json, PairCheckRequest request, int attempts)
+    private PairCheckResult Parse(string json, PairCheckRequest request, int attempts)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -129,11 +135,15 @@ public sealed class AiPairChecker(DeepSeekClient client) : IPairChecker
             .Select(m => new LineRange(m.GetProperty("from_line").GetInt32(), m.GetProperty("to_line").GetInt32()))
             .ToList();
         return new PairCheckResult(true, root.GetProperty("risk_level").GetString()!, matched, request.SegmentsB,
-            root.GetProperty("ai_explanation").GetString()!, PairCheckPromptV2.Version, attempts);
+            root.GetProperty("ai_explanation").GetString()!, _prompt.Version, attempts);
     }
 
-    private static PairCheckResult Failed(int attempts, string error) =>
-        new(false, "", [], [], "", PairCheckPromptV2.Version, attempts, error);
+    private PairCheckResult Failed(int attempts, string error) =>
+        new(false, "", [], [], "", _prompt.Version, attempts, error);
+
+    // Thay mọi chỗ chèn trong một lượt: code sinh viên có chứa "{CODE_B}"... không bị thay tiếp
+    private static string Fill(string template, IReadOnlyDictionary<string, string> values) =>
+        Placeholder.Replace(template, m => values.TryGetValue(m.Groups[1].Value, out var value) ? value : m.Value);
 
     // Các dòng của bài; bỏ dòng trống cuối file do ký tự xuống dòng cuối cùng tạo ra
     private static string[] Lines(string code)

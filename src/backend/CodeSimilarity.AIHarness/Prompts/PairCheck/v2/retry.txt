@@ -1,0 +1,3 @@
+Your previous answer failed the automatic check:
+{ERRORS}
+Fix these problems and reply again with ONE valid JSON object in exactly the required format (risk_level, matched_lines, ai_explanation). Remember: matched_lines are line numbers of Bài A, between 1 and {LINES_A}.

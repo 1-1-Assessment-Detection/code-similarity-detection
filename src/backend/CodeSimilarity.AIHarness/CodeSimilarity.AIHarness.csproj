@@ -12,4 +12,9 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Prompt để dạng file .txt, nhúng vào dll; PromptLibrary đọc theo đường dẫn "Prompts/..." -->
+    <EmbeddedResource Include="Prompts\**\*.txt" LogicalName="Prompts/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
