@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatTime, listScans, uploadZip, type ScanListItem } from '../api'
 
+// Cùng giới hạn với backend (MaxZipBytes trong AnalysisController)
+const MAX_ZIP_BYTES = 20 * 1024 * 1024
+
 export default function HomePage({ onView }: { onView: (scanId: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -27,6 +30,17 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
     }
   }
 
+  // Dùng chung cho chọn tệp và kéo thả: tệp quá lớn thì báo ngay, không tải lên
+  const pick = (picked: File) => {
+    if (picked.size > MAX_ZIP_BYTES) {
+      const size = (picked.size / 1024 / 1024).toFixed(1)
+      window.alert(`Tệp "${picked.name}" nặng ${size} MB, vượt quá giới hạn 20 MB. Vui lòng chọn tệp nhỏ hơn.`)
+      return
+    }
+    setFile(picked)
+    setError('')
+  }
+
   // Kéo thả: thả file vào bất kỳ đâu trong trang
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
@@ -38,8 +52,7 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
       setError('Chỉ nhận tệp .zip')
       return
     }
-    setFile(dropped)
-    setError('')
+    pick(dropped)
   }
 
   return (
@@ -50,7 +63,11 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
       onDrop={onDrop}
     >
       <input ref={input} type="file" accept=".zip" hidden
-        onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError('') }} />
+        onChange={(e) => {
+          const picked = e.target.files?.[0]
+          e.target.value = '' // để chọn lại đúng tệp đó vẫn được kiểm tra và báo lại
+          if (picked) pick(picked)
+        }} />
       <div className="hero">
         <h1>Quét tương đồng mã nguồn</h1>
         <p>Tải lên bài nộp Python hoặc C++ để tìm các đoạn mã tương đồng.</p>

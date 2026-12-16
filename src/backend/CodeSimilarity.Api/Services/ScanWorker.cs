@@ -33,7 +33,8 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         await foreach (var scanId in queue.ReadAllAsync(ct))
         {
             try { await ProcessAsync(scanId, ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // Một scan lỗi (kể cả hết giờ) không được làm dừng worker; chỉ dừng khi host đang tắt
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Xử lý scan {ScanId} thất bại", scanId);
                 await MarkFailedAsync(scanId, ex.Message);
@@ -101,7 +102,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
                 match.RiskLevel = Enum.TryParse<Models.RiskLevel>(result.RiskLevel, true, out var risk) ? risk : match.RiskLevel;
                 match.AiExplanation = result.Explanation;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 logger.LogWarning("AI kiểm tra cặp {A}/{B} lỗi: {Message}", request.NameA, request.NameB, ex.Message);
             }

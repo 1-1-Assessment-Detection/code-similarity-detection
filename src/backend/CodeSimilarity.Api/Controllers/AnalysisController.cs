@@ -26,6 +26,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     // POST: nhận zip (field "file"), chạy luồng, lưu DB, trả kết quả ngay
     [HttpPost]
     [RequestSizeLimit(MaxZipBytes)]
+    [UploadSizeFilter]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create(IFormFile? file, [FromForm(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
