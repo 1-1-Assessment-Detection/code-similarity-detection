@@ -63,3 +63,4 @@ dataset/tools/
 
 # File nén (zip tải lên để thử quét)
 *.zip
+docs/testing
