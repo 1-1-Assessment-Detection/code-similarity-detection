@@ -29,11 +29,11 @@ public class AiTemplateDetector
             nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         } while (templateCode.Contains(nonce) || numbered.Contains(nonce) || candidateList.Contains(nonce));
 
-        var system = SimilarityPrompts.TemplateCodeDetect_SystemPromt.Replace("{NONCE}", nonce);
+        var system = PromptLibrary.Load("TemplateDetection/system.txt").Replace("{NONCE}", nonce);
 
         // Thay 1 lượt bằng regex để nội dung code chứa "{SUBMISSION}"... không bị thay lần 2.
         var user = Regex.Replace(
-            SimilarityPrompts.TemplateCodeDetect_UserPrompt,
+            PromptLibrary.Load("TemplateDetection/user.txt"),
             @"\{(NONCE|TEMPLATE|SUBMISSION|CANDIDATES)\}",
             m => m.Groups[1].Value switch
             {
