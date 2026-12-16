@@ -147,7 +147,8 @@ public static class AnalysisPipeline
                 return (file.Name, Regions: result.Regions.Select(r =>
                     new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList(), Error: (string?)null);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // HttpClient hết giờ cũng ném OperationCanceledException: chỉ để lọt ra ngoài khi chính lượt quét bị hủy
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 return (file.Name, Regions: new List<MaskRegion>(), Error: ex.Message);
             }
