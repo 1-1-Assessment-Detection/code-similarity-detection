@@ -340,6 +340,8 @@ public class PairSelectorTests
         Assert.InRange(request.Similarity, 0.01, 99.99);
         Assert.Equal([new LineRange(1, 6)], request.SegmentsA);
         Assert.Equal(pair.Result.SpansB.Count, request.SegmentsB.Count);
-        Assert.Null(request.ClassSubmissions);
+        // Code gốc cả lớp (còn comment) đi kèm để AI đếm tần suất
+        Assert.Equal([("a", Sources.Sum + "# ghi chú\n"), ("b", b)],
+            request.ClassSubmissions!.Select(s => (s.SubmissionId, s.SourceCode)));
     }
 }
