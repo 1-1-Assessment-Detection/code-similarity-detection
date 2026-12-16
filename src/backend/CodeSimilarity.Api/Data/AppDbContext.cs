@@ -12,12 +12,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        // Enum của PostgreSQL
-        b.HasPostgresEnum<ScanSource>("scan_source");
-        b.HasPostgresEnum<ScanLanguage>("scan_language");
-        b.HasPostgresEnum<ScanStatus>("scan_status");
-        b.HasPostgresEnum<AiStatus>("ai_status");
-        b.HasPostgresEnum<RiskLevel>("risk_level");
+        // Enum của PostgreSQL. Phải ghi rõ "name:": tham số đầu tiên của HasPostgresEnum là schema,
+        // truyền thẳng chuỗi sẽ sinh schema thừa khi tạo DB từ model (EnsureCreated/migration)
+        b.HasPostgresEnum<ScanSource>(name: "scan_source");
+        b.HasPostgresEnum<ScanLanguage>(name: "scan_language");
+        b.HasPostgresEnum<ScanStatus>(name: "scan_status");
+        b.HasPostgresEnum<AiStatus>(name: "ai_status");
+        b.HasPostgresEnum<RiskLevel>(name: "risk_level");
 
         b.Entity<Scan>(e =>
         {
