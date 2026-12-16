@@ -11,6 +11,10 @@ export interface Pair {
   b_in_a: number
   segments_a: Span[]
   segments_b: Span[]
+  // skipped: không gửi AI; risk_level và ai_explanation chỉ có khi done
+  ai_status: 'skipped' | 'pending' | 'done' | 'failed'
+  risk_level: 'low' | 'medium' | 'high' | null
+  ai_explanation: string | null
 }
 
 export interface ScanResult {
@@ -25,6 +29,7 @@ export interface ScanResult {
   identical_groups: { kind: 'exact' | 'renamedonly'; submissions: string[] }[]
   skipped: { submission: string; reason: string }[]
   warnings: string[]
+  ai_pending: number
 }
 
 export interface ScanListItem {

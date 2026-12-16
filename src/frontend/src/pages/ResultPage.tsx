@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
-import { formatTime, getScan, REVIEW_THRESHOLD, riskOf, type Pair, type Risk, type ScanResult } from '../api'
+import { Fragment, useState } from 'react'
+import { formatTime, REVIEW_THRESHOLD, riskOf, type Pair, type Risk } from '../api'
+import AiNote from '../components/AiNote'
+import useScan from '../useScan'
 
 const risk: Record<Risk, { label: string; bg: string; fg: string; bar: string }> = {
   critical: { label: 'Rất cao', bg: 'var(--primary)', fg: '#fff', bar: 'var(--primary-dark)' },
@@ -11,14 +13,9 @@ interface Props { scanId: string; onBack: () => void; onCompare: (pair: Pair) =>
 
 export default function ResultPage({ scanId, onBack, onCompare }: Props) {
   const [tab, setTab] = useState<'rank' | 'graph'>('rank')
-  const [scan, setScan] = useState<ScanResult | null>(null)
-  const [error, setError] = useState('')
+  const { scan, error } = useScan(scanId)
 
-  useEffect(() => {
-    getScan(scanId, REVIEW_THRESHOLD).then(setScan).catch((e: Error) => setError(e.message))
-  }, [scanId])
-
-  if (error) return <main className="main"><p className="error">{error}</p><a onClick={onBack}>← Quay lại</a></main>
+  if (error && !scan) return <main className="main"><p className="error">{error}</p><a onClick={onBack}>← Quay lại</a></main>
   if (!scan) return <main className="main"><p className="meta">Đang tải kết quả...</p></main>
 
   const pairs = [...scan.pairs].sort((x, y) => y.similarity - x.similarity)
@@ -41,6 +38,9 @@ export default function ResultPage({ scanId, onBack, onCompare }: Props) {
         <Stat k="Tương đồng cao nhất" v={pairs.length ? `${pairs[0].similarity.toFixed(1)}%` : '—'} />
       </div>
 
+      {scan.ai_pending > 0 && (
+        <div className="notice">AI đang đánh giá {scan.ai_pending} cặp, kết quả tự hiện khi xong.</div>
+      )}
       {scan.identical_groups.length > 0 && (
         <div className="notice">
           <strong>Nhóm bài giống hệt nhau:</strong>
@@ -71,7 +71,8 @@ export default function ResultPage({ scanId, onBack, onCompare }: Props) {
               {pairs.map((p, i) => {
                 const r = risk[riskOf(p.similarity)]
                 return (
-                  <tr key={`${p.submission_a}|${p.submission_b}`}>
+                  <Fragment key={`${p.submission_a}|${p.submission_b}`}>
+                  <tr>
                     <td>{i + 1}</td>
                     <td><span className="strong">{p.submission_a}</span></td>
                     <td><span className="strong">{p.submission_b}</span></td>
@@ -82,6 +83,10 @@ export default function ResultPage({ scanId, onBack, onCompare }: Props) {
                     <td><span className="tag" style={{ background: r.bg, color: r.fg }}>{r.label}</span></td>
                     <td><a onClick={() => onCompare(p)}>So sánh</a></td>
                   </tr>
+                  {p.ai_status !== 'skipped' && (
+                    <tr><td /><td colSpan={5}><AiNote pair={p} /></td></tr>
+                  )}
+                  </Fragment>
                 )
               })}
               {pairs.length === 0 && <tr><td colSpan={6} className="empty">Không có cặp nào từ {REVIEW_THRESHOLD}% trở lên.</td></tr>}

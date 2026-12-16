@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CodeSimilarity.AIHarness;
 
 namespace CodeSimilarity.Api.Dtos;
 
@@ -16,7 +17,11 @@ public record AnalysisPairDto(
     [property: JsonPropertyName("a_in_b")] double AInB,
     [property: JsonPropertyName("b_in_a")] double BInA,
     [property: JsonPropertyName("segments_a")] List<SpanDto> SegmentsA,
-    [property: JsonPropertyName("segments_b")] List<SpanDto> SegmentsB);
+    [property: JsonPropertyName("segments_b")] List<SpanDto> SegmentsB,
+    // ai_status: skipped (không gửi AI) | pending (đang chờ) | done | failed. risk_level, ai_explanation chỉ có khi done.
+    [property: JsonPropertyName("ai_status")] string AiStatus,
+    [property: JsonPropertyName("risk_level")] string? RiskLevel,
+    [property: JsonPropertyName("ai_explanation")] string? AiExplanation);
 
 public record IdenticalGroupDto(
     [property: JsonPropertyName("kind")] string Kind,
@@ -37,7 +42,10 @@ public record AnalysisResponse(
     [property: JsonPropertyName("pairs")] List<AnalysisPairDto> Pairs,
     [property: JsonPropertyName("identical_groups")] List<IdenticalGroupDto> IdenticalGroups,
     [property: JsonPropertyName("skipped")] List<SkippedDto> Skipped,
-    [property: JsonPropertyName("warnings")] List<string> Warnings);
+    [property: JsonPropertyName("warnings")] List<string> Warnings,
+    [property: JsonPropertyName("ai_pending")] int AiPending,
+    [property: JsonPropertyName("ai_usage"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    AiUsageSummary? AiUsage = null);
 
 public record AnalysisListItemDto(
     [property: JsonPropertyName("scan_id")] string ScanId,

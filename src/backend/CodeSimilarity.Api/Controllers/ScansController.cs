@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
@@ -102,8 +103,18 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
                 reportUrl));
         }
 
-        return Ok(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Done, results));
+        return Ok(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Done, results, ReadAiUsage(scan.PipelineConfig)));
     }
+
+    // Mức dùng AI do ScanWorker lưu trong pipeline_config; scan cũ không có thì trả null
+    private static AiUsageSummary? ReadAiUsage(string? pipelineConfig)
+    {
+        if (pipelineConfig == null) return null;
+        try { return JsonSerializer.Deserialize<ConfigJson>(pipelineConfig)?.AiUsage; }
+        catch (JsonException) { return null; }
+    }
+
+    private record ConfigJson([property: JsonPropertyName("ai_usage")] AiUsageSummary? AiUsage);
 
     private static string? Validate(CreateScanRequest r, out ScanLanguage language)
     {

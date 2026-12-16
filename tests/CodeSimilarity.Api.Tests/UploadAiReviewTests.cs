@@ -1,0 +1,85 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using CodeSimilarity.AIHarness;
+using CodeSimilarity.Api.Models;
+using CodeSimilarity.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace CodeSimilarity.Api.Tests;
+
+/// <summary>Phiên upload ZIP: cặp vùng xám được AI chấm ở nền.</summary>
+[Collection(PostgresCollection.Name)]
+public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
+{
+    private ApiFactory AiFactory(IPairChecker checker, bool runWorker) => Factory(runWorker, services: s =>
+    {
+        s.AddSingleton(checker);
+        s.AddSingleton(WorkerData.SelectAll);
+    });
+
+    private static byte[] Zip() => Data.Zip(("a.py", Data.Sum), ("b.py", Data.SumPlus));
+
+    private static async Task<JsonElement> UploadAsync(HttpClient client) =>
+        await (await client.PostAsync($"{Data.Base}/analyze", Data.Upload(Zip()))).JsonOf();
+
+    private static async Task<JsonElement> WaitForAiAsync(HttpClient client, string scanId)
+    {
+        JsonElement result = default;
+        await Data.WaitUntilAsync(async () =>
+        {
+            result = await (await client.GetAsync($"{Data.Base}/analyze/{scanId}")).JsonOf();
+            return result.GetProperty("ai_pending").GetInt32() == 0;
+        }, "AI chấm xong");
+        return result;
+    }
+
+    [Fact]
+    public async Task Upload_ReturnsPending_ThenAiResult()
+    {
+        var log = new AiAttemptLog(1, "v2", [], "{}", null, 10, 5, 100);
+        var checker = new StubChecker((_, _) => Task.FromResult(
+            new PairCheckResult(true, "low", [], [], "AI giải thích", "v2", 1, AttemptLogs: [log])));
+        var client = AiFactory(checker, runWorker: true).Client();
+
+        var created = await UploadAsync(client);
+        var pair = Assert.Single(created.GetProperty("pairs").EnumerateArray());
+        Assert.Equal("pending", pair.Text("ai_status"));
+        Assert.Equal(JsonValueKind.Null, pair.GetProperty("ai_explanation").ValueKind);
+
+        var done = Assert.Single((await WaitForAiAsync(client, created.Text("scan_id"))).GetProperty("pairs").EnumerateArray());
+        Assert.Equal(("done", "low", "AI giải thích"), (done.Text("ai_status"), done.Text("risk_level"), done.Text("ai_explanation")));
+
+        var request = Assert.Single(checker.Requests);
+        Assert.NotEmpty(request.SegmentsA);
+        await using var ctx = Db.Context();
+        Assert.Equal(1, await ctx.AiAttempts.CountAsync());
+    }
+
+    [Fact]
+    public async Task AiError_MarksPairFailed_AndKeepsScanDone()
+    {
+        var checker = new StubChecker((_, _) => throw new InvalidOperationException("AI hỏng"));
+        var client = AiFactory(checker, runWorker: true).Client();
+
+        var created = await UploadAsync(client);
+        var result = await WaitForAiAsync(client, created.Text("scan_id"));
+
+        Assert.Equal("done", result.Text("status"));
+        Assert.Equal("failed", Assert.Single(result.GetProperty("pairs").EnumerateArray()).Text("ai_status"));
+    }
+
+    [Fact]
+    public async Task PendingPairs_AreCheckedAfterRestart()
+    {
+        var checker = StubChecker.Returns(true);
+        var created = await UploadAsync(AiFactory(checker, runWorker: false).Client());
+        Assert.Empty(checker.Requests);
+
+        var client = AiFactory(checker, runWorker: true).Client();
+        var result = await WaitForAiAsync(client, created.Text("scan_id"));
+
+        Assert.Equal("done", Assert.Single(result.GetProperty("pairs").EnumerateArray()).Text("ai_status"));
+    }
+}

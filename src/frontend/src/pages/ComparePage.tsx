@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { getCompare, type CompareResult, type Pair, type Span } from '../api'
+import AiNote from '../components/AiNote'
+import useScan from '../useScan'
 
 interface Props { scanId: string; pair: Pair; onBack: () => void }
 
 export default function ComparePage({ scanId, pair, onBack }: Props) {
   const [data, setData] = useState<CompareResult | null>(null)
   const [error, setError] = useState('')
+  // Cặp truyền sang có thể được lưu lúc AI chưa chấm xong, nên lấy lại bản mới nhất
+  const { scan } = useScan(scanId)
+  const current = scan?.pairs.find((p) => p.submission_a === pair.submission_a && p.submission_b === pair.submission_b)
 
   useEffect(() => {
     getCompare(scanId, pair.submission_a, pair.submission_b).then(setData).catch((e: Error) => setError(e.message))
@@ -19,6 +24,7 @@ export default function ComparePage({ scanId, pair, onBack }: Props) {
         <p className="meta">Hiển thị code đã bỏ template và comment (các dòng trống là phần đã loại, số dòng giữ nguyên như bài gốc). Phần tô nền là đoạn nghi trùng theo tọa độ API trả về.</p>
       </div>
       {error && <p className="error">{error}</p>}
+      {current && current.ai_status !== 'skipped' && <div className="card pane"><AiNote pair={current} /></div>}
       {!data && !error && <p className="meta">Đang tải kết quả...</p>}
       {data && (
         <>
