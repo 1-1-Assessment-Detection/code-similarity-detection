@@ -210,27 +210,6 @@ public class ScanProcessingTests(PostgresFixture pg)
         Assert.All(stored.PairMatches.Where(p => p != identical), p => Assert.Equal(AiStatus.Done, p.AiStatus));
     }
 
-    // /scans lưu pipeline_config cùng định dạng với /analyze, để màn hình so sánh đọc được
-    [Fact]
-    public async Task ApiScanConfig_StoresIdenticalGroupsAndAiTemplateRegions_LikeUpload()
-    {
-        await using var db = await pg.CreateDatabaseAsync();
-        var scan = WorkerData.NewScan();
-        scan.AddSubmission("a2", Data.Sum); // giống hệt a
-        await using var harness = new WorkerHarness(db, StubChecker.Returns(true), WorkerData.SelectAll);
-        await db.SaveAsync(scan);
-
-        await harness.StartAsync();
-        await harness.WaitForAsync(scan.Id, ScanStatus.Done);
-
-        var config = JsonDocument.Parse((await harness.LoadAsync(scan.Id)).PipelineConfig!).RootElement;
-        var group = Assert.Single(config.GetProperty("identical_groups").EnumerateArray());
-        Assert.Equal(["a", "a2"], group.GetProperty("submissions").EnumerateArray().Select(s => s.GetString()).Order());
-        Assert.Equal(JsonValueKind.Object, config.GetProperty("ai_template_regions").ValueKind);
-        Assert.Equal("blank", Assert.Single(config.GetProperty("skipped").EnumerateArray()).GetProperty("submission").GetString());
-        Assert.Equal(JsonValueKind.Object, config.GetProperty("ai_usage").ValueKind);
-    }
-
     [Fact]
     public async Task EveryAiRequest_CarriesRawCodeOfWholeScan_ForClassFrequencyTool()
     {

@@ -111,8 +111,12 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         }
         db.PairMatches.AddRange(pairs.Select(x => x.Match));
 
-        // Cùng định dạng với /analyze: có cả identical_groups và ai_template_regions
-        scan.PipelineConfig = AnalysisController.ToConfigJson(output, templateFile: null, aiMeter.Summary);
+        scan.PipelineConfig = JsonSerializer.Serialize(new
+        {
+            k = AnalysisPipeline.K, w = AnalysisPipeline.W,
+            skipped = output.Skipped, warnings = output.Warnings,
+            ai_usage = aiMeter.Summary,
+        });
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);

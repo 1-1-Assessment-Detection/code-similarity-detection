@@ -95,7 +95,13 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             if (aiPairs.Contains((p.NameA, p.NameB))) match.AiStatus = AiStatus.Pending;
             return match;
         }).ToList();
-        scan.PipelineConfig = ToConfigJson(output, zip.TemplateName, aiMeter.Summary);
+        scan.PipelineConfig = JsonSerializer.Serialize(new ConfigJson(
+            AnalysisPipeline.K, AnalysisPipeline.W, zip.TemplateName,
+            output.IdenticalGroups.Select(g => new IdenticalGroupDto(g.Kind.ToString().ToLowerInvariant(), g.SubmissionIds)).ToList(),
+            output.Skipped.Select(s => new SkippedDto(s.Name, s.Reason)).ToList(),
+            output.Warnings,
+            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList()),
+            aiMeter.Summary));
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
 
@@ -264,16 +270,6 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         try { return JsonSerializer.Deserialize<SegmentsJson>(json) ?? new SegmentsJson(0, 0, [], []); }
         catch (JsonException) { return new SegmentsJson(0, 0, [], []); }
     }
-
-    // pipeline_config dùng chung cho /analyze và /scans, để màn hình so sánh đọc được cả hai
-    internal static string ToConfigJson(PipelineOutput output, string? templateFile, AiUsageSummary? aiUsage) =>
-        JsonSerializer.Serialize(new ConfigJson(
-            AnalysisPipeline.K, AnalysisPipeline.W, templateFile,
-            output.IdenticalGroups.Select(g => new IdenticalGroupDto(g.Kind.ToString().ToLowerInvariant(), g.SubmissionIds)).ToList(),
-            output.Skipped.Select(s => new SkippedDto(s.Name, s.Reason)).ToList(),
-            output.Warnings,
-            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList()),
-            aiUsage));
 
     private static ConfigJson? ReadConfig(string json)
     {
