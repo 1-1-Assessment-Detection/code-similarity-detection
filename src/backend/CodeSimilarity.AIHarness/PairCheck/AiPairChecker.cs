@@ -11,9 +11,10 @@ public sealed record AiToolCallLog(string Name, string Arguments, string Result)
 
 /// <summary>Log một lần thử (một vòng Self-check), cùng hình dạng với bảng ai_attempts.</summary>
 /// <param name="ValidationError">Lỗi Self-check hoặc lỗi gọi API; null = câu trả lời hợp lệ.</param>
+/// <param name="CacheHitTokens">Phần PromptTokens DeepSeek lấy từ bộ đệm (rẻ hơn); bảng ai_attempts chưa có cột này.</param>
 public sealed record AiAttemptLog(
     int AttemptNo, string PromptVersion, IReadOnlyList<AiToolCallLog> ToolCalls, string? RawResponse,
-    string? ValidationError, int PromptTokens, int CompletionTokens, long LatencyMs);
+    string? ValidationError, int PromptTokens, int CompletionTokens, long LatencyMs, int CacheHitTokens = 0);
 
 /// <summary>Kết quả cho API kèm log chi tiết từng lần thử (dùng cho đo đạc và ghi ai_attempts).</summary>
 public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemptLog> Attempts);
@@ -83,7 +84,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
         {
             var watch = Stopwatch.StartNew();
             var toolLog = new List<AiToolCallLog>();
-            int promptTokens = 0, completionTokens = 0;
+            int promptTokens = 0, completionTokens = 0, cacheHitTokens = 0;
             string? raw = null;
             try
             {
@@ -94,6 +95,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
                         jsonOutput: true, cancellationToken);
                     promptTokens += completion.Usage?.PromptTokens ?? 0;
                     completionTokens += completion.Usage?.CompletionTokens ?? 0;
+                    cacheHitTokens += completion.Usage?.PromptCacheHitTokens ?? 0;
                     messages.Add(completion.Message);
 
                     if (completion.Message.ToolCalls is not { Count: > 0 } calls)
@@ -124,14 +126,14 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
             {
                 var error = $"Gọi AI thất bại: {ex.Message}";
                 log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, error,
-                    promptTokens, completionTokens, watch.ElapsedMilliseconds));
+                    promptTokens, completionTokens, watch.ElapsedMilliseconds, cacheHitTokens));
                 return new PairCheckRun(Failed(attemptNo, error), log);
             }
 
             var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length);
             var errorText = errors.Count == 0 ? null : string.Join("\n", errors.Select(e => "- " + e));
             log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, errorText,
-                promptTokens, completionTokens, watch.ElapsedMilliseconds));
+                promptTokens, completionTokens, watch.ElapsedMilliseconds, cacheHitTokens));
 
             if (errorText == null) return new PairCheckRun(Parse(raw, request, attemptNo), log);
 

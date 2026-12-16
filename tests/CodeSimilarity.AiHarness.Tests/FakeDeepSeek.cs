@@ -15,17 +15,18 @@ public sealed class FakeDeepSeek : HttpMessageHandler
         new(new HttpClient(this), new DeepSeekOptions { ApiKey = "test-key", Model = "test-model" });
 
     /// <summary>AI trả lời bằng nội dung chữ.</summary>
-    public FakeDeepSeek Reply(string content, int promptTokens = 10, int completionTokens = 5) =>
-        Enqueue(new { role = "assistant", content }, promptTokens, completionTokens);
+    public FakeDeepSeek Reply(string content, int promptTokens = 10, int completionTokens = 5, int cacheHitTokens = 0) =>
+        Enqueue(new { role = "assistant", content }, promptTokens, completionTokens, cacheHitTokens);
 
     /// <summary>AI yêu cầu gọi một tool.</summary>
-    public FakeDeepSeek CallTool(string id, string name, string arguments = "{}", int promptTokens = 10, int completionTokens = 5) =>
+    public FakeDeepSeek CallTool(string id, string name, string arguments = "{}", int promptTokens = 10, int completionTokens = 5,
+        int cacheHitTokens = 0) =>
         Enqueue(new
         {
             role = "assistant",
             content = "",
             tool_calls = new[] { new { id, type = "function", function = new { name, arguments } } }
-        }, promptTokens, completionTokens);
+        }, promptTokens, completionTokens, cacheHitTokens);
 
     public FakeDeepSeek Fail(HttpStatusCode status, string body = "{\"error\":\"boom\"}")
     {
@@ -33,12 +34,12 @@ public sealed class FakeDeepSeek : HttpMessageHandler
         return this;
     }
 
-    private FakeDeepSeek Enqueue(object message, int promptTokens, int completionTokens)
+    private FakeDeepSeek Enqueue(object message, int promptTokens, int completionTokens, int cacheHitTokens)
     {
         var body = JsonSerializer.Serialize(new
         {
             choices = new[] { new { message } },
-            usage = new { prompt_tokens = promptTokens, completion_tokens = completionTokens }
+            usage = new { prompt_tokens = promptTokens, completion_tokens = completionTokens, prompt_cache_hit_tokens = cacheHitTokens }
         });
         _responses.Enqueue((HttpStatusCode.OK, body));
         return this;
