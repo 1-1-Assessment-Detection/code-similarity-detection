@@ -124,7 +124,14 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             .Select(s => new Submission { Id = s.Id, ExternalId = s.ExternalId }).ToListAsync(ct);
         var pairs = await db.PairMatches.AsNoTracking().Where(p => p.ScanId == scan.Id).ToListAsync(ct);
 
-        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity));
+        // Câu trả lời nguyên văn của lần thử cuối cho từng cặp
+        var attempts = await db.AiAttempts.AsNoTracking()
+            .Where(x => x.PairMatch!.ScanId == scan.Id && x.RawResponse != null)
+            .Select(x => new { x.PairMatchId, x.AttemptNo, x.RawResponse }).ToListAsync(ct);
+        var rawOutputs = attempts.GroupBy(x => x.PairMatchId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.AttemptNo)!.RawResponse!);
+
+        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity, rawOutputs));
     }
 
     // GET /{scanId}/compare?a=...&b=...: code gốc của hai bài cùng tọa độ các đoạn nghi trùng để FE tô màu
@@ -181,7 +188,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         return Ok(new AnalysisListResponse(page, pageSize, total, items));
     }
 
-    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min)
+    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min,
+        Dictionary<Guid, string>? rawOutputs = null)
     {
         var names = subs.ToDictionary(s => s.Id, s => s.ExternalId);
         var config = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig);
@@ -194,7 +202,9 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
                 var seg = ReadSegments(p.Segments);
                 return new AnalysisPairDto(names[p.SubmissionAId], names[p.SubmissionBId], (double)p.Layer1Score,
                     seg.AInB, seg.BInA, seg.A, seg.B,
-                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(), p.AiExplanation);
+                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(),
+                    // Trả nguyên văn câu trả lời của AI; không có log (bản giả lập) thì dùng phần giải thích đã lưu
+                    p.AiStatus == AiStatus.Done ? rawOutputs?.GetValueOrDefault(p.Id) ?? p.AiExplanation : p.AiExplanation);
             }).ToList();
 
         return new AnalysisResponse(

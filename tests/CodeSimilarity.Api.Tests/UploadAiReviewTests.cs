@@ -38,9 +38,11 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Upload_ReturnsPending_ThenAiResult()
     {
-        var log = new AiAttemptLog(1, "v2", [], "{}", null, 10, 5, 100);
+        const string raw = """{"risk_level":"low","matched_lines":[],"ai_explanation":"AI giải thích"}""";
+        var log = new AiAttemptLog(2, "v2", [], raw, null, 10, 5, 100);
+        var rejected = new AiAttemptLog(1, "v2", [], "câu trả lời sai", "lỗi", 10, 5, 100);
         var checker = new StubChecker((_, _) => Task.FromResult(
-            new PairCheckResult(true, "low", [], [], "AI giải thích", "v2", 1, AttemptLogs: [log])));
+            new PairCheckResult(true, "low", [], [], "AI giải thích", "v2", 1, AttemptLogs: [rejected, log])));
         var client = AiFactory(checker, runWorker: true).Client();
 
         var created = await UploadAsync(client);
@@ -49,12 +51,12 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal(JsonValueKind.Null, pair.GetProperty("ai_explanation").ValueKind);
 
         var done = Assert.Single((await WaitForAiAsync(client, created.Text("scan_id"))).GetProperty("pairs").EnumerateArray());
-        Assert.Equal(("done", "low", "AI giải thích"), (done.Text("ai_status"), done.Text("risk_level"), done.Text("ai_explanation")));
+        Assert.Equal(("done", "low", raw), (done.Text("ai_status"), done.Text("risk_level"), done.Text("ai_explanation")));
 
         var request = Assert.Single(checker.Requests);
         Assert.NotEmpty(request.SegmentsA);
         await using var ctx = Db.Context();
-        Assert.Equal(1, await ctx.AiAttempts.CountAsync());
+        Assert.Equal(2, await ctx.AiAttempts.CountAsync());
     }
 
     [Fact]

@@ -17,6 +17,20 @@ export interface Pair {
   ai_explanation: string | null
 }
 
+export interface LineRange { from_line: number; to_line: number }
+
+// Các đoạn (số dòng) AI chỉ ra. ai_explanation là câu trả lời nguyên văn (JSON) của AI;
+// trả null nếu AI chưa chấm xong hoặc không phải JSON (bản giả lập).
+export function aiLinesOf(pair: Pair): LineRange[] | null {
+  if (pair.ai_status !== 'done' || !pair.ai_explanation) return null
+  try {
+    const lines: unknown = JSON.parse(pair.ai_explanation).matched_lines
+    return Array.isArray(lines) ? (lines as LineRange[]) : null
+  } catch {
+    return null
+  }
+}
+
 export interface ScanResult {
   scan_id: string
   name: string | null

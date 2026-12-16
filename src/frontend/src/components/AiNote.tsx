@@ -9,7 +9,7 @@ export default function AiNote({ pair }: { pair: Pair }) {
   return (
     <div>
       <strong>Giải thích của AI{pair.risk_level && ` · Mức nghi vấn: ${level[pair.risk_level]}`}</strong>
-      <div>{pair.ai_explanation}</div>
+      <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{pair.ai_explanation}</div>
     </div>
   )
 }
