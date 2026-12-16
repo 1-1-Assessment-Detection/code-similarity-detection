@@ -450,5 +450,523 @@
       "Chèn biến/hàm vô nghĩa (code chết)"
     ],
     "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_L0.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_L1.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Bỏ/thay type hints",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_L2.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Bỏ/thay type hints",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi kiểm tra rỗng sang len(...)",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_L3.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Bỏ/thay type hints",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi kiểm tra rỗng sang len(...)",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_L4.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Bỏ/thay type hints",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi kiểm tra rỗng sang len(...)",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper",
+      "Chèn biến vô nghĩa (code chết)",
+      "Thêm nhánh if False"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "claude_L0.py",
+    "copiedFrom": "claude_sub.py",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "claude_L1.py",
+    "copiedFrom": "claude_sub.py",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "claude_L2.py",
+    "copiedFrom": "claude_sub.py",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "claude_L3.py",
+    "copiedFrom": "claude_sub.py",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "claude_L4.py",
+    "copiedFrom": "claude_sub.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper",
+      "Chèn biến vô nghĩa (code chết)",
+      "Thêm nhánh if False"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "deepseek_L0.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "deepseek_L1.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "deepseek_L2.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "deepseek_L3.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "deepseek_L4.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper",
+      "Chèn biến vô nghĩa (code chết)",
+      "Thêm nhánh if False"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "gemini_L0.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "gemini_L1.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "gemini_L2.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "gemini_L3.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "gemini_L4.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper",
+      "Chèn biến vô nghĩa (code chết)",
+      "Thêm nhánh if False"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "grok_L0.py",
+    "copiedFrom": "grok_sub.py",
+    "level": 0,
+    "techniques": [
+      "Copy nguyên văn"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "grok_L1.py",
+    "copiedFrom": "grok_sub.py",
+    "level": 1,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "grok_L2.py",
+    "copiedFrom": "grok_sub.py",
+    "level": 2,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "grok_L3.py",
+    "copiedFrom": "grok_sub.py",
+    "level": 3,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "grok_L4.py",
+    "copiedFrom": "grok_sub.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment, docstring",
+      "Đổi dấu nháy",
+      "Bỏ dòng trống thừa",
+      "Đổi f-string sang .format()/nối chuỗi",
+      "Đổi not x thành len(x) == 0",
+      "Đổi chiều so sánh",
+      "Đổi += 1 thành = ... + 1",
+      "Đổi chữ thông báo print",
+      "Đổi for/list comprehension sang while",
+      "Đổi if/else sang biểu thức 3 ngôi",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự helper",
+      "Chèn biến vô nghĩa (code chết)",
+      "Thêm nhánh if False"
+    ],
+    "expected_risk": "high"
+  },
+  {
+    "file": "chatgpt_medium.py",
+    "copiedFrom": "chatgpt_sub.py",
+    "level": "medium",
+    "techniques": [
+      "Copy hàm top_sites, _get_host",
+      "Đổi list thành deque"
+    ],
+    "expected_risk": "medium"
+  },
+  {
+    "file": "claude_medium.py",
+    "copiedFrom": "claude_sub.py",
+    "level": "medium",
+    "techniques": [
+      "Copy hàm top_sites, _get_site, _to_lower",
+      "Đổi linked list thành 2 stack"
+    ],
+    "expected_risk": "medium"
+  },
+  {
+    "file": "deepseek_medium.py",
+    "copiedFrom": "deepseek_sub.py",
+    "level": "medium",
+    "techniques": [
+      "Copy hàm clear_site",
+      "Đổi list thành deque"
+    ],
+    "expected_risk": "medium"
+  },
+  {
+    "file": "gemini_medium.py",
+    "copiedFrom": "gemini_sub.py",
+    "level": "medium",
+    "techniques": [
+      "Copy hàm clear_site, _extract_domain",
+      "Đổi list thành 2 stack"
+    ],
+    "expected_risk": "medium"
+  },
+  {
+    "file": "grok_medium.py",
+    "copiedFrom": "grok_sub.py",
+    "level": "medium",
+    "techniques": [
+      "Copy hàm clear_site, _get_domain",
+      "Đổi list thành linked list đơn"
+    ],
+    "expected_risk": "medium"
+  },
+  {
+    "file": "quicksort_indi1.py",
+    "copiedFrom": "quicksort_indi2.py",
+    "level": "noCopied",
+    "techniques": [
+      "Bài tự làm"
+    ],
+    "expected_risk": "low"
+  },
+  {
+    "file": "dfs_indi1.py",
+    "copiedFrom": "dfs_indi2.py",
+    "level": "noCopied",
+    "techniques": [
+      "Bài tự làm"
+    ],
+    "expected_risk": "low"
+  },
+  {
+    "file": "quicksort_L4.py",
+    "copiedFrom": "quicksort_indi1.py",
+    "level": 4,
+    "techniques": [
+      "Copy nguyên văn",
+      "Đổi tên biến/hàm riêng",
+      "Đổi comment",
+      "Phá list comprehension thành while",
+      "Đổi chiều so sánh",
+      "Dùng biến trung gian cho return",
+      "Đảo thứ tự các hàm",
+      "Chèn biến vô nghĩa (code chết)"
+    ],
+    "expected_risk": "high"
   }
 ]
