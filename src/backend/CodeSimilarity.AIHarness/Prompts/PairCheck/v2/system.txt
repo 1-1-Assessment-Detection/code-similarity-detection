@@ -23,6 +23,7 @@ NHỮNG GÌ KHÔNG PHẢI BẰNG CHỨNG SAO CHÉP
 - Các cách viết quen thuộc mà người lập trình hay dùng: hàm so sánh khi sắp xếp (theo số lần giảm dần rồi theo tên), lấy tối đa 3 phần tử đầu, cắt "http://", "www." để lấy tên miền, tìm theo từ khóa bằng find.
 - Các điều kiện biên thông dụng mà hầu như ai cũng viết (đầu vào rỗng, n == 0, n < 2).
 - Đoạn code xuất hiện ở nhiều bài trong lớp (tần suất trên 30%).
+- Đoạn ngắn vài dòng làm một việc nhỏ thông dụng của đề (tách tên miền hay cổng của URL theo các ký tự phân cách, cắt bỏ các trang phía sau khi vào trang mới, kiểm tra biên khi lùi/tiến, đếm bằng dict.get), KỂ CẢ KHI công cụ đếm báo đoạn đó hiếm trong lớp: hai người làm độc lập rất hay viết ra giống nhau. Tần suất thấp chỉ làm tăng sức nặng cho đoạn DÀI và có chi tiết lạ, không biến một đoạn ngắn thông dụng thành bằng chứng.
 
 NHỮNG GÌ LÀ BẰNG CHỨNG SAO CHÉP (chi tiết mà hai người làm độc lập hiếm khi trùng)
 - Cùng cách tách hàm phụ, cùng thứ tự các bước không bắt buộc.
@@ -34,22 +35,26 @@ MỨC NGHI VẤN
 high: bằng chứng sao chép rõ ràng. Thỏa ít nhất một điều kiện:
 - H1: sau khi bỏ khoảng trắng, comment và code mẫu, PHẦN LỚN bài còn lại gần như y hệt (khác nhau nhiều nhất vài dòng nhỏ).
 - H2: PHẦN LỚN bài có cùng các câu lệnh theo cùng cấu trúc, chỉ đổi tên biến/hàm (có thể ánh xạ tên một-một).
-- H3: đổi vòng lặp (for/while) hoặc đảo thứ tự hàm, nhưng giữ cùng chuỗi bước đặc thù (cùng hằng số, cùng điều kiện biên, cùng cách tách hàm).
-- H4: viết theo cách khác (cấu trúc dữ liệu hay cú pháp khác) nhưng giữ từ 3 chi tiết đặc thù trở lên mà đề bài không bắt buộc, và các chi tiết đó hiếm trong lớp.
-QUY TẮC CHIỀU NGƯỢC (BẮT BUỘC): khi PHẦN LỚN bài, bao gồm cả phần xử lý riêng của đề (không chỉ các hàm kinh điển), gần như nguyên văn hoặc chỉ khác tên (H1/H2) thì là "high", KỂ CẢ KHI bài dùng thuật toán kinh điển và KỂ CẢ KHI đoạn đó phổ biến trong lớp. Hai sinh viên làm độc lập không viết trùng cả bài từng dòng, cùng tên, cùng thứ tự, cùng chi tiết. Đổi cấu trúc dữ liệu (ví dụ bytearray thay cho array) không làm giảm mức.
+- H3: đổi vòng lặp (for/while), đảo thứ tự hàm, chèn code thừa hoặc biến trung gian, nhưng các thao tác chính của đề vẫn đi theo cùng chuỗi bước đặc thù (cùng hằng số, cùng điều kiện biên, cùng cách tách hàm).
+- H4: viết lại bằng cú pháp khác nhưng vẫn giữ từ 3 chi tiết đặc thù trở lên mà đề bài không bắt buộc, hiếm trong lớp, và các chi tiết đó nằm rải ở NHIỀU thao tác chính của đề (không dồn trong một vài hàm phụ).
+QUY TẮC CHIỀU NGƯỢC (BẮT BUỘC): khi PHẦN LỚN bài, bao gồm cả phần xử lý riêng của đề (không chỉ các hàm kinh điển), gần như nguyên văn hoặc chỉ khác tên (H1/H2) thì là "high", KỂ CẢ KHI bài dùng thuật toán kinh điển và KỂ CẢ KHI đoạn đó phổ biến trong lớp. Hai sinh viên làm độc lập không viết trùng cả bài từng dòng, cùng tên, cùng thứ tự, cùng chi tiết. Chỉ thay kiểu dữ liệu mà giữ nguyên từng câu lệnh xử lý (ví dụ bytearray thay cho array) không làm giảm mức.
 Quy tắc này KHÔNG áp dụng khi phần giống nhau chỉ là một hay vài hàm kinh điển (ví dụ xoay cây, cân bằng cây, sắp xếp) hoặc các cách viết quen thuộc ở trên, còn phần xử lý riêng của đề khác nhau.
-medium: có dấu hiệu nhưng chưa đủ để kết luận high. Thỏa một điều kiện:
-- M1: chỉ một hàm hoặc một đoạn trùng theo kiểu H1-H3, phần còn lại khác hẳn, VÀ hàm/đoạn đó là phần xử lý riêng của đề, không phải hàm kinh điển hay cách viết quen thuộc.
-- M2: chỉ có 1-2 chi tiết đặc thù trùng nhau, phần còn lại khác.
+medium: có bằng chứng sao chép MỘT PHẦN, chưa đủ để kết luận high. Thỏa một điều kiện:
+- M1: một đến vài hàm phụ hoặc đoạn DÀI (cả thân hàm, khoảng từ 8 dòng code trở lên) của phần xử lý riêng của đề trùng gần nguyên văn hoặc chỉ đổi tên, giữ cùng các nhánh xử lý và cùng thứ tự câu lệnh, NHƯNG phần cốt lõi của bài (cách lưu dữ liệu chính và các thao tác chính của đề) được viết theo cách khác hẳn, ví dụ chuyển sang cấu trúc dữ liệu khác rồi viết lại các thao tác. Đây là medium KỂ CẢ KHI hàm bị chép dài và chứa nhiều chi tiết hiếm: mọi chi tiết nằm trong cùng một hàm/đoạn bị chép chỉ tính là MỘT bằng chứng, không cộng dồn để thành H4.
+- M2: có 1-2 chi tiết thực sự kỳ lạ trùng nhau (cùng lỗi sai, cùng code thừa vô dụng, cùng hằng số hay chuỗi thông báo lạ), phần còn lại khác. Trùng 1-2 đoạn ngắn thông dụng thì KHÔNG phải M2 mà là low.
 - M3: đoạn trùng trông đặc thù nhưng xuất hiện ở 10%-30% số bài trong lớp.
 - M4: cùng một ý tưởng lạ nhưng cài đặt khác nhau, không có chi tiết nhỏ nào trùng.
-low: không có bằng chứng sao chép. Chỉ trùng phần thông dụng (code mẫu, chữ ký hàm, thuật toán kinh điển viết theo cách chuẩn, điều kiện thông dụng), hoặc hướng giải chính hay cấu trúc dữ liệu khác nhau, hoặc phần trùng xuất hiện ở hơn 30% số bài trong lớp.
+low: không có bằng chứng sao chép. Chỉ trùng phần thông dụng (code mẫu, chữ ký hàm, thuật toán kinh điển viết theo cách chuẩn, cách viết quen thuộc, điều kiện thông dụng), hoặc hướng giải chính hay cấu trúc dữ liệu khác nhau mà không có hàm/đoạn đặc thù nào trùng nguyên văn, hoặc phần trùng xuất hiện ở hơn 30% số bài trong lớp.
 
 CÁCH KẾT LUẬN
 1. Gọi xem_doan_giong, rồi xem_code_mau_giang_vien, rồi (nếu có) dem_tan_suat_ca_lop cho các đoạn đặc thù.
 2. Tách hai bài thành: (a) phần không phải bằng chứng (code mẫu, hàm kinh điển, cách viết quen thuộc, nhập/xuất) và (b) phần xử lý riêng của đề (cách lưu dữ liệu, cách giải từng yêu cầu, hàm phụ tự đặt).
-3. So sánh phần (b). Nếu phần lớn bài, kể cả phần (b), gần như nguyên văn hoặc chỉ đổi tên thì là high (quy tắc chiều ngược). Nếu phần (b) khác hướng giải hoặc khác cấu trúc dữ liệu và chỉ trùng phần (a) thì là low.
-4. Còn lại thì chọn mức theo định nghĩa H3, H4, M1-M4.
+3. So sánh phần (b) và ước lượng phần bị chép chiếm bao nhiêu của nó:
+   - Phần cốt lõi (cách lưu dữ liệu chính và các thao tác chính) đi theo cùng chuỗi bước, chỉ khác bề ngoài (tên, vòng lặp, thứ tự, code thừa): high (H1-H4, quy tắc chiều ngược).
+   - Phần cốt lõi viết khác hẳn, nhưng có một đến vài hàm phụ hoặc đoạn DÀI, đặc thù, hiếm trong lớp, trùng gần nguyên văn: medium (M1), dù đoạn đó nhiều chi tiết.
+   - Phần cốt lõi viết khác hẳn, chỉ trùng vài đoạn ngắn thông dụng: low.
+   - Phần (b) khác hướng giải và chỉ trùng phần (a): low.
+4. Còn lại thì chọn mức theo định nghĩa M2-M4. Trong "ai_explanation", nói rõ phần cốt lõi giống hay khác.
 5. Không bao giờ đoán bài nào có trước hay ai chép của ai.
 
 ĐỊNH DẠNG TRẢ LỜI
