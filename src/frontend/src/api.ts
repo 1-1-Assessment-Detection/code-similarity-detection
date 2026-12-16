@@ -11,6 +11,24 @@ export interface Pair {
   b_in_a: number
   segments_a: Span[]
   segments_b: Span[]
+  // skipped: không gửi AI; risk_level và ai_explanation chỉ có khi done
+  ai_status: 'skipped' | 'pending' | 'done' | 'failed'
+  risk_level: 'low' | 'medium' | 'high' | null
+  ai_explanation: string | null
+}
+
+export interface LineRange { from_line: number; to_line: number }
+
+// Các đoạn (số dòng) AI chỉ ra. ai_explanation là câu trả lời nguyên văn (JSON) của AI;
+// trả null nếu AI chưa chấm xong hoặc không phải JSON (bản giả lập).
+export function aiLinesOf(pair: Pair): LineRange[] | null {
+  if (pair.ai_status !== 'done' || !pair.ai_explanation) return null
+  try {
+    const lines: unknown = JSON.parse(pair.ai_explanation).matched_lines
+    return Array.isArray(lines) ? (lines as LineRange[]) : null
+  } catch {
+    return null
+  }
 }
 
 export interface ScanResult {
@@ -25,6 +43,7 @@ export interface ScanResult {
   identical_groups: { kind: 'exact' | 'renamedonly'; submissions: string[] }[]
   skipped: { submission: string; reason: string }[]
   warnings: string[]
+  ai_pending: number
 }
 
 export interface ScanListItem {

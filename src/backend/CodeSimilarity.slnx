@@ -7,4 +7,6 @@
   <Project Path="CodeSimilarity.Helper/CodeSimilarity.Helper.csproj" />
   <Project Path="CodeSimilarity.Matching/CodeSimilarity.Matching.csproj" />
   <Project Path="../../tests/CodeSimilarity.AiHarness.Tests/CodeSimilarity.AiHarness.Tests.csproj" />
+  <Project Path="../../tests/CodeSimilarity.Api.Tests/CodeSimilarity.Api.Tests.csproj" />
+  <Project Path="../../tests/CodeSimilarity.Core.Tests/CodeSimilarity.Core.Tests.csproj" />
 </Solution>

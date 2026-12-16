@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -62,17 +63,28 @@ public class DeepSeekClient
             ResponseFormat = jsonOutput ? new ResponseFormat("json_object") : null
         };
 
-        using var response = await _http.PostAsJsonAsync("/chat/completions", request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        // Mọi lời gọi AI đều đi qua đây, nên đo ở đây là đủ (request lỗi hoặc hết giờ vẫn được tính)
+        var watch = Stopwatch.StartNew();
+        Usage? usage = null;
+        try
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}");
-        }
+            using var response = await _http.PostAsJsonAsync("/chat/completions", request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}");
+            }
 
-        var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
-        var message = result?.Choices?.FirstOrDefault()?.Message
-                      ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
-        return new ChatCompletion(message, result.Usage);
+            var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
+            usage = result?.Usage;
+            var message = result?.Choices?.FirstOrDefault()?.Message
+                          ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+            return new ChatCompletion(message, usage);
+        }
+        finally
+        {
+            AiUsageMeter.Record(usage, watch.Elapsed);
+        }
     }
 
     private record ResponseFormat([property: JsonPropertyName("type")] string Type);

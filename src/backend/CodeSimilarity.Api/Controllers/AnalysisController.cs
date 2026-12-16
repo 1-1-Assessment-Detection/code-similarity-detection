@@ -18,14 +18,15 @@ namespace CodeSimilarity.Api.Controllers;
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
 public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger,
-    IOptions<PairSelectionOptions> pairSelection, AiTemplateDetector? ai = null) : ControllerBase
+    IOptions<PairSelectionOptions> pairSelection, ScanQueue queue, AiTemplateDetector? ai = null) : ControllerBase
 {
     private const double DefaultMinSimilarity = 30;
     private const long MaxZipBytes = 20 * 1024 * 1024;
 
-    // POST: nhận zip (field "file"), chạy luồng, lưu DB, trả kết quả ngay
+    // POST: nhận zip (field "file"), chạy luồng, lưu DB, trả kết quả thuật toán ngay; AI chấm các cặp vùng xám ở nền
     [HttpPost]
     [RequestSizeLimit(MaxZipBytes)]
+    [UploadSizeFilter]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create(IFormFile? file, [FromForm(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
@@ -54,6 +55,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             StartedAt = now,
         };
 
+        using var aiMeter = AiUsageMeter.Start();
         PipelineOutput output;
         try
         {
@@ -85,18 +87,26 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             CreatedAt = now,
         });
         scan.Submissions = subs.Values.ToList();
-        scan.PairMatches = output.Pairs.Select(p => ToPairMatch(scan.Id, subs, p, now)).ToList();
+        var aiPairs = output.AiCandidates.Select(c => (c.NameA, c.NameB)).ToHashSet();
+        scan.PairMatches = output.Pairs.Select(p =>
+        {
+            var match = ToPairMatch(scan.Id, subs, p, now);
+            if (aiPairs.Contains((p.NameA, p.NameB))) match.AiStatus = AiStatus.Pending;
+            return match;
+        }).ToList();
         scan.PipelineConfig = JsonSerializer.Serialize(new ConfigJson(
             AnalysisPipeline.K, AnalysisPipeline.W, zip.TemplateName,
             output.IdenticalGroups.Select(g => new IdenticalGroupDto(g.Kind.ToString().ToLowerInvariant(), g.SubmissionIds)).ToList(),
             output.Skipped.Select(s => new SkippedDto(s.Name, s.Reason)).ToList(),
             output.Warnings,
-            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList())));
+            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList()),
+            aiMeter.Summary));
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
 
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
+        if (aiPairs.Count > 0) queue.Enqueue(scan.Id);
 
         return Ok(BuildResponse(scan, scan.Submissions, scan.PairMatches, min));
     }
@@ -114,7 +124,14 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             .Select(s => new Submission { Id = s.Id, ExternalId = s.ExternalId }).ToListAsync(ct);
         var pairs = await db.PairMatches.AsNoTracking().Where(p => p.ScanId == scan.Id).ToListAsync(ct);
 
-        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity));
+        // Câu trả lời nguyên văn của lần thử cuối cho từng cặp
+        var attempts = await db.AiAttempts.AsNoTracking()
+            .Where(x => x.PairMatch!.ScanId == scan.Id && x.RawResponse != null)
+            .Select(x => new { x.PairMatchId, x.AttemptNo, x.RawResponse }).ToListAsync(ct);
+        var rawOutputs = attempts.GroupBy(x => x.PairMatchId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.AttemptNo)!.RawResponse!);
+
+        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity, rawOutputs));
     }
 
     // GET /{scanId}/compare?a=...&b=...: code gốc của hai bài cùng tọa độ các đoạn nghi trùng để FE tô màu
@@ -141,7 +158,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
         string Display(string name, string code) => AnalysisPipeline.CleanForDisplay(code, scan.TemplateCode, language,
             aiRegions != null && aiRegions.TryGetValue(name, out var spans)
-                ? spans.Select(s => new CodeSpan(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn)) : null);
+                ? spans.Select(ToSpan) : null);
 
         // Segments lưu theo thứ tự A/B của cặp trong DB, đổi lại theo thứ tự người dùng yêu cầu
         var seg = ReadSegments(pair.Segments);
@@ -171,7 +188,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         return Ok(new AnalysisListResponse(page, pageSize, total, items));
     }
 
-    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min)
+    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min,
+        Dictionary<Guid, string>? rawOutputs = null)
     {
         var names = subs.ToDictionary(s => s.Id, s => s.ExternalId);
         var config = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig);
@@ -183,13 +201,17 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             {
                 var seg = ReadSegments(p.Segments);
                 return new AnalysisPairDto(names[p.SubmissionAId], names[p.SubmissionBId], (double)p.Layer1Score,
-                    seg.AInB, seg.BInA, seg.A, seg.B);
+                    seg.AInB, seg.BInA, seg.A, seg.B,
+                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(),
+                    // Trả nguyên văn câu trả lời của AI; không có log (bản giả lập) thì dùng phần giải thích đã lưu
+                    p.AiStatus == AiStatus.Done ? rawOutputs?.GetValueOrDefault(p.Id) ?? p.AiExplanation : p.AiExplanation);
             }).ToList();
 
         return new AnalysisResponse(
             scan.PublicId, scan.AssignmentId, scan.Status.ToString().ToLowerInvariant(), scan.Language.ToString().ToLowerInvariant(),
             scan.CreatedAt, subs.Count, min, items,
-            config?.IdenticalGroups ?? [], config?.Skipped ?? [], config?.Warnings ?? []);
+            config?.IdenticalGroups ?? [], config?.Skipped ?? [], config?.Warnings ?? [],
+            pairs.Count(p => p.AiStatus == AiStatus.Pending), config?.AiUsage);
     }
 
     // DB bắt buộc submission_a < submission_b (CK_pair_matches_submission_order), nên đổi chỗ A/B nếu cần.
@@ -225,6 +247,20 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         };
     }
 
+    // Dựng lại yêu cầu chấm cặp từ dữ liệu đã lưu, để chạy nền được cả sau khi khởi động lại
+    internal static PairCheckRequest ToCheckRequest(Scan scan, PairMatch match, Submission a, Submission b)
+    {
+        var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
+        var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
+        string Cleaned(Submission s) => AnalysisPipeline.CleanForDisplay(s.SourceCode, scan.TemplateCode, language,
+            aiRegions != null && aiRegions.TryGetValue(s.ExternalId, out var spans) ? spans.Select(ToSpan) : null);
+
+        var seg = ReadSegments(match.Segments);
+        return new PairCheckRequest(a.ExternalId, b.ExternalId, Cleaned(a), Cleaned(b), (double)match.Layer1Score,
+            AnalysisPipeline.ToLineRanges(seg.A.Select(ToSpan)), AnalysisPipeline.ToLineRanges(seg.B.Select(ToSpan)),
+            scan.TemplateCode, language);
+    }
+
     // Phiên quét cũ có thể lưu theo định dạng khác: đọc không được thì coi như không có tọa độ, không để API lỗi 500
     private static SegmentsJson ReadSegments(string json)
     {
@@ -240,6 +276,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
     private static SpanDto ToDto(CodeSpan s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);
 
+    private static CodeSpan ToSpan(SpanDto s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);
+
     // Định dạng lưu trong cột jsonb
     private record SegmentsJson(
         [property: JsonPropertyName("a_in_b")] double AInB,
@@ -254,5 +292,6 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         [property: JsonPropertyName("identical_groups")] List<IdenticalGroupDto> IdenticalGroups,
         [property: JsonPropertyName("skipped")] List<SkippedDto> Skipped,
         [property: JsonPropertyName("warnings")] List<string> Warnings,
-        [property: JsonPropertyName("ai_template_regions")] Dictionary<string, List<SpanDto>>? AiTemplateRegions = null);
+        [property: JsonPropertyName("ai_template_regions")] Dictionary<string, List<SpanDto>>? AiTemplateRegions = null,
+        [property: JsonPropertyName("ai_usage")] AiUsageSummary? AiUsage = null);
 }
