@@ -78,12 +78,13 @@ public static class AnalysisPipeline
             var code = Clean(file.Code, regionsByFile[file.Name], language);
             removed[file.Name] = (file.Code.Split('\n'), BlankedRuns(file.Code, code));
 
-            if (EmptySubmissionChecker.IsEmpty(code, language))
+            var tokens = string.IsNullOrWhiteSpace(code) ? [] : Tokenizer.Tokenize(code, language);
+            if (tokens.Count == 0)
             {
                 skipped.Add(new SkippedFile(file.Name, "Bài trống (chỉ có template/comment)"));
                 continue;
             }
-            cleaned[file.Name] = Tokenizer.Tokenize(code, language);
+            cleaned[file.Name] = tokens;
             cleanedCode[file.Name] = code;
         }
 
