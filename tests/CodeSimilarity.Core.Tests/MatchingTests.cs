@@ -327,9 +327,19 @@ public class DuplicateSegmentFinderTests
         Assert.Equal(10, segment.TokenCount);
     }
 
-    [Fact(Skip = "Lỗi đã biết: minTokens <= 0 làm Find lặp vô hạn (độ dài 0 không thỏa điều kiện dừng). Bỏ Skip sau khi sửa.")]
-    public void NonPositiveMinTokens_IsRejected()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void NonPositiveMinTokens_IsRejected(int minTokens)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => DuplicateSegmentFinder.Find(Of("a"), Of("a"), 0));
+        Assert.Throws<ArgumentOutOfRangeException>("minTokens",
+            () => DuplicateSegmentFinder.Find(Of("a"), Of("a"), minTokens));
+    }
+
+    [Fact]
+    public void SingleTokenMatch_IsAllowedWithMinimumOfOne()
+    {
+        var segment = Assert.Single(DuplicateSegmentFinder.Find(Of("a"), Of("a"), 1));
+        Assert.Equal(1, segment.TokenCount);
     }
 }
