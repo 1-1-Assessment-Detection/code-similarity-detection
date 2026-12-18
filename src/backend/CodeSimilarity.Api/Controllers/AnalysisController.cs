@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
@@ -247,8 +248,10 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         };
     }
 
-    // Dựng lại yêu cầu chấm cặp từ dữ liệu đã lưu, để chạy nền được cả sau khi khởi động lại
-    internal static PairCheckRequest ToCheckRequest(Scan scan, PairMatch match, Submission a, Submission b)
+    // Dựng lại yêu cầu chấm cặp từ dữ liệu đã lưu, để chạy nền được cả sau khi khởi động lại.
+    // classSubmissions (code gốc cả lớp) bắt buộc: thiếu thì AI mất công cụ đếm tần suất và hay báo nhầm bài tự làm.
+    internal static PairCheckRequest ToCheckRequest(Scan scan, PairMatch match, Submission a, Submission b,
+        IReadOnlyList<SessionSubmission> classSubmissions)
     {
         var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
         var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
@@ -258,7 +261,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var seg = ReadSegments(match.Segments);
         return new PairCheckRequest(a.ExternalId, b.ExternalId, Cleaned(a), Cleaned(b), (double)match.Layer1Score,
             AnalysisPipeline.ToLineRanges(seg.A.Select(ToSpan)), AnalysisPipeline.ToLineRanges(seg.B.Select(ToSpan)),
-            scan.TemplateCode, language);
+            scan.TemplateCode, language, classSubmissions);
     }
 
     // Phiên quét cũ có thể lưu theo định dạng khác: đọc không được thì coi như không có tọa độ, không để API lỗi 500

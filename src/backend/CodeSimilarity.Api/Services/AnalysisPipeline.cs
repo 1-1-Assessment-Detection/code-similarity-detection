@@ -1,4 +1,5 @@
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.CodeTokenizer;
 using CodeSimilarity.Helper;
 using CodeSimilarity.Matching;
@@ -112,11 +113,13 @@ public static class AnalysisPipeline
 
         var aiSpans = aiRegions.ToDictionary(r => r.Key,
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
+        // Code gốc cả lớp (chưa che template/xóa comment) để AI đếm một đoạn code có ở bao nhiêu bài
+        var classSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList();
         // Bước 6: chọn các cặp vùng xám cần AI xem lại
         var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions())
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
-                templateCode, language))
+                templateCode, language, classSubmissions))
             .ToList();
 
         return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);

@@ -114,6 +114,18 @@ public class ApiKeyTests(PostgresFixture pg) : ApiTestBase(pg)
 /// <summary>B03, B04: ánh xạ DB và ràng buộc.</summary>
 public class DatabaseTests(PostgresFixture pg) : ApiTestBase(pg)
 {
+    // Tạo DB từ model (EnsureCreated/migration) phải tạo kiểu enum ở schema public, không sinh schema thừa
+    [Fact]
+    public async Task CreateScriptFromModel_DefinesEnumTypesWithoutExtraSchemas()
+    {
+        await using var ctx = Db.Context();
+        var script = ctx.Database.GenerateCreateScript();
+
+        Assert.DoesNotContain("CREATE SCHEMA", script);
+        foreach (var type in new[] { "scan_source", "scan_language", "scan_status", "ai_status", "risk_level" })
+            Assert.Contains($"CREATE TYPE {type} AS ENUM", script);
+    }
+
     [Fact]
     public async Task FourTables_RoundTrip_EnumsJsonbTimeAndDecimal()
     {

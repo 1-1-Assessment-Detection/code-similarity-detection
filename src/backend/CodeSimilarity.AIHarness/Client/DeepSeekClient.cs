@@ -166,9 +166,11 @@ public sealed record FunctionDefinition(
     [property: JsonPropertyName("description")] string Description,
     [property: JsonPropertyName("parameters")] JsonElement Parameters);
 
+/// <param name="PromptCacheHitTokens">Phần token đầu vào DeepSeek lấy từ bộ đệm (tính giá rẻ hơn), đã nằm trong PromptTokens.</param>
 public sealed record Usage(
     [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
-    [property: JsonPropertyName("completion_tokens")] int CompletionTokens);
+    [property: JsonPropertyName("completion_tokens")] int CompletionTokens,
+    [property: JsonPropertyName("prompt_cache_hit_tokens")] int PromptCacheHitTokens = 0);
 
 /// <param name="Usage">Số token của lượt gọi này, null nếu API không trả.</param>
 public sealed record ChatCompletion(ChatMessage Message, Usage? Usage);

@@ -55,6 +55,20 @@ public class AiPairCheckerTests
     }
 
     [Fact]
+    public async Task Attempt_SumsCacheHitTokens_AcrossToolRounds()
+    {
+        var fake = new FakeDeepSeek()
+            .CallTool("call_1", SimilarSnippetTool.ToolName, "{}", promptTokens: 100, cacheHitTokens: 80)
+            .Reply(Valid, promptTokens: 150, cacheHitTokens: 120);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
+
+        var attempt = Assert.Single(run.Attempts);
+        Assert.Equal(250, attempt.PromptTokens);
+        Assert.Equal(200, attempt.CacheHitTokens);
+    }
+
+    [Fact]
     public async Task Prompt_HasNumberedCode_AndNoLeftoverPlaceholders()
     {
         var fake = new FakeDeepSeek().Reply(Valid);
