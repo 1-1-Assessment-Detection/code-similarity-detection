@@ -31,6 +31,74 @@ internal static class Sources
 public class AnalysisPipelineTests
 {
     [Fact]
+    public async Task RenamedBodies_AfterSameTemplate_AreGroupedWithoutTemplateLines()
+    {
+        const string template = "import heapq\nfrom collections import deque, Counter, defaultdict\n";
+        var output = await AnalysisPipeline.RunAsync(
+            [new("a", template + Sources.Sum), new("b", template + Sources.SumRenamed)], template, "python");
+
+        Assert.Empty(output.Warnings);
+        Assert.Equal(IdenticalKind.RenamedOnly, Assert.Single(output.IdenticalGroups).Kind);
+        var result = Assert.Single(output.Pairs).Result;
+        Assert.Equal(1d, result.Jaccard);
+        Assert.Equal(3, Assert.Single(result.SpansA).StartLine);
+        Assert.Equal(3, Assert.Single(result.SpansB).StartLine);
+        Assert.Empty(output.AiCandidates);
+    }
+
+    [Fact]
+    public async Task SwappedFunctions_KeepScoreAndOriginalCoordinatesInBothOrders()
+    {
+        const string twice = "def double(x):\n    return x * 2 + 1";
+        const string square = "def square(x):\n    y = x * x\n    return y - 4";
+        var a = new InputFile("a", twice + "\n\n" + square);
+        var b = new InputFile("b", square + "\n\n" + twice);
+        var forward = Assert.Single((await AnalysisPipeline.RunAsync([a, b], null, "python")).Pairs);
+        var reverse = Assert.Single((await AnalysisPipeline.RunAsync([b, a], null, "python")).Pairs);
+
+        Assert.Equal(("a", "b"), (forward.NameA, forward.NameB));
+        Assert.Equal(("b", "a"), (reverse.NameA, reverse.NameB));
+        Assert.Equal(45.45, forward.Result.Jaccard * 100, 2);
+        Assert.Equal(forward.Result.Jaccard, reverse.Result.Jaccard);
+        Assert.Equal(forward.Result.SpansA, reverse.Result.SpansB);
+        Assert.Equal(forward.Result.SpansB, reverse.Result.SpansA);
+
+        // Mốc #56 trước khi cải tiến: double và square vẫn bị gộp ở cả hai bài.
+        var spanA = Assert.Single(forward.Result.SpansA);
+        var spanB = Assert.Single(forward.Result.SpansB);
+        Assert.Equal((1, 6), (spanA.StartLine, spanA.EndLine));
+        Assert.Equal((1, 6), (spanB.StartLine, spanB.EndLine));
+    }
+
+    [Theory]
+    [InlineData("x = 1 + 2 + 3", 7, false)]
+    [InlineData("x = -1 + 2 + 3", 8, true)]
+    [InlineData("x = 1 + 2 + 3 + 4", 9, true)]
+    public async Task ShortIdenticalFiles_RequireAtLeastEightTokens(string code, int count, bool emitsPair)
+    {
+        Assert.Equal(count, Tokenizer.Tokenize(code, "python").Count);
+        var output = await AnalysisPipeline.RunAsync([new("a", code), new("b", code)], null, "python");
+        Assert.Empty(output.Skipped);
+        if (emitsPair)
+            Assert.Equal(1d, Assert.Single(output.Pairs).Result.Jaccard);
+        else
+            Assert.Empty(output.Pairs);
+    }
+
+    [Theory]
+    [InlineData("python", Sources.Sum, "def broken(:\n    return (")]
+    [InlineData("cpp", Sources.CppSum, "int broken( { return ;")]
+    public async Task MalformedFile_DoesNotPreventComparingValidFiles(string language, string code, string broken)
+    {
+        var output = await AnalysisPipeline.RunAsync(
+            [new("a", code), new("broken", broken), new("b", code)], null, language);
+
+        var pair = Assert.Single(output.Pairs);
+        Assert.Equal(("a", "b"), (pair.NameA, pair.NameB));
+        Assert.Equal(1d, pair.Result.Jaccard);
+    }
+
+    [Fact]
     public async Task NoFiles_AndSingleFile_HaveNoPairs()
     {
         var none = await AnalysisPipeline.RunAsync([], null, "python");
