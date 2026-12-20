@@ -16,13 +16,94 @@ public static class CodeTokenizer
         using var parser = new Parser(tsLanguage);
         using var tree = parser.Parse(sourceCode);
 
-        var tokens = new List<Token>();
-        if (tree?.RootNode is { } root)
+        return tree?.RootNode is { } root ? NodeTokens(root) : [];
+    }
+
+    /// <summary>
+    /// Nhận diện khung một hàm độc lập có tối đa một lệnh mẫu. Chỉ trả về các
+    /// khoảng thuộc khung, giữ nguyên các lệnh sinh viên chèn vào giữa.
+    /// </summary>
+    public static List<(Token First, Token Last)> FindShortFunctionRegions(
+        string template, string submission, string language)
+    {
+        if (ToGrammarName(language) is not ("Cpp" or "Python")) return [];
+
+        using var grammar = LoadLanguage(language);
+        using var parser = new Parser(grammar);
+        using var pattern = parser.Parse(template);
+        if (pattern?.RootNode is not { HasError: false } root) return [];
+
+        var nodes = root.NamedChildren.Where(n => !IsComment(n)).ToList();
+        if (nodes.Count != 1 || nodes[0].Type != "function_definition" ||
+            nodes[0].GetChildForField("body") is not { } body) return [];
+
+        var statements = body.NamedChildren.Where(n => !IsComment(n)).ToList();
+        if (statements.Count > 1 || body.Type is not ("compound_statement" or "block")) return [];
+        var header = FunctionHeader(nodes[0], body);
+        if (header.Count == 0) return [];
+
+        using var tree = parser.Parse(submission);
+        if (tree?.RootNode is not { HasError: false } input) return [];
+
+        // Tên hàm, danh sách tham số và các token khác của khai báo phải khớp duy nhất.
+        var matches = new List<(Token First, Token Last)>();
+        foreach (var fn in input.NamedChildren)
         {
-            Collect(root, tokens);
+            if (fn.Type != "function_definition" || fn.GetChildForField("body") is not { } target) continue;
+            var actual = FunctionHeader(fn, target);
+            if (!SameTokens(header, actual)) continue;
+            if (matches.Count != 0 || target.Type != body.Type) return [];
+
+            Token? close = null;
+            if (target.Type == "compound_statement")
+            {
+                var children = target.Children;
+                if (children.Count < 2 || children[0].Type != "{" || children[^1].Type != "}" ||
+                    NodeTokens(children[^1]) is not [var closingBrace]) return [];
+                AddLeaf(children[0], actual);
+                close = closingBrace;
+            }
+            matches.Add((actual[0], actual[^1]));
+
+            if (statements.Count == 1)
+            {
+                var statement = statements[0];
+                var expected = NodeTokens(statement);
+                // Chỉ xét con trực tiếp của thân hàm, tránh che return bên trong if.
+                var found = target.NamedChildren.Where(n => n.Type == statement.Type)
+                    .Select(NodeTokens).Where(tokens => SameTokens(expected, tokens)).Take(2).ToList();
+                // Python cho phép thay pass bằng toàn bộ phần thân do sinh viên viết.
+                if (found.Count == 1 && expected.Count > 0)
+                    matches.Add((found[0][0], found[0][^1]));
+                else if (found.Count != 0 || statement.Type != "pass_statement")
+                    return [];
+            }
+
+            if (close != null) matches.Add((close, close));
+        }
+        return matches;
+    }
+
+    private static List<Token> FunctionHeader(Node function, Node body)
+    {
+        var tokens = new List<Token>();
+        foreach (var child in function.Children)
+        {
+            if (child.Id == body.Id) break;
+            Collect(child, tokens);
         }
         return tokens;
     }
+
+    private static List<Token> NodeTokens(Node node)
+    {
+        var tokens = new List<Token>();
+        Collect(node, tokens);
+        return tokens;
+    }
+
+    private static bool SameTokens(List<Token> a, List<Token> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Type == p.Second.Type && p.First.Text == p.Second.Text);
 
     private static void Collect(Node node, List<Token> tokens)
     {
