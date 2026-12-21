@@ -28,6 +28,9 @@ public sealed record PairCheckPrompt(string Version, string System, string User)
 {
     public const string CurrentVersion = "v2";
 
+    /// <summary>Prompt có yêu cầu AI trả thêm dòng của bài B (trường "matched_lines_b", từ v3) hay không.</summary>
+    public bool HasLinesB => System.Contains("\"matched_lines_b\"");
+
     public static PairCheckPrompt Load(string version) => new(version,
         PromptLibrary.Load($"PairCheck/{version}/system.txt"),
         PromptLibrary.Load($"PairCheck/{version}/user.txt"));

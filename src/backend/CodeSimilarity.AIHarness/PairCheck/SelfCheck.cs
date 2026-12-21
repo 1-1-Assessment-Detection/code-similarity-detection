@@ -12,8 +12,9 @@ public static class SelfCheck
 
     /// <summary>Trả danh sách lỗi (tiếng Việt, đủ rõ để gửi lại cho AI); rỗng = hợp lệ.</summary>
     /// <param name="lineCountA">Số dòng bài A: matched_lines luôn là dòng của bài A.</param>
-    /// <param name="lineCountB">Chưa dùng: giữ tham số để sau này kiểm cả dòng của bài B.</param>
-    public static IReadOnlyList<string> Validate(string aiJson, int lineCountA, int lineCountB)
+    /// <param name="lineCountB">Số dòng bài B, dùng khi kiểm matched_lines_b.</param>
+    /// <param name="requireLinesB">true khi prompt yêu cầu thêm trường matched_lines_b (dòng của bài B, từ prompt v3).</param>
+    public static IReadOnlyList<string> Validate(string aiJson, int lineCountA, int lineCountB, bool requireLinesB = false)
     {
         if (string.IsNullOrWhiteSpace(aiJson)) return ["Câu trả lời rỗng."];
 
@@ -27,16 +28,20 @@ public static class SelfCheck
             if (root.ValueKind != JsonValueKind.Object) return ["Câu trả lời phải là một đối tượng JSON."];
 
             var errors = new List<string>();
+            string[] fields = requireLinesB ? [.. Fields, "matched_lines_b"] : Fields;
             var names = root.EnumerateObject().Select(p => p.Name).ToList();
-            foreach (var missing in Fields.Except(names)) errors.Add($"Thiếu trường \"{missing}\".");
-            foreach (var extra in names.Distinct().Except(Fields)) errors.Add($"Thừa trường \"{extra}\".");
+            foreach (var missing in fields.Except(names)) errors.Add($"Thiếu trường \"{missing}\".");
+            foreach (var extra in names.Distinct().Except(fields)) errors.Add($"Thừa trường \"{extra}\".");
 
             if (root.TryGetProperty("risk_level", out var risk)
                 && (risk.ValueKind != JsonValueKind.String || !RiskLevels.Contains(risk.GetString())))
                 errors.Add("\"risk_level\" phải là \"low\", \"medium\" hoặc \"high\".");
 
             if (root.TryGetProperty("matched_lines", out var lines))
-                CheckMatchedLines(lines, lineCountA, errors);
+                CheckMatchedLines(lines, "matched_lines", lineCountA, "A", errors);
+
+            if (requireLinesB && root.TryGetProperty("matched_lines_b", out var linesB))
+                CheckMatchedLines(linesB, "matched_lines_b", lineCountB, "B", errors);
 
             if (root.TryGetProperty("ai_explanation", out var explanation))
                 CheckExplanation(explanation, errors);
@@ -45,11 +50,11 @@ public static class SelfCheck
         }
     }
 
-    private static void CheckMatchedLines(JsonElement lines, int lineCountA, List<string> errors)
+    private static void CheckMatchedLines(JsonElement lines, string field, int lineCount, string side, List<string> errors)
     {
         if (lines.ValueKind != JsonValueKind.Array)
         {
-            errors.Add("\"matched_lines\" phải là một mảng (JSON array).");
+            errors.Add($"\"{field}\" phải là một mảng (JSON array).");
             return;
         }
 
@@ -59,7 +64,7 @@ public static class SelfCheck
             i++;
             if (item.ValueKind != JsonValueKind.Object)
             {
-                errors.Add($"matched_lines[{i}] phải là object chỉ có \"from_line\" và \"to_line\".");
+                errors.Add($"{field}[{i}] phải là object chỉ có \"from_line\" và \"to_line\".");
                 continue;
             }
 
@@ -68,10 +73,10 @@ public static class SelfCheck
             var extra = names.Distinct().Where(n => !RangeFields.Contains(n)).ToList();
             if (missing.Count > 0 || extra.Count > 0 || names.Count != 2)
             {
-                foreach (var field in missing) errors.Add($"matched_lines[{i}] thiếu trường \"{field}\".");
-                foreach (var field in extra) errors.Add($"matched_lines[{i}] thừa trường \"{field}\".");
+                foreach (var name in missing) errors.Add($"{field}[{i}] thiếu trường \"{name}\".");
+                foreach (var name in extra) errors.Add($"{field}[{i}] thừa trường \"{name}\".");
                 if (missing.Count == 0 && extra.Count == 0)
-                    errors.Add($"matched_lines[{i}] phải có đúng 2 trường \"from_line\" và \"to_line\".");
+                    errors.Add($"{field}[{i}] phải có đúng 2 trường \"from_line\" và \"to_line\".");
                 continue;
             }
 
@@ -80,12 +85,12 @@ public static class SelfCheck
                 || !item.TryGetProperty("to_line", out var to) || to.ValueKind != JsonValueKind.Number
                 || !to.TryGetInt32(out var t))
             {
-                errors.Add($"matched_lines[{i}] \"from_line\" và \"to_line\" phải là số nguyên.");
+                errors.Add($"{field}[{i}] \"from_line\" và \"to_line\" phải là số nguyên.");
                 continue;
             }
 
-            if (f < 1 || f > t || t > lineCountA)
-                errors.Add($"matched_lines[{i}] = {f}..{t} sai: phải có 1 <= from_line <= to_line <= {lineCountA} (số dòng bài A).");
+            if (f < 1 || f > t || t > lineCount)
+                errors.Add($"{field}[{i}] = {f}..{t} sai: phải có 1 <= from_line <= to_line <= {lineCount} (số dòng bài {side}).");
         }
     }
 

@@ -15,6 +15,46 @@ public class AiPairCheckerTests
 
     private static PairCheckRequest Request() => PairCheckToolsTests.Request();
 
+    // Prompt v3 đòi thêm dòng của bài B (bài B có 3 dòng)
+    private const string ValidV3 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
+    private const string BadLinesV3 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":2,"to_line":9}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+
+    [Fact]
+    public async Task V3_UsesAiLinesForB()
+    {
+        var fake = new FakeDeepSeek().Reply(ValidV3);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v3").CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Equal([new LineRange(1, 3)], result.MatchedLinesB);
+    }
+
+    [Fact]
+    public async Task V2_KeepsLayer1SegmentsForB()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v2").CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Equal([new LineRange(1, 2)], result.MatchedLinesB);
+    }
+
+    [Fact]
+    public async Task V3_WrongBLines_RetryMentionsBField()
+    {
+        var fake = new FakeDeepSeek().Reply(BadLinesV3).Reply(ValidV3);
+
+        var run = await new AiPairChecker(fake.CreateClient(), "v3").RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal(2, run.Result.Attempts);
+        var retry = Last(Messages(fake, 1)).GetProperty("content").GetString()!;
+        Assert.Contains("matched_lines_b[1]", retry);
+        Assert.Contains("matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến 3", retry);
+    }
+
     private static JsonElement Messages(FakeDeepSeek fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
 
     private static JsonElement Last(JsonElement array) => array[array.GetArrayLength() - 1];
