@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 
 namespace CodeSimilarity.AiHarness.Tests;
 
-/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi DeepSeek thật (tốn phí). Khóa lấy từ biến AI_API_KEY hoặc file .env.local.</summary>
+/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi AI thật. Kết nối qua 9router hoặc DeepSeek, xem <see cref="LiveAi"/>.</summary>
 public sealed class AiTheoryAttribute : TheoryAttribute
 {
     public AiTheoryAttribute()
@@ -34,10 +34,9 @@ public class Layer1AiPipelineToolsTests(ITestOutputHelper output)
             language == "python" ? SourceLanguage.Python : SourceLanguage.Cpp, template,
             files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList());
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
-        var options = new DeepSeekOptions { ApiKey = Setting(root, "AI_API_KEY") ?? throw new InvalidOperationException("Thiếu AI_API_KEY.") };
-        if (Setting(root, "AI_MODEL") is { } model) options.Model = model;
-        var ai = new AiTemplateDetector(new DeepSeekClient(http, options));
+        using var live = LiveAi.Connect(root, timeoutSeconds: 120);
+        var options = live.Options;
+        var ai = new AiTemplateDetector(live.Client);
 
         var result = await AnalysisPipeline.RunAsync(files, template, language, ai);
         output.WriteLine($"model={options.Model} files={files.Count} pairs={result.Pairs.Count} ai_files={result.AiTemplateRegions.Count}");
