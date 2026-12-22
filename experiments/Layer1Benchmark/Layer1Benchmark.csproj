@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefineConstants Condition="Exists('BenchmarkCli.cs')">$(DefineConstants);FULL_CLI</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <!-- Chỉ biên dịch hai service cần đo để không phải khôi phục các gói PostgreSQL của API. -->
