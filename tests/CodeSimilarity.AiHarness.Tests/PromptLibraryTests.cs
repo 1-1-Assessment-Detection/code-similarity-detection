@@ -40,16 +40,25 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV4_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v4").HasLinesB);
 
-    // v4 = nguyên văn v2, chỉ khác phần định dạng trả lời (thêm matched_lines_b)
+    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 2 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng)
+    // và đổi phần định dạng trả lời (thêm matched_lines_b)
     [Fact]
-    public void PairCheckV4_IsV2WithOnlyResponseFormatChanged()
+    public void PairCheckV4_IsV2WithRulesAddedAndLinesB()
     {
         var v2 = PairCheckPrompt.Load("v2");
         var v4 = PairCheckPrompt.Load("v4");
         const string format = "ĐỊNH DẠNG TRẢ LỜI";
+        var v4Rules = v4.System[..v4.System.IndexOf(format)].Split('\n');
 
         Assert.Equal(v2.User, v4.User);
-        Assert.Equal(v2.System[..v2.System.IndexOf(format)], v4.System[..v4.System.IndexOf(format)]);
+        var next = 0;
+        foreach (var line in v2.System[..v2.System.IndexOf(format)].Split('\n'))
+        {
+            next = Array.IndexOf(v4Rules, line, next) + 1;
+            Assert.True(next > 0, $"v4 thiếu dòng của v2: {line}");
+        }
+        Assert.Contains("Code vô nghĩa chỉ có ở MỘT bài", v4.System);
+        Assert.Contains("Đoạn chưa kiểm tra tần suất thì không được dùng làm bằng chứng", v4.System);
         Assert.Contains("\"matched_lines_b\"", v4.System[v4.System.IndexOf(format)..]);
     }
 

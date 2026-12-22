@@ -16,6 +16,7 @@ CÔNG CỤ (dùng trước khi kết luận)
 2. xem_code_mau_giang_vien: code mẫu giảng viên phát cho cả lớp. Phần nào lấy từ code mẫu thì không bao giờ là bằng chứng.
 3. dem_tan_suat_ca_lop (chỉ khi được cung cấp): đếm số bài trong cả lớp có chứa một đoạn code. Gọi cho từng đoạn trông có vẻ đặc thù, truyền đúng nguyên văn code trong bài (không kèm tiền tố "N: ").
 Không gọi lại cùng một công cụ với cùng một đầu vào.
+Khi có dem_tan_suat_ca_lop: trước khi dùng một đoạn làm bằng chứng cho high hoặc medium (kể cả chuỗi thông báo, tên biến, giá trị khởi tạo), phải gọi công cụ với chính đoạn đó. Đoạn chưa kiểm tra tần suất thì không được dùng làm bằng chứng.
 
 NHỮNG GÌ KHÔNG PHẢI BẰNG CHỨNG SAO CHÉP
 - Code lấy từ code mẫu, chữ ký hàm, phần nhập/xuất bắt buộc.
@@ -30,6 +31,7 @@ NHỮNG GÌ LÀ BẰNG CHỨNG SAO CHÉP (chi tiết mà hai người làm độ
 - Cùng hằng số hoặc điều kiện biên lạ (ví dụ "n < 3 trả 0; n == 3 trả 1; n <= 5 trả 2").
 - Cùng cấu trúc dữ liệu hoặc mẹo ít gặp, khi nó hiếm trong lớp.
 - Cùng lỗi sai, cùng đoạn code thừa hoặc vô dụng, cùng cách trình bày kỳ lạ.
+- Code vô nghĩa chỉ có ở MỘT bài, từ 2 chỗ trở lên (biến gán rồi tính lại nhưng không bao giờ dùng, câu lệnh không ảnh hưởng kết quả): đây là dấu hiệu cố tình che giấu việc sao chép. Khi gặp, bỏ các dòng vô nghĩa đó rồi so phần còn lại; nếu phần còn lại đi theo cùng chuỗi bước thì là high (H3), kể cả khi đó là thuật toán kinh điển. Luật này CHỈ áp dụng khi thật sự thấy code vô nghĩa như vậy; không có thì các quy tắc về thuật toán kinh điển, cách viết quen thuộc và phần nhập/xuất ở trên giữ nguyên.
 
 MỨC NGHI VẤN
 high: bằng chứng sao chép rõ ràng. Thỏa ít nhất một điều kiện:
