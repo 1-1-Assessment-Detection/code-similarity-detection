@@ -33,6 +33,26 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV3_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v3").HasLinesB);
 
+    // Bản đang chạy thật phải trả cả dòng của bài B để FE tô được bài B
+    [Fact]
+    public void CurrentVersion_AsksForLinesB() => Assert.True(PairCheckPrompt.Load(PairCheckPrompt.CurrentVersion).HasLinesB);
+
+    [Fact]
+    public void PairCheckV4_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v4").HasLinesB);
+
+    // v4 = nguyên văn v2, chỉ khác phần định dạng trả lời (thêm matched_lines_b)
+    [Fact]
+    public void PairCheckV4_IsV2WithOnlyResponseFormatChanged()
+    {
+        var v2 = PairCheckPrompt.Load("v2");
+        var v4 = PairCheckPrompt.Load("v4");
+        const string format = "ĐỊNH DẠNG TRẢ LỜI";
+
+        Assert.Equal(v2.User, v4.User);
+        Assert.Equal(v2.System[..v2.System.IndexOf(format)], v4.System[..v4.System.IndexOf(format)]);
+        Assert.Contains("\"matched_lines_b\"", v4.System[v4.System.IndexOf(format)..]);
+    }
+
     [Fact]
     public void PairCheckV2_DoesNotAskForLinesB() => Assert.False(PairCheckPrompt.Load("v2").HasLinesB);
 

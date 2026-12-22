@@ -20,7 +20,7 @@ public sealed record AiAttemptLog(
 public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemptLog> Attempts);
 
 /// <summary>
-/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON (3 trường; 4 trường từ v3) và phải qua Self-check.
+/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON (v2: 3 trường; v3, v4: 4 trường) và phải qua Self-check.
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
 /// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
@@ -42,7 +42,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
         Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}.
         """;
 
-    // Bản cho prompt có thêm dòng bài B (v3)
+    // Bản cho prompt có thêm dòng bài B (v3, v4)
     private const string RetryMessageWithLinesB = """
         Câu trả lời trước của bạn không qua bước kiểm tra tự động:
         {ERRORS}

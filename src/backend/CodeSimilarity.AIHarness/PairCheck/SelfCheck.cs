@@ -13,7 +13,7 @@ public static class SelfCheck
     /// <summary>Trả danh sách lỗi (tiếng Việt, đủ rõ để gửi lại cho AI); rỗng = hợp lệ.</summary>
     /// <param name="lineCountA">Số dòng bài A: matched_lines luôn là dòng của bài A.</param>
     /// <param name="lineCountB">Số dòng bài B, dùng khi kiểm matched_lines_b.</param>
-    /// <param name="requireLinesB">true khi prompt yêu cầu thêm trường matched_lines_b (dòng của bài B, từ prompt v3).</param>
+    /// <param name="requireLinesB">true khi prompt yêu cầu thêm trường matched_lines_b (dòng của bài B, có ở prompt v3 và v4).</param>
     public static IReadOnlyList<string> Validate(string aiJson, int lineCountA, int lineCountB, bool requireLinesB = false)
     {
         if (string.IsNullOrWhiteSpace(aiJson)) return ["Câu trả lời rỗng."];

@@ -205,7 +205,7 @@ public class PromptExtraTests
 /// <summary>A04: vòng lặp chấm cặp.</summary>
 public class AiPairCheckerExtraTests
 {
-    private const string Valid = """{"risk_level":"medium","matched_lines":[{"from_line":1,"to_line":1}],"ai_explanation":"Giống một đoạn."}""";
+    private const string Valid = """{"risk_level":"medium","matched_lines":[{"from_line":1,"to_line":1}],"matched_lines_b":[{"from_line":2,"to_line":2}],"ai_explanation":"Giống một đoạn."}""";
 
     private sealed class Throwing(Func<CancellationToken, Exception> error) : HttpMessageHandler
     {
@@ -250,7 +250,7 @@ public class AiPairCheckerExtraTests
     }
 
     [Fact]
-    public async Task EachAttempt_CountsItsOwnTokens_AndLinesComeFromAiForA_FromRequestForB()
+    public async Task EachAttempt_CountsItsOwnTokens_AndLinesOfBothSubmissionsComeFromAi()
     {
         var fake = new FakeDeepSeek().Reply("sai", 11, 1).Reply(Valid, 22, 2);
 
@@ -258,7 +258,7 @@ public class AiPairCheckerExtraTests
 
         Assert.Equal([(11, 1), (22, 2)], run.Attempts.Select(a => (a.PromptTokens, a.CompletionTokens)));
         Assert.Equal([new LineRange(1, 1)], run.Result.MatchedLinesA);
-        Assert.Equal([new LineRange(1, 2)], run.Result.MatchedLinesB);
+        Assert.Equal([new LineRange(2, 2)], run.Result.MatchedLinesB);
     }
 
     [Fact]

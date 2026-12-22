@@ -26,9 +26,9 @@ public static class PromptLibrary
 /// <param name="User">user.txt: chỗ chèn {NONCE}, {LANGUAGE}, {SIMILARITY}, {LINES_A}, {LINES_B}, {CODE_A}, {CODE_B}.</param>
 public sealed record PairCheckPrompt(string Version, string System, string User)
 {
-    public const string CurrentVersion = "v2";
+    public const string CurrentVersion = "v4";
 
-    /// <summary>Prompt có yêu cầu AI trả thêm dòng của bài B (trường "matched_lines_b", từ v3) hay không.</summary>
+    /// <summary>Prompt có yêu cầu AI trả thêm dòng của bài B (trường "matched_lines_b", có ở v3 và v4) hay không.</summary>
     public bool HasLinesB => System.Contains("\"matched_lines_b\"");
 
     public static PairCheckPrompt Load(string version) => new(version,
