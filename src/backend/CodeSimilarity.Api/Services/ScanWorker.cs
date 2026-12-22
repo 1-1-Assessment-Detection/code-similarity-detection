@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.Api.Controllers;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Models;
@@ -128,10 +129,13 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             .OrderByDescending(p => p.Layer1Score).ToListAsync(ct);
         var checker = sp.GetRequiredService<IPairChecker>();
         var subs = scan.Submissions.ToDictionary(s => s.Id);
+        // Code gốc cả lớp, tạo một lần cho cả lượt quét, để AI đếm một đoạn code có ở bao nhiêu bài
+        var classSubmissions = scan.Submissions.Select(s => new SessionSubmission(s.ExternalId, s.SourceCode)).ToList();
         foreach (var match in pending)
         {
             using var aiMeter = AiUsageMeter.Start();
-            var request = AnalysisController.ToCheckRequest(scan, match, subs[match.SubmissionAId], subs[match.SubmissionBId]);
+            var request = AnalysisController.ToCheckRequest(scan, match, subs[match.SubmissionAId], subs[match.SubmissionBId],
+                classSubmissions);
             await CheckPairAsync(db, checker, request, match, ct);
             match.UpdatedAt = DateTimeOffset.UtcNow;
             scan.PipelineConfig = AddAiUsage(scan.PipelineConfig, aiMeter.Summary);

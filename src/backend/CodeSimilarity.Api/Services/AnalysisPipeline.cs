@@ -1,4 +1,5 @@
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.CodeTokenizer;
 using CodeSimilarity.Helper;
 using CodeSimilarity.Matching;
@@ -28,6 +29,7 @@ public static class AnalysisPipeline
     public const int W = 4;
 
     private const int AiParallelism = 4;
+    private const int MaxShortTemplateTokens = 20;
 
     /// <param name="language">"cpp" hoặc "python"</param>
     /// <param name="ai">Có thể null (chưa cấu hình AI). Chỉ dùng khi thuật toán không tìm thấy template trong bài.</param>
@@ -48,7 +50,8 @@ public static class AnalysisPipeline
             : Tokenizer.Tokenize(templateCode, language);
 
         // Bước 2b: thuật toán tìm template trong từng bài; bài nào không tìm thấy thì nhờ AI tìm giúp
-        var regionsByFile = files.ToDictionary(f => f.Name, f => FindRegions(f.Code, templateTokens, language));
+        var regionsByFile = files.ToDictionary(f => f.Name,
+            f => FindRegions(f.Code, templateTokens, language, templateCode));
         var notFound = files.Where(f => templateTokens.Count > 0 && regionsByFile[f.Name].Count == 0).ToList();
         var aiRegions = new Dictionary<string, List<MaskRegion>>();
         if (notFound.Count > 0)
@@ -112,11 +115,13 @@ public static class AnalysisPipeline
 
         var aiSpans = aiRegions.ToDictionary(r => r.Key,
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
+        // Code gốc cả lớp (chưa che template/xóa comment) để AI đếm một đoạn code có ở bao nhiêu bài
+        var classSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList();
         // Bước 6: chọn các cặp vùng xám cần AI xem lại
         var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions())
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
-                templateCode, language))
+                templateCode, language, classSubmissions))
             .ToList();
 
         return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);
@@ -126,12 +131,20 @@ public static class AnalysisPipeline
     internal static List<LineRange> ToLineRanges(IEnumerable<CodeSpan> spans) =>
         spans.Select(s => new LineRange(s.StartLine, s.EndColumn == 0 && s.EndLine > s.StartLine ? s.EndLine - 1 : s.EndLine)).ToList();
 
-    // Thuật toán: so khớp token của template với bài nộp
-    private static List<MaskRegion> FindRegions(string code, IReadOnlyList<Token> templateTokens, string language) =>
-        templateTokens.Count == 0
-            ? []
-            : TokenMatcher.FindTemplateRegions(templateTokens, Tokenizer.Tokenize(code, language))
-                .Select(r => new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList();
+    // Dùng chung khi quét và mở lại bài. Chỉ thử AST trước khi chuyển sang AI nếu khớp token thất bại.
+    private static List<MaskRegion> FindRegions(string code, IReadOnlyList<Token> templateTokens,
+        string language, string? templateCode)
+    {
+        if (templateTokens.Count == 0) return [];
+
+        var regions = TokenMatcher.FindTemplateRegions(templateTokens, Tokenizer.Tokenize(code, language))
+            .Select(r => new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList();
+        if (regions.Count != 0 || templateTokens.Count > MaxShortTemplateTokens || templateCode == null)
+            return regions;
+
+        return Tokenizer.FindShortFunctionRegions(templateCode, code, language)
+            .Select(r => new MaskRegion(r.First.Line, r.First.Column, r.Last.EndLine, r.Last.EndColumn)).ToList();
+    }
 
     // Nhờ AI tìm template trong các bài thuật toán không tìm thấy. AI lỗi hoặc không thấy thì chỉ cảnh báo, không làm hỏng lượt quét.
     private static async Task<Dictionary<string, List<MaskRegion>>> DetectByAiAsync(AiTemplateDetector ai,
@@ -191,7 +204,7 @@ public static class AnalysisPipeline
         if (regions == null || regions.Count == 0)
         {
             var templateTokens = string.IsNullOrWhiteSpace(templateCode) ? [] : Tokenizer.Tokenize(templateCode, language);
-            regions = FindRegions(code, templateTokens, language);
+            regions = FindRegions(code, templateTokens, language, templateCode);
         }
         return Clean(code, regions, language);
     }

@@ -211,6 +211,24 @@ public class ScanProcessingTests(PostgresFixture pg)
     }
 
     [Fact]
+    public async Task EveryAiRequest_CarriesRawCodeOfWholeScan_ForClassFrequencyTool()
+    {
+        await using var db = await pg.CreateDatabaseAsync();
+        var scan = WorkerData.NewScan();
+        var checker = StubChecker.Returns(true);
+        await using var harness = new WorkerHarness(db, checker, WorkerData.SelectAll);
+        await db.SaveAsync(scan);
+
+        await harness.StartAsync();
+        await harness.WaitForAsync(scan.Id, ScanStatus.Done);
+
+        var expected = scan.Submissions.Select(s => (s.ExternalId, s.SourceCode)).Order().ToList();
+        Assert.NotEmpty(checker.Requests);
+        Assert.All(checker.Requests, r =>
+            Assert.Equal(expected, r.ClassSubmissions!.Select(s => (s.SubmissionId, s.SourceCode)).Order().ToList()));
+    }
+
+    [Fact]
     public async Task UnfinishedScanWithOldPairs_IsRebuiltWithoutDuplicates_DoneAndUnknownIdsAreIgnored()
     {
         await using var db = await pg.CreateDatabaseAsync();

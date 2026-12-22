@@ -99,6 +99,48 @@ public class AnalysisPipelineTests
     }
 
     [Fact]
+    public async Task Bug07_ShortCppTemplate_LeavesInsertedStatementUnmasked()
+    {
+        const string template = "int f() { return 0; }";
+        const string code = "int f() { int x; return 0; }";
+
+        var scan = await AnalysisPipeline.RunAsync([new("a", code)], template, "cpp");
+        var display = AnalysisPipeline.CleanForDisplay(code, template, "cpp");
+
+        Assert.Empty(scan.Warnings);
+        Assert.Empty(scan.Skipped);
+        Assert.Empty(scan.AiTemplateRegions);
+        Assert.Equal("          int x;            ", display);
+    }
+
+    [Theory]
+    [InlineData("cpp", "int f() { return 0; }", "int f() { if (x) { return 0; } return 0; }", "if (x) { return 0; }")]
+    [InlineData("cpp", "void f() {}", "void f() { int x; }", "int x;")]
+    [InlineData("python", "def f(x):\n    pass", "def f(x):\n    return x + 1", "return x + 1")]
+    [InlineData("python", "def f(x):\n    return 0", "def f(x):\n    if x:\n        return 0\n    return 0",
+        "if x:\n        return 0")]
+    public void ShortFunction_OnlyMasksTheMatchingFrame(string language, string template, string code, string kept)
+    {
+        Assert.Equal(kept, AnalysisPipeline.CleanForDisplay(code, template, language).Trim());
+    }
+
+    [Theory]
+    [InlineData("int g() { return 0; }")]
+    [InlineData("int f() { return 1; } int g() { return 0; }")]
+    [InlineData("int f() { if (x) { return 0; } return 2; }")]
+    [InlineData("int f() { int x; return 0; return 0; }")]
+    [InlineData("int f() { int x; return 0; } int f() { int y; return 0; }")]
+    [InlineData("int f() { int x; return 0;")]
+    public async Task ShortFunction_UncertainMatch_LeavesSubmissionForFallback(string code)
+    {
+        const string template = "int f() { return 0; }";
+        var scan = await AnalysisPipeline.RunAsync([new("a", code)], template, "cpp");
+
+        Assert.Single(scan.Warnings);
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, template, "cpp"));
+    }
+
+    [Fact]
     public async Task NoFiles_AndSingleFile_HaveNoPairs()
     {
         var none = await AnalysisPipeline.RunAsync([], null, "python");
@@ -408,6 +450,8 @@ public class PairSelectorTests
         Assert.InRange(request.Similarity, 0.01, 99.99);
         Assert.Equal([new LineRange(1, 6)], request.SegmentsA);
         Assert.Equal(pair.Result.SpansB.Count, request.SegmentsB.Count);
-        Assert.Null(request.ClassSubmissions);
+        // Code gốc cả lớp (còn comment) đi kèm để AI đếm tần suất
+        Assert.Equal([("a", Sources.Sum + "# ghi chú\n"), ("b", b)],
+            request.ClassSubmissions!.Select(s => (s.SubmissionId, s.SourceCode)));
     }
 }

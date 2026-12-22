@@ -55,6 +55,8 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
 
         var request = Assert.Single(checker.Requests);
         Assert.NotEmpty(request.SegmentsA);
+        // Code gốc cả lớp đi kèm để AI đếm tần suất
+        Assert.Equal([Data.Sum, Data.SumPlus], request.ClassSubmissions!.Select(s => s.SourceCode).Order());
         await using var ctx = Db.Context();
         Assert.Equal(2, await ctx.AiAttempts.CountAsync());
     }

@@ -1,0 +1,158 @@
+# xu ly
+class BrowserHistory:
+    def __init__(self):
+        self.timeline = []
+        self.pointer = -1
+
+    def visit(self, url):
+        if len(url) == 0:
+            return
+        if len(self.timeline) > self.pointer + 1:
+            del self.timeline[self.pointer + 1 :]
+        self.timeline.append(url)
+        self.pointer = len(self.timeline) - 1
+
+    # kiem tra
+    def back(self):
+        if 0 >= self.pointer:
+            return None
+        self.pointer = self.pointer - 1
+        return self.timeline[self.pointer]
+
+    def forward(self):
+        if len(self.timeline) == 0 or len(self.timeline) - 1 <= self.pointer:
+            return None
+        self.pointer = self.pointer + 1
+        return self.timeline[self.pointer]
+
+    def list_pages(self):
+        if len(self.timeline) == 0:
+            print('Khong co lich su.')
+            return
+        print('Cac trang da mo (moi nhat -> cu nhat):')
+        rank = 1
+        for pos in range(len(self.timeline) - 1, -1, -1):
+            suffix = ' [trang hien tai]' if self.pointer == pos else ''
+            print('{}. {}{}'.format(rank, self.timeline[pos], suffix))
+            rank = rank + 1
+
+    def clear_history(self):
+        self.timeline.clear()
+        self.pointer = -1
+        print('Da xoa het lich su.')
+
+    def clear_site(self, site):
+        target = self._domain_of(site)
+        if len(target) == 0 or len(self.timeline) == 0:
+            print('Khong tim thay trang nao thuoc website: {}'.format(site))
+            return
+        kept = []
+        new_pointer = -1
+        removed = 0
+        for pos in range(len(self.timeline)):
+            if self._domain_of(self.timeline[pos]) == target:
+                removed = removed + 1
+            else:
+                kept.append(self.timeline[pos])
+                if self.pointer >= pos:
+                    new_pointer = len(kept) - 1
+        if new_pointer == -1 and len(kept) > 0:
+            new_pointer = 0
+        self.timeline = kept
+        self.pointer = new_pointer
+        if removed > 0:
+            print('Da xoa {} trang thuoc {}.'.format(removed, target))
+        else:
+            print('Khong tim thay trang nao thuoc website: {}'.format(site))
+
+    def count_visits(self):
+        if len(self.timeline) == 0:
+            print('Lich su trong, chua co du lieu thong ke.')
+            return
+        tally = self._tally_domains()
+        print('Thong ke so lan truy cap theo website:')
+        for host in sorted(tally):
+            print('- {}: {} lan'.format(host, tally[host]))
+
+    def top_sites(self):
+        if len(self.timeline) == 0:
+            print('Lich su trong, chua co du lieu thong ke.')
+            return
+        tally = self._tally_domains()
+        ranking = sorted(tally.items(), key=lambda item: (-item[1], item[0]))
+        show = min(3, len(ranking))
+        print('Top {} website duoc truy cap nhieu nhat:'.format(show))
+        for pos in range(show):
+            host, times = ranking[pos]
+            print('{}. {} ({} lan)'.format(pos + 1, host, times))
+
+    def search_pages(self, keyword):
+        if len(self.timeline) == 0:
+            print('Khong co lich su.')
+            return
+        needle = self._lower_text(keyword)
+        matches = 0
+        print('Ket qua tim kiem voi tu khoa "{}":'.format(keyword))
+        for pos in range(len(self.timeline) - 1, -1, -1):
+            if needle in self._lower_text(self.timeline[pos]):
+                matches = matches + 1
+                print('{}. {}'.format(matches, self.timeline[pos]))
+        if matches == 0:
+            print('Khong tim thay trang nao phu hop.')
+
+    @staticmethod
+    def _lower_text(value):
+        return value.lower()
+
+    def _domain_of(self, url):
+        body = self._lower_text(url)
+        scheme_at = body.find('://')
+        if -1 != scheme_at:
+            body = body[scheme_at + 3 :]
+        if body.startswith('www.'):
+            body = body[4:]
+        stop = len(body)
+        for mark in '/?#:':
+            at = body.find(mark)
+            if at != -1 and stop > at:
+                stop = at
+        return body[:stop]
+
+    def _tally_domains(self):
+        tally = {}
+        for link in self.timeline:
+            host = self._domain_of(link)
+            if host:
+                tally[host] = tally.get(host, 0) + 1
+        return tally
+
+
+def main():
+    browser = BrowserHistory()
+    while True:
+        print('\n1. Vao trang\n2. Back\n3. Forward\n4. Liet ke trang\n5. Xoa tat ca\n6. Xoa theo website\n7. Thong ke\n8. Top 3 website\n9. Tim kiem\n0. Thoat')
+        option = input('Chon: ').strip()
+        if option == '1':
+            browser.visit(input('Nhap url: ').strip())
+        elif option == '2':
+            print('Quay lai:', browser.back())
+        elif option == '3':
+            print('Tien toi:', browser.forward())
+        elif option == '4':
+            browser.list_pages()
+        elif option == '5':
+            browser.clear_history()
+        elif option == '6':
+            browser.clear_site(input('Nhap website: ').strip())
+        elif option == '7':
+            browser.count_visits()
+        elif option == '8':
+            browser.top_sites()
+        elif option == '9':
+            browser.search_pages(input('Nhap tu khoa: ').strip())
+        elif option == '0':
+            break
+
+
+if __name__ == '__main__':
+    main()

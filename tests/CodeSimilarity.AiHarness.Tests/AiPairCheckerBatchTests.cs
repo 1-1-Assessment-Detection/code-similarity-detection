@@ -14,6 +14,7 @@ namespace CodeSimilarity.AiHarness.Tests;
 /// Nhãn: dataset/expected_risk.json (cặp file - copiedFrom, expected_risk), cộng thêm mọi cặp giữa các bài gốc *_sub (kỳ vọng low).
 /// AI_BATCH_ONLY="low,4,medium": chỉ chạy cặp có level hoặc expected_risk nằm trong danh sách (bỏ trống = chạy hết).
 /// AI_NO_CLASS=1: không đưa code cả lớp cho AI (chỉ 2 công cụ, giống luồng /scans hiện tại).
+/// AI_BATCH_LANG=python: chấm dataset/python thay cho dataset/cplusplus.
 /// </summary>
 [Trait("Category", "AI")]
 public class AiPairCheckerBatchTests(ITestOutputHelper output)
@@ -34,10 +35,12 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
     public async Task AllLabeledPairs(string problem)
     {
         var root = Layer1AiPipelineToolsTests.RepoRoot();
-        var folder = Path.Combine(root, "dataset", "cplusplus", problem);
-        var templatePath = Path.Combine(folder, "template.cpp");
+        var isPy = Layer1AiPipelineToolsTests.Setting(root, "AI_BATCH_LANG") == "python";
+        var (langFolder, ext, lang) = isPy ? ("python", ".py", "python") : ("cplusplus", ".cpp", "cpp");
+        var folder = Path.Combine(root, "dataset", langFolder, problem);
+        var templatePath = Path.Combine(folder, "template" + ext);
         var template = File.Exists(templatePath) ? File.ReadAllText(templatePath) : null;
-        var files = Directory.GetFiles(folder, "*.cpp", SearchOption.AllDirectories)
+        var files = Directory.GetFiles(folder, "*" + ext, SearchOption.AllDirectories)
             .Where(p => p != templatePath)
             .Order(StringComparer.Ordinal)
             .Select(p => new InputFile(Path.GetFileNameWithoutExtension(p), File.ReadAllText(p))).ToList();
@@ -50,6 +53,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
                 pairs.Add(new Labeled(originals[i], originals[j], "low", null));
         foreach (var label in JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "dataset", "expected_risk.json"))).RootElement.EnumerateArray())
         {
+            if (!label.GetProperty("file").GetString()!.EndsWith(ext)) continue; // nhãn của ngôn ngữ khác cùng tên file
             var a = Path.GetFileNameWithoutExtension(label.GetProperty("copiedFrom").GetString()!);
             var b = Path.GetFileNameWithoutExtension(label.GetProperty("file").GetString()!);
             var level = label.GetProperty("level").ToString(); // số (0-4) hoặc chữ ("medium", "noCopied")
@@ -65,9 +69,9 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         if (pairs.Count == 0) return;
 
         var all = new PairSelectionOptions { MinSimilarity = 0, MaxSimilarity = 101, MaxPairs = int.MaxValue };
-        var pipeline = await AnalysisPipeline.RunAsync(files, template, "cpp", null, all);
+        var pipeline = await AnalysisPipeline.RunAsync(files, template, lang, null, all);
         var noClass = Layer1AiPipelineToolsTests.Setting(root, "AI_NO_CLASS") == "1";
-        var session = noClass ? null : new ScanSessionContext("batch", problem, SourceLanguage.Cpp, template,
+        var session = noClass ? null : new ScanSessionContext("batch", problem, isPy ? SourceLanguage.Python : SourceLanguage.Cpp, template,
             files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList());
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
@@ -79,6 +83,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         var checker = new AiPairChecker(new DeepSeekClient(http, options));
 
         var rows = new ConcurrentBag<Row>();
+        using var meter = AiUsageMeter.Start();
         using var gate = new SemaphoreSlim(Parallelism);
         await Task.WhenAll(pairs.Select(async pair =>
         {
@@ -86,9 +91,9 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
                               (r.NameA == pair.A && r.NameB == pair.B) || (r.NameA == pair.B && r.NameB == pair.A))
                           // Lớp 1 không thấy đoạn trùng nào: vẫn cho AI xem cả hai bài
                           ?? new PairCheckRequest(pair.A, pair.B,
-                              AnalysisPipeline.CleanForDisplay(files.Single(f => f.Name == pair.A).Code, template, "cpp"),
-                              AnalysisPipeline.CleanForDisplay(files.Single(f => f.Name == pair.B).Code, template, "cpp"),
-                              0, [], [], template, "cpp");
+                              AnalysisPipeline.CleanForDisplay(files.Single(f => f.Name == pair.A).Code, template, lang),
+                              AnalysisPipeline.CleanForDisplay(files.Single(f => f.Name == pair.B).Code, template, lang),
+                              0, [], [], template, lang);
             await gate.WaitAsync();
             try { rows.Add(new Row(pair, request.Similarity, await checker.RunAsync(request, session))); }
             finally { gate.Release(); }
@@ -96,9 +101,10 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
 
         var ordered = rows.OrderBy(r => Array.IndexOf(RiskOrder, r.Pair.Expected)).ThenBy(r => r.Pair.Level)
             .ThenBy(r => r.Pair.A).ThenBy(r => r.Pair.B).ToList();
-        var report = Report(problem + (noClass ? " (2 công cụ, không có dữ liệu cả lớp)" : ""), options.Model, ordered);
+        var report = Report(langFolder + "/" + problem + (noClass ? " (2 công cụ, không có dữ liệu cả lớp)" : ""), options.Model, ordered)
+                     + $"- Số request gửi DeepSeek: {meter.Summary.RequestCount} (trung bình {(double)meter.Summary.RequestCount / ordered.Count:F1} request/cặp).{Environment.NewLine}";
         var dir = Layer1AiPipelineToolsTests.Setting(root, "AI_REPORT_DIR") ?? Path.GetTempPath();
-        var path = Path.Combine(dir, $"ai-pair-check-{problem}.md");
+        var path = Path.Combine(dir, $"ai-pair-check-{langFolder}-{problem}.md");
         File.WriteAllText(path, report, new UTF8Encoding(false));
         output.WriteLine($"Báo cáo: {path}");
         output.WriteLine(report);
@@ -114,7 +120,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
             string.Join(", ", RiskOrder.Select(risk => $"{risk} {group.Count(r => r.Run.Result.RiskLevel == risk)}"));
 
         var sb = new StringBuilder();
-        sb.AppendLine($"# AI Lớp 2 (prompt {PairCheckPrompt.CurrentVersion}, model {model}) — dataset/cplusplus/{problem}");
+        sb.AppendLine($"# AI Lớp 2 (prompt {PairCheckPrompt.CurrentVersion}, model {model}) — dataset/{problem}");
         sb.AppendLine();
         foreach (var expected in RiskOrder)
         {
@@ -129,7 +135,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         }
         sb.AppendLine($"- AI lỗi/không qua Self-check: {rows.Count(r => !r.Run.Result.Success)}. Số lần Self-check chặn lỗi: {rows.Sum(r => r.Run.Attempts.Count(a => a.ValidationError != null))}.");
         sb.AppendLine($"- Gọi công cụ: {string.Join(", ", rows.SelectMany(r => r.Run.Attempts).SelectMany(a => a.ToolCalls).GroupBy(c => c.Name).Select(g => $"{g.Key} {g.Count()}"))}.");
-        sb.AppendLine($"- Token: {rows.Sum(r => r.Run.Attempts.Sum(a => a.PromptTokens)):N0} vào + {rows.Sum(r => r.Run.Attempts.Sum(a => a.CompletionTokens)):N0} ra. Thời gian trung bình mỗi cặp: {rows.Average(r => r.Run.Attempts.Sum(a => a.LatencyMs)) / 1000:F1} s.");
+        sb.AppendLine($"- Token: {rows.Sum(r => r.Run.Attempts.Sum(a => a.PromptTokens)):N0} vào (trong đó {rows.Sum(r => r.Run.Attempts.Sum(a => a.CacheHitTokens)):N0} lấy từ bộ đệm) + {rows.Sum(r => r.Run.Attempts.Sum(a => a.CompletionTokens)):N0} ra. Thời gian trung bình mỗi cặp: {rows.Average(r => r.Run.Attempts.Sum(a => a.LatencyMs)) / 1000:F1} s.");
         sb.AppendLine();
         sb.AppendLine("| Bài A | Bài B | Kỳ vọng | Mức | Lớp 1 | AI | Đúng | Lần thử | Công cụ | Self-check chặn | Giải thích |");
         sb.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
