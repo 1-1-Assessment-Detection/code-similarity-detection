@@ -200,3 +200,6 @@
   .account-page .hero p { font-size: 16px; line-height: 24px; }
   .account-panel { padding: 24px 20px; }
 }
+
+.account-or { text-align: center; font-size: 13px; color: var(--muted); }
+.google { display: flex; justify-content: center; min-height: 44px; }

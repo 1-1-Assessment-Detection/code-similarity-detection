@@ -290,6 +290,29 @@ internal static class Data
         await ctx.SaveChangesAsync();
     }
 
+    /// <summary>Tạo một giảng viên đã xác thực rồi đăng nhập client này. Gọi trước mọi request khác của client.</summary>
+    public static async Task<Guid> LoginAsync(this HttpClient client, TestDatabase db, string email = "gv@example.com")
+    {
+        const string password = "mat-khau-test-123";
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            EmailVerified = true,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password, 4),
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        await using (var ctx = db.Context())
+        {
+            ctx.Users.Add(user);
+            await ctx.SaveChangesAsync();
+        }
+        // Ngoài môi trường Development cookie phiên chỉ gửi qua https
+        client.BaseAddress = new Uri("https://localhost");
+        await (await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password })).JsonOf();
+        return user.Id;
+    }
+
     /// <summary>Đợi đến khi điều kiện đúng, có thời hạn.</summary>
     public static async Task WaitUntilAsync(Func<Task<bool>> condition, string what, int seconds = 30)
     {

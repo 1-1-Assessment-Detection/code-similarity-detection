@@ -106,7 +106,7 @@ public class ApiKeyTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         var client = Factory().Client();
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"{Data.Base}/analyze")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Data.Base}/analyze/scan_x")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Data.Base}/scans/scan_x")).StatusCode);
     }
 }

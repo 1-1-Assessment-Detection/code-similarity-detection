@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 
-type FormKind = 'login' | 'register' | 'forgot' | 'reset'
-type FieldName = 'name' | 'email' | 'password' | 'confirmation'
-type FormValues = Record<FieldName, string>
+type FormKind = 'login' | 'register' | 'verify' | 'forgot' | 'check' | 'reset'
+type FieldName = 'name' | 'email' | 'password' | 'confirmation' | 'code'
+export type FormValues = Record<FieldName, string>
 type FieldErrors = Partial<Record<FieldName, string>>
 
 type Field = {
@@ -22,6 +22,7 @@ const newPassword: Field = {
 const confirmation: Field = {
   name: 'confirmation', label: 'Xác nhận mật khẩu', placeholder: 'Nhập lại mật khẩu', autoComplete: 'new-password',
 }
+const code: Field = { name: 'code', label: 'Mã 6 số trong email', placeholder: '000000', autoComplete: 'one-time-code' }
 
 const forms: Record<FormKind, { action: string; fields: Field[] }> = {
   login: {
@@ -38,7 +39,9 @@ const forms: Record<FormKind, { action: string; fields: Field[] }> = {
       email, newPassword, confirmation,
     ],
   },
-  forgot: { action: 'Gửi liên kết đặt lại', fields: [email] },
+  verify: { action: 'Xác thực', fields: [code] },
+  forgot: { action: 'Gửi mã đặt lại', fields: [email] },
+  check: { action: 'Tiếp tục', fields: [code] },
   reset: {
     action: 'Lưu mật khẩu mới',
     fields: [
@@ -46,6 +49,10 @@ const forms: Record<FormKind, { action: string; fields: Field[] }> = {
       { ...confirmation, label: 'Xác nhận mật khẩu mới', placeholder: 'Nhập lại mật khẩu mới' },
     ],
   },
+}
+
+const inputType: Record<FieldName, string> = {
+  name: 'text', email: 'email', password: 'password', confirmation: 'password', code: 'text',
 }
 
 function validateField(field: FieldName, values: FormValues, kind: FormKind) {
@@ -67,17 +74,21 @@ function validateField(field: FieldName, values: FormValues, kind: FormKind) {
       if (!values.confirmation) return 'Vui lòng nhập lại mật khẩu.'
       if (values.password !== values.confirmation) return 'Mật khẩu xác nhận chưa khớp.'
       break
+    case 'code':
+      if (!/^\d{6}$/.test(values.code)) return 'Mã gồm 6 chữ số.'
+      break
   }
 }
 
 type AccountFormProps = {
   kind: FormKind
+  busy: boolean
   defaultEmail?: string
   onForgot?: () => void
-  onValid: (profile: { name: string; email: string }) => void
+  onValid: (values: FormValues) => void
 }
 
-export default function AccountForm({ kind, defaultEmail, onForgot, onValid }: AccountFormProps) {
+export default function AccountForm({ kind, busy, defaultEmail, onForgot, onValid }: AccountFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({})
   const { action, fields } = forms[kind]
 
@@ -90,6 +101,7 @@ export default function AccountForm({ kind, defaultEmail, onForgot, onValid }: A
       email: String(data.get('email') ?? '').trim(),
       password: String(data.get('password') ?? ''),
       confirmation: String(data.get('confirmation') ?? ''),
+      code: String(data.get('code') ?? '').trim(),
     }
     const nextErrors: FieldErrors = {}
     for (const { name } of fields) {
@@ -106,8 +118,8 @@ export default function AccountForm({ kind, defaultEmail, onForgot, onValid }: A
       if (input instanceof HTMLInputElement) input.focus()
       return
     }
-    form.reset()
-    onValid({ name: values.name, email: values.email })
+    // Không xoá form: máy chủ báo lỗi thì người dùng vẫn còn dữ liệu đã nhập
+    onValid(values)
   }
 
   return (
@@ -123,7 +135,8 @@ export default function AccountForm({ kind, defaultEmail, onForgot, onValid }: A
                 <button type="button" className="account-link" onClick={onForgot}>Quên mật khẩu?</button>
               )}
             </div>
-            <input id={id} name={name} type={name === 'name' ? 'text' : name === 'email' ? 'email' : 'password'}
+            <input id={id} name={name} type={inputType[name]}
+              inputMode={name === 'code' ? 'numeric' : undefined} maxLength={name === 'code' ? 6 : undefined}
               autoComplete={autoComplete} placeholder={placeholder} required
               defaultValue={name === 'email' ? defaultEmail : undefined}
               aria-invalid={errors[name] ? true : undefined} aria-describedby={message ? `${id}-message` : undefined}
@@ -136,7 +149,7 @@ export default function AccountForm({ kind, defaultEmail, onForgot, onValid }: A
           </div>
         )
       })}
-      <button className="account-action" type="submit">{action}</button>
+      <button className="account-action" type="submit" disabled={busy}>{busy ? 'Đang xử lý...' : action}</button>
     </form>
   )
 }

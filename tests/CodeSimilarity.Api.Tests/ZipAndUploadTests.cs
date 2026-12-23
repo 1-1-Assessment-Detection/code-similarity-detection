@@ -240,9 +240,16 @@ public class UploadReadTests(PostgresFixture pg) : UploadTestBase(pg)
         }).ToList();
         scans[22].AddSubmission("a");
         var api = Data.Scan(ScanStatus.Done);
-        await Db.SaveAsync([.. scans, api]);
+        var client = Factory().Client();
+        var userId = await client.LoginAsync(Db);
+        scans.ForEach(s => s.UserId = userId);
+        // Lượt quét không đăng nhập và của người khác không được hiện trong lịch sử
+        var anonymous = Data.Scan(ScanStatus.Done, ScanSource.Upload);
+        var others = Data.Scan(ScanStatus.Done, ScanSource.Upload);
+        others.UserId = await Factory().Client().LoginAsync(Db, "gv.khac@example.com");
+        await Db.SaveAsync([.. scans, api, anonymous, others]);
 
-        var json = await (await Factory().Client().GetAsync($"{Data.Base}/analyze{query}")).JsonOf();
+        var json = await (await client.GetAsync($"{Data.Base}/analyze{query}")).JsonOf();
 
         Assert.Equal((page, size, 23), (json.GetProperty("page").GetInt32(), json.GetProperty("page_size").GetInt32(),
             json.GetProperty("total").GetInt32()));
@@ -251,6 +258,23 @@ public class UploadReadTests(PostgresFixture pg) : UploadTestBase(pg)
         Assert.Equal(count, ids.Count);
         Assert.Equal(expected, ids);
         if (page == 1) Assert.Equal(1, json.GetProperty("items")[0].GetProperty("submission_count").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_WithoutLogin_Returns401() =>
+        await (await Factory().Client().GetAsync($"{Data.Base}/analyze")).AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+
+    [Fact]
+    public async Task OwnedScan_IsHiddenFromOthers()
+    {
+        var owner = Factory().Client();
+        var scan = Data.Scan(ScanStatus.Done, ScanSource.Upload);
+        scan.UserId = await owner.LoginAsync(Db);
+        await Db.SaveAsync(scan);
+        var url = $"{Data.Base}/analyze/{scan.PublicId}";
+
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(url)).StatusCode);
+        await (await Factory().Client().GetAsync(url)).AssertError(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]

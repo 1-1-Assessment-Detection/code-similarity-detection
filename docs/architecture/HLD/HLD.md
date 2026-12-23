@@ -10,9 +10,10 @@ Phát hiện sao chép mã nguồn trong bài tập lập trình 1 file (Python,
 Trong phạm vi:
 - Nhận bài qua API (JSON từ Nhóm 1.2) và qua Web UI (upload `.zip`).
 - Loại bỏ template code, Lớp 1, Lớp 2, lưu kết quả, báo cáo trên web.
+- Đăng ký/đăng nhập Web UI (email có mã xác thực, đặt lại mật khẩu, Google). Không bắt buộc đăng nhập; đăng nhập để lưu và xem lại lịch sử quét của riêng mình.
 
 Ngoài phạm vi (KHÔNG làm):
-- Đăng nhập Web UI, quản lý lớp, điểm danh, email, quản lý bài tập (thuộc Nhóm 1.2).
+- Quản lý lớp, điểm danh, quản lý bài tập (thuộc Nhóm 1.2). Email chỉ dùng để gửi mã xác thực.
 - `.rar` (để sau), ngôn ngữ khác Python/C++, bài nhiều file.
 - Redis, RabbitMQ, Kafka hay bất kỳ message broker ngoài.
 - Dùng chung DB với Nhóm 1.2.
@@ -20,7 +21,7 @@ Ngoài phạm vi (KHÔNG làm):
 ## 3. Tác nhân
 | Tác nhân | Kênh | Xác thực |
 |---|---|---|
-| Giảng viên | Web UI (React) | Không đăng nhập |
+| Giảng viên | Web UI (React) | Tùy chọn đăng nhập (cookie phiên) |
 | Nhóm 1.2 | HTTP API `/api/v1/similarity/*` | Header `X-API-Key` |
 | DeepSeek API | Gọi ra ngoài từ Lớp 2 | API key của hệ thống |
 | Google Drive | Lưu file `.zip` gốc | OAuth 1 tài khoản cố định, refresh token lưu phía server |

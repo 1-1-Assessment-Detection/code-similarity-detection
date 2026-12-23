@@ -4,6 +4,7 @@ namespace CodeSimilarity.Api.Models;
 public class Scan
 {
     public Guid Id { get; set; }
+    public Guid? UserId { get; set; }                    // user_id: chủ lượt quét, null = không đăng nhập
     public string PublicId { get; set; } = "";          // public_id, ví dụ scan_2026_001
     public ScanSource Source { get; set; }
     public string? AssignmentId { get; set; }

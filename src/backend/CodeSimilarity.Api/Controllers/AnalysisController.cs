@@ -7,6 +7,7 @@ using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
 using CodeSimilarity.Api.Services;
+using CodeSimilarity.Api.Services.Auth;
 using CodeSimilarity.Matching;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,10 @@ using Microsoft.Extensions.Options;
 
 namespace CodeSimilarity.Api.Controllers;
 
-/// <summary>Quét trùng từ file zip, lưu phiên quét vào DB (chưa có đăng nhập nên không gắn người dùng).</summary>
+/// <summary>
+/// Quét trùng từ file zip, lưu phiên quét vào DB. Đăng nhập không bắt buộc: có đăng nhập thì lượt quét thuộc về
+/// người đó và hiện trong lịch sử; không thì chỉ mở được bằng scan_id.
+/// </summary>
 [ApiController]
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
@@ -46,6 +50,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var scan = new Scan
         {
             Id = Guid.NewGuid(),
+            UserId = User.UserId(),
             PublicId = "scan_" + Guid.NewGuid().ToString("N")[..12],
             Source = ScanSource.Upload,
             Language = zip.Language == "python" ? ScanLanguage.Python : ScanLanguage.Cpp,
@@ -116,7 +121,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     [HttpGet("{scanId}")]
     public async Task<IActionResult> Get(string scanId, [FromQuery(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
-        var scan = await db.Scans.AsNoTracking()
+        var scan = await VisibleScans()
             .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
@@ -139,7 +144,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
     [HttpGet("{scanId}/compare")]
     public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
     {
-        var scan = await db.Scans.AsNoTracking()
+        var scan = await VisibleScans()
             .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
@@ -170,14 +175,17 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A)));
     }
 
-    // GET: danh sách các phiên đã quét, mới nhất trước
+    // GET: lịch sử quét của người đang đăng nhập, mới nhất trước
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int page = 1, [FromQuery(Name = "page_size")] int pageSize = 20, CancellationToken ct = default)
     {
+        if (User.UserId() is not { } userId)
+            return Unauthorized(new ErrorResponse("unauthorized", "Đăng nhập để xem lịch sử quét."));
+
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var query = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Upload);
+        var query = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Upload && s.UserId == userId);
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(s => s.CreatedAt)
             .Skip((page - 1) * pageSize).Take(pageSize)
@@ -187,6 +195,13 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var items = rows.Select(r => new AnalysisListItemDto(
             r.PublicId, r.AssignmentId, r.Status.ToString().ToLowerInvariant(), r.Language.ToString().ToLowerInvariant(), r.CreatedAt, r.Count)).ToList();
         return Ok(new AnalysisListResponse(page, pageSize, total, items));
+    }
+
+    // Lượt quét của người khác coi như không tồn tại
+    private IQueryable<Scan> VisibleScans()
+    {
+        var userId = User.UserId();
+        return db.Scans.AsNoTracking().Where(s => s.UserId == null || s.UserId == userId);
     }
 
     private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min,

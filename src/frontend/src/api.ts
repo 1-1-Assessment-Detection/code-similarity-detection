@@ -68,12 +68,25 @@ export interface CompareResult {
   b: { name: string; code: string; segments: Span[] }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  code: string | undefined
+  constructor(message: string, code?: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
   if (!res.ok) {
     let message = `Lỗi ${res.status}`
-    try { message = (await res.json()).message ?? message } catch { /* không có body */ }
-    throw new Error(message)
+    let code: string | undefined
+    try {
+      const body = await res.json()
+      message = body.message ?? message
+      code = body.error
+    } catch { /* không có body */ }
+    throw new ApiError(message, code)
   }
   return res.json()
 }

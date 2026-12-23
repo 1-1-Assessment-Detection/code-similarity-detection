@@ -4,7 +4,9 @@ import { formatTime, listScans, uploadZip, type ScanListItem } from '../api'
 // Cùng giới hạn với backend (MaxZipBytes trong AnalysisController)
 const MAX_ZIP_BYTES = 20 * 1024 * 1024
 
-export default function HomePage({ onView }: { onView: (scanId: string) => void }) {
+interface Props { signedIn: boolean; onLogin: () => void; onView: (scanId: string) => void }
+
+export default function HomePage({ signedIn, onLogin, onView }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -14,8 +16,9 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
   const [listError, setListError] = useState('')
 
   useEffect(() => {
+    if (!signedIn) return
     listScans().then((r) => setScans(r.items)).catch((e: Error) => setListError(e.message))
-  }, [])
+  }, [signedIn])
 
   const start = async () => {
     if (!file) return
@@ -94,7 +97,11 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
         </div>
       )}
 
-      <section className="recent">
+      {!signedIn && (
+        <p className="meta"><a onClick={onLogin}>Đăng nhập</a> để lưu lại và xem lại các lượt quét cũ.</p>
+      )}
+
+      {signedIn && <section className="recent">
         <h2>Lượt quét gần đây</h2>
         <div className="card">
           <table>
@@ -117,7 +124,7 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </main>
   )
 }
