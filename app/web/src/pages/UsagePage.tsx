@@ -56,7 +56,11 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
 
   const keyNames = useMemo(() => Object.fromEntries(keyOptions.map(o => [o.id, o.name])), [keyOptions])
 
-  const pickProject = (id: string | null) => { setProjectId(id); setKeyId(null) }
+  // Giữ dự án trên địa chỉ (#/usage?project=…) để tải lại trang vẫn đúng bộ lọc
+  const pickProject = (id: string | null) => {
+    setProjectId(id); setKeyId(null)
+    go('usage', id ? { project: id } : undefined)
+  }
   const clear = () => { setRange('today'); pickProject(null) }
 
   const exportCsv = () => {
