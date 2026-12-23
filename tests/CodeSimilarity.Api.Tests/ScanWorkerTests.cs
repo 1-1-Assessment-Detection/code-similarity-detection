@@ -468,7 +468,7 @@ public class ScanFailureTests(PostgresFixture pg)
     {
         await using var db = await pg.CreateDatabaseAsync();
         var ai = new StubAi(_ => throw new TaskCanceledException("AI hết giờ", new TimeoutException()));
-        var detector = new AiTemplateDetector(new DeepSeekClient(new HttpClient(ai), new DeepSeekOptions { ApiKey = "test-key" }));
+        var detector = new AiTemplateDetector(new DeepSeekClient(new HttpClient(ai), new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" }));
         await using var harness = new WorkerHarness(db, detector: detector);
         await harness.StartAsync();
         var scan = WorkerData.NewScan();

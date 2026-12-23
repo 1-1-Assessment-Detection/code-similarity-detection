@@ -28,7 +28,7 @@ public class AiAttemptTests(PostgresFixture pg)
         await using var db = await pg.CreateDatabaseAsync();
         // AI luôn trả sai định dạng (kèm ký tự NUL) nên bị thử lại đủ 3 lần
         var ai = new StubAi(_ => Task.FromResult(StubAi.Content("sai\0định dạng")));
-        var client = new DeepSeekClient(new HttpClient(ai), new DeepSeekOptions { ApiKey = "test-key" });
+        var client = new DeepSeekClient(new HttpClient(ai), new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" });
 
         var rows = await RunScanAsync(db, new AiPairChecker(client));
 

@@ -245,7 +245,7 @@ public class AiPairCheckerRegistrationTests
     {
         // Giống đăng ký trong Program.cs: constructor có tham số mặc định (promptVersion) vẫn tạo được
         var services = new ServiceCollection();
-        services.AddSingleton(new DeepSeekOptions { ApiKey = "test-key" });
+        services.AddSingleton(new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" });
         services.AddHttpClient<DeepSeekClient>();
         services.AddTransient<IPairChecker, AiPairChecker>();
 

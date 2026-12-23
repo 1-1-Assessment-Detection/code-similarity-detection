@@ -77,7 +77,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             ["ConnectionStrings"] = new { DefaultConnection = connectionString },
             ["CSD-API-KEY"] = new { Key = apiKey },
-            ["AIProvider"] = new Dictionary<string, string> { ["DEEPSEEK-API-KEY"] = aiKey },
+            ["AIProvider"] = new Dictionary<string, string> { ["ApiKey"] = aiKey, ["BaseUrl"] = "https://ai.test/v1", ["Model"] = "test-model" },
         };
         if (reportBaseUrl != null) settings["ReportBaseUrl"] = reportBaseUrl;
         File.WriteAllText(Path.Combine(_root.FullName, $"appsettings.{environment}.json"), JsonSerializer.Serialize(settings));

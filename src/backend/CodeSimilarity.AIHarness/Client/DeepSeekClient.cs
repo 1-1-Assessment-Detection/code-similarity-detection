@@ -18,7 +18,11 @@ public class DeepSeekClient
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
-            throw new InvalidOperationException("Chưa cấu hình AIProvider:DEEPSEEK-API-KEY.");
+            throw new InvalidOperationException("Chưa cấu hình AIProvider:ApiKey.");
+        }
+        if (http.BaseAddress == null && string.IsNullOrWhiteSpace(options.BaseUrl))
+        {
+            throw new InvalidOperationException("Chưa cấu hình AIProvider:BaseUrl.");
         }
 
         _http = http;

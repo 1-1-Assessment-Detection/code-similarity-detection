@@ -8,13 +8,13 @@ using Xunit.Abstractions;
 
 namespace CodeSimilarity.AiHarness.Tests;
 
-/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi DeepSeek thật (tốn phí).</summary>
+/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi AI thật.</summary>
 public sealed class AiFactAttribute : FactAttribute
 {
     public AiFactAttribute()
     {
         if (Environment.GetEnvironmentVariable("RUN_AI_TESTS") != "1")
-            Skip = "Đặt RUN_AI_TESTS=1 để chạy test gọi DeepSeek thật.";
+            Skip = "Đặt RUN_AI_TESTS=1 để chạy test gọi AI thật.";
     }
 }
 

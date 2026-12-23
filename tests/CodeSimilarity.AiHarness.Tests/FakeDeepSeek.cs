@@ -14,7 +14,7 @@ public sealed class FakeDeepSeek : HttpMessageHandler
 
     public DeepSeekClient CreateClient(string? baseUrl = null)
     {
-        var options = new DeepSeekOptions { ApiKey = "test-key", Model = "test-model" };
+        var options = new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" };
         if (baseUrl != null) options.BaseUrl = baseUrl;
         return new(new HttpClient(this), options);
     }
