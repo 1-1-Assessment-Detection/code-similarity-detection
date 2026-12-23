@@ -13,7 +13,9 @@ namespace CodeSimilarity.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/similarity/scans")]
-[ServiceFilter(typeof(ApiKeyFilter))]
+// Chạy trước bộ lọc 400 tự động của ASP.NET (Order -2000): thiếu khóa trả 401 trước, và body sai cũng được ghi sổ
+[ServiceFilter(typeof(ApiKeyFilter), Order = -3000)]
+[ServiceFilter(typeof(ApiRequestLogFilter), Order = -2999)]
 public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration config) : ControllerBase
 {
     private const long MaxRequestBytes = 20 * 1024 * 1024;
@@ -33,6 +35,7 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
             CreatedAt = now,
             PublicId = "scan_" + Guid.NewGuid().ToString("N")[..12],
             Source = ScanSource.Api,
+            ApiKeyId = HttpContext.ApiKeyId(),
             AssignmentId = request.AssignmentId,
             Language = language,
             TemplateCode = request.TemplateCode,

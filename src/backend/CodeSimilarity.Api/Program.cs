@@ -8,6 +8,7 @@ using CodeSimilarity.Api.Services.Auth;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
 using Npgsql;
 using System.Threading.RateLimiting;
@@ -111,6 +112,8 @@ public class Program
         });
 
         builder.Services.AddScoped<ApiKeyFilter>();
+        builder.Services.AddScoped<ApiRequestLogFilter>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
         {
             // Body sai định dạng -> 400 theo ErrorResponse của hợp đồng
