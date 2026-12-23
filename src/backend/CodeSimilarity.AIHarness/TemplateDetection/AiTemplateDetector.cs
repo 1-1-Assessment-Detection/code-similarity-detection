@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CodeSimilarity.CodeTokenizer;
+using CodeSimilarity.Helper;
 
 namespace CodeSimilarity.AIHarness;
 
@@ -18,6 +19,11 @@ public class AiTemplateDetector
     public async Task<TemplateDetectResult> DetectAsync(string templateCode, string submissionCode, string language,
         CancellationToken cancellationToken = default)
     {
+        // Xóa comment trước khi gửi AI (câu lừa thường nằm trong comment). Comment thành khoảng trắng nên số dòng, cột giữ nguyên.
+        var syntax = language == "python" ? CommentSyntax.Python : CommentSyntax.CStyle;
+        templateCode = CommentStripper.Strip(templateCode, syntax);
+        submissionCode = CommentStripper.Strip(submissionCode, syntax);
+
         var candidates = CandidateExtractor.Extract(submissionCode, language);
         var numbered = NumberLines(SplitLines(submissionCode));
         var candidateList = FormatCandidates(candidates);
@@ -56,20 +62,32 @@ public class AiTemplateDetector
             throw new InvalidOperationException($"Không đọc được JSON từ AI: {json}", ex);
         }
 
-        return Verify(raw, candidates);
+        return Verify(raw, candidates, new TemplateEvidence(templateCode, submissionCode, language));
     }
 
-    /// <summary>Xác minh ID AI trả về có thật trong danh sách ứng viên, rồi tra tọa độ và gộp vùng liền kề.</summary>
-    internal static TemplateDetectResult Verify(AiTemplateResponse raw, IReadOnlyList<Candidate> candidates)
+    /// <summary>
+    /// Xác minh ID AI trả về có thật trong danh sách ứng viên và nội dung khớp code mẫu thật,
+    /// rồi tra tọa độ và gộp vùng liền kề.
+    /// </summary>
+    internal static TemplateDetectResult Verify(AiTemplateResponse raw, IReadOnlyList<Candidate> candidates,
+        TemplateEvidence evidence)
     {
         var result = new TemplateDetectResult { Status = raw.Status, RawIds = [.. raw.CandidateIds] };
         var byId = candidates.Select((c, i) => (c, i)).ToDictionary(x => x.c.Id, x => x.i);
 
-        var accepted = new SortedSet<int>();
+        var chosen = new SortedSet<int>();
         foreach (var id in raw.CandidateIds.Select(s => s?.Trim() ?? ""))
         {
-            if (byId.TryGetValue(id, out var index)) accepted.Add(index);
+            if (byId.TryGetValue(id, out var index)) chosen.Add(index);
             else result.RejectedIds.Add(id);
+        }
+
+        // Không tin lời AI: ứng viên không khớp câu lệnh nào còn lại của code mẫu thì không che
+        var accepted = new SortedSet<int>();
+        foreach (var index in chosen)
+        {
+            if (evidence.Claim(candidates[index])) accepted.Add(index);
+            else result.NotInTemplateIds.Add(candidates[index].Id);
         }
 
         result.Candidates = accepted.Select(i => candidates[i]).ToList();

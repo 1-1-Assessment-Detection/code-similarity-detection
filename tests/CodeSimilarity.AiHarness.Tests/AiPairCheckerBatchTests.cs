@@ -13,13 +13,16 @@ namespace CodeSimilarity.AiHarness.Tests;
 /// ghi bảng kết quả ra file (biến AI_REPORT_DIR, mặc định thư mục tạm).
 /// Nhãn: dataset/expected_risk.json (cặp file - copiedFrom, expected_risk), cộng thêm mọi cặp giữa các bài gốc *_sub (kỳ vọng low).
 /// AI_BATCH_ONLY="low,4,medium": chỉ chạy cặp có level hoặc expected_risk nằm trong danh sách (bỏ trống = chạy hết).
-/// AI_NO_CLASS=1: không đưa code cả lớp cho AI (chỉ 2 công cụ, giống luồng /scans hiện tại).
+/// AI_NO_CLASS=1: không đưa code cả lớp cho AI (chỉ 2 công cụ). Luồng /scans và quét ZIP đều gửi code cả lớp nên có đủ 3 công cụ.
 /// AI_BATCH_LANG=python: chấm dataset/python thay cho dataset/cplusplus.
+/// AI_PROMPT_VERSION=v3: chấm bằng một phiên bản prompt khác (mặc định là bản API đang dùng).
+/// AI_PARALLEL=2: số cặp chấm cùng lúc (mặc định 4). Kết nối AI (9router hay DeepSeek) xem LiveAi.
 /// </summary>
 [Trait("Category", "AI")]
 public class AiPairCheckerBatchTests(ITestOutputHelper output)
 {
-    private const int Parallelism = 4;
+    // AI_PARALLEL: số cặp chấm cùng lúc (mặc định 4); model qua 9router bản web nên để thấp để đỡ bị ngắt
+    private static int Parallelism => int.TryParse(Environment.GetEnvironmentVariable("AI_PARALLEL"), out var p) && p > 0 ? p : 4;
     private static readonly string[] RiskOrder = ["high", "medium", "low"];
 
     /// <param name="Level">Mức chép (1-4), "medium", "noCopied"; null với cặp giữa hai bài gốc.</param>
@@ -74,13 +77,10 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         var session = noClass ? null : new ScanSessionContext("batch", problem, isPy ? SourceLanguage.Python : SourceLanguage.Cpp, template,
             files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList());
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
-        var options = new DeepSeekOptions
-        {
-            ApiKey = Layer1AiPipelineToolsTests.Setting(root, "AI_API_KEY") ?? throw new InvalidOperationException("Thiếu AI_API_KEY.")
-        };
-        if (Layer1AiPipelineToolsTests.Setting(root, "AI_MODEL") is { } model) options.Model = model;
-        var checker = new AiPairChecker(new DeepSeekClient(http, options));
+        using var ai = LiveAi.Connect(root);
+        var options = ai.Options;
+        var version = Layer1AiPipelineToolsTests.Setting(root, "AI_PROMPT_VERSION") ?? PairCheckPrompt.CurrentVersion;
+        var checker = new AiPairChecker(ai.Client, version);
 
         var rows = new ConcurrentBag<Row>();
         using var meter = AiUsageMeter.Start();
@@ -101,9 +101,10 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
 
         var ordered = rows.OrderBy(r => Array.IndexOf(RiskOrder, r.Pair.Expected)).ThenBy(r => r.Pair.Level)
             .ThenBy(r => r.Pair.A).ThenBy(r => r.Pair.B).ToList();
-        var report = Report(langFolder + "/" + problem + (noClass ? " (2 công cụ, không có dữ liệu cả lớp)" : ""), options.Model, ordered)
+        var report = Report(langFolder + "/" + problem + $", prompt {version}" + (noClass ? " (2 công cụ, không có dữ liệu cả lớp)" : ""), options.Model, ordered)
                      + $"- Số request gửi DeepSeek: {meter.Summary.RequestCount} (trung bình {(double)meter.Summary.RequestCount / ordered.Count:F1} request/cặp).{Environment.NewLine}";
         var dir = Layer1AiPipelineToolsTests.Setting(root, "AI_REPORT_DIR") ?? Path.GetTempPath();
+        Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"ai-pair-check-{langFolder}-{problem}.md");
         File.WriteAllText(path, report, new UTF8Encoding(false));
         output.WriteLine($"Báo cáo: {path}");

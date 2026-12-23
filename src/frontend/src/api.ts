@@ -21,11 +21,16 @@ export interface LineRange { from_line: number; to_line: number }
 
 // Các đoạn (số dòng) AI chỉ ra. ai_explanation là câu trả lời nguyên văn (JSON) của AI;
 // trả null nếu AI chưa chấm xong hoặc không phải JSON (bản giả lập).
-export function aiLinesOf(pair: Pair): LineRange[] | null {
+// b: dòng bài B (prompt v3 trở đi có matched_lines_b); null nếu AI không trả, khi đó không tô bài B.
+export function aiLinesOf(pair: Pair): { a: LineRange[]; b: LineRange[] | null } | null {
   if (pair.ai_status !== 'done' || !pair.ai_explanation) return null
   try {
-    const lines: unknown = JSON.parse(pair.ai_explanation).matched_lines
-    return Array.isArray(lines) ? (lines as LineRange[]) : null
+    const json = JSON.parse(pair.ai_explanation)
+    if (!Array.isArray(json.matched_lines)) return null
+    return {
+      a: json.matched_lines as LineRange[],
+      b: Array.isArray(json.matched_lines_b) ? (json.matched_lines_b as LineRange[]) : null,
+    }
   } catch {
     return null
   }

@@ -26,6 +26,9 @@ public class TemplateDetectResult
     /// <summary>ID AI trả về nhưng không có trong danh sách ứng viên (AI bịa hoặc bị tiêm lệnh) nên bị loại.</summary>
     public List<string> RejectedIds { get; set; } = [];
 
+    /// <summary>ID có thật nhưng nội dung không khớp câu lệnh nào còn lại của code mẫu (AI chọn nhầm hoặc bị lừa) nên không che.</summary>
+    public List<string> NotInTemplateIds { get; set; } = [];
+
     /// <summary>Các vùng cần che: ứng viên liền kề nhau được gộp thành một vùng.</summary>
     public List<CoveredRegion> Regions { get; set; } = [];
 

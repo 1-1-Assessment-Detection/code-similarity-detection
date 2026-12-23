@@ -46,8 +46,8 @@ export default function ComparePage({ scanId, pair, onBack }: Props) {
             </div>
           )}
           <div className="panes">
-            <CodePane title={data.a.name} code={data.a.code} spans={showAi ? aiLines.map(wholeLines) : (data.a.segments ?? [])} />
-            <CodePane title={data.b.name} code={data.b.code} spans={showAi ? aiLines.map(wholeLines) : (data.b.segments ?? [])} />
+            <CodePane title={data.a.name} code={data.a.code} spans={showAi ? aiLines.a.map(wholeLines) : (data.a.segments ?? [])} />
+            <CodePane title={data.b.name} code={data.b.code} spans={showAi ? (aiLines.b ?? []).map(wholeLines) : (data.b.segments ?? [])} />
           </div>
         </>
       )}

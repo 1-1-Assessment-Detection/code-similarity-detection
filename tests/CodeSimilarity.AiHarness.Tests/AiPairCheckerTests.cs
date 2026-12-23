@@ -9,11 +9,54 @@ namespace CodeSimilarity.AiHarness.Tests;
 
 public class AiPairCheckerTests
 {
-    // Bài A có 4 dòng
-    private const string Valid = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
-    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+    // Định dạng của bản prompt đang dùng (có dòng bài B): bài A có 4 dòng, bài B có 3 dòng
+    private const string Valid = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
+    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
 
     private static PairCheckRequest Request() => PairCheckToolsTests.Request();
+
+    // Prompt v3 cũng đòi thêm dòng của bài B (cùng định dạng Valid)
+    private const string ValidV3 = Valid;
+    private const string BadLinesV3 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":2,"to_line":9}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+
+    // v2 chỉ có 3 trường, không có dòng bài B
+    private const string ValidV2 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
+
+    [Fact]
+    public async Task V3_UsesAiLinesForB()
+    {
+        var fake = new FakeDeepSeek().Reply(ValidV3);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v3").CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Equal([new LineRange(1, 3)], result.MatchedLinesB);
+    }
+
+    [Fact]
+    public async Task V2_KeepsLayer1SegmentsForB()
+    {
+        var fake = new FakeDeepSeek().Reply(ValidV2);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v2").CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Equal([new LineRange(1, 2)], result.MatchedLinesB);
+    }
+
+    [Fact]
+    public async Task V3_WrongBLines_RetryMentionsBField()
+    {
+        var fake = new FakeDeepSeek().Reply(BadLinesV3).Reply(ValidV3);
+
+        var run = await new AiPairChecker(fake.CreateClient(), "v3").RunAsync(Request());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal(2, run.Result.Attempts);
+        var retry = Last(Messages(fake, 1)).GetProperty("content").GetString()!;
+        Assert.Contains("matched_lines_b[1]", retry);
+        Assert.Contains("matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến 3", retry);
+    }
 
     private static JsonElement Messages(FakeDeepSeek fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
 
@@ -31,8 +74,8 @@ public class AiPairCheckerTests
         Assert.True(run.Result.Success);
         Assert.Equal("high", run.Result.RiskLevel);
         Assert.Equal([new LineRange(2, 3)], run.Result.MatchedLinesA);
-        Assert.Equal(Request().SegmentsB, run.Result.MatchedLinesB);
-        Assert.Equal("v2", run.Result.PromptVersion);
+        Assert.Equal([new LineRange(1, 3)], run.Result.MatchedLinesB);
+        Assert.Equal(PairCheckPrompt.CurrentVersion, run.Result.PromptVersion);
         Assert.Equal(1, run.Result.Attempts);
         Assert.Contains("đổi tên biến", run.Result.Explanation);
 
@@ -214,8 +257,8 @@ public class AiPairCheckerRegistrationTests
 
 public class AiPairCheckerApiPathTests
 {
-    private const string Valid = """{"risk_level":"low","matched_lines":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
-    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+    private const string Valid = """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
+    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B giống nhau."}""";
 
     [Fact]
     public async Task CheckAsync_RequestWithClassSubmissions_OffersFrequencyTool()

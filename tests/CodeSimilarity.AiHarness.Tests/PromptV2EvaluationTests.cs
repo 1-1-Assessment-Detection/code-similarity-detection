@@ -45,14 +45,9 @@ public class PromptV2EvaluationTests(ITestOutputHelper output)
 
         var labels = LoadLabels(Path.Combine(root, "dataset", "expected_risk.json"));
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
-        var options = new DeepSeekOptions
-        {
-            ApiKey = Layer1AiPipelineToolsTests.Setting(root, "AI_API_KEY")
-                     ?? throw new InvalidOperationException("Thiếu AI_API_KEY trong biến môi trường hoặc .env.local.")
-        };
-        if (Layer1AiPipelineToolsTests.Setting(root, "AI_MODEL") is { } model) options.Model = model;
-        var checker = new AiPairChecker(new DeepSeekClient(http, options));
+        using var ai = LiveAi.Connect(root);
+        var options = ai.Options;
+        var checker = new AiPairChecker(ai.Client);
 
         var allRows = new List<EvalRow>();
         foreach (var lang in langs)

@@ -20,7 +20,7 @@ public sealed record AiAttemptLog(
 public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemptLog> Attempts);
 
 /// <summary>
-/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON 3 trường và phải qua Self-check.
+/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON (v2: 3 trường; v3, v4: 4 trường) và phải qua Self-check.
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
 /// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
@@ -40,6 +40,13 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
         Câu trả lời trước của bạn không qua bước kiểm tra tự động:
         {ERRORS}
         Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}.
+        """;
+
+    // Bản cho prompt có thêm dòng bài B (v3, v4)
+    private const string RetryMessageWithLinesB = """
+        Câu trả lời trước của bạn không qua bước kiểm tra tự động:
+        {ERRORS}
+        Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, matched_lines_b, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}; matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến {LINES_B}.
         """;
 
     private const string FinalAnswerMessage =
@@ -130,7 +137,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
                 return new PairCheckRun(Failed(attemptNo, error), log);
             }
 
-            var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length);
+            var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB);
             var errorText = errors.Count == 0 ? null : string.Join("\n", errors.Select(e => "- " + e));
             log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, errorText,
                 promptTokens, completionTokens, watch.ElapsedMilliseconds, cacheHitTokens));
@@ -138,7 +145,7 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
             if (errorText == null) return new PairCheckRun(Parse(raw, request, attemptNo), log);
 
             values["ERRORS"] = errorText;
-            messages.Add(ChatMessage.User(Fill(RetryMessage, values)));
+            messages.Add(ChatMessage.User(Fill(_prompt.HasLinesB ? RetryMessageWithLinesB : RetryMessage, values)));
         }
 
         return new PairCheckRun(Failed(MaxAttempts,
@@ -150,12 +157,15 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        var matched = root.GetProperty("matched_lines").EnumerateArray()
-            .Select(m => new LineRange(m.GetProperty("from_line").GetInt32(), m.GetProperty("to_line").GetInt32()))
-            .ToList();
-        return new PairCheckResult(true, root.GetProperty("risk_level").GetString()!, matched, request.SegmentsB,
-            root.GetProperty("ai_explanation").GetString()!, _prompt.Version, attempts);
+        // v2 chỉ có dòng bài A: dòng bài B lấy theo đoạn giống của Lớp 1
+        var matchedB = _prompt.HasLinesB ? Ranges(root.GetProperty("matched_lines_b")) : request.SegmentsB;
+        return new PairCheckResult(true, root.GetProperty("risk_level").GetString()!, Ranges(root.GetProperty("matched_lines")),
+            matchedB, root.GetProperty("ai_explanation").GetString()!, _prompt.Version, attempts);
     }
+
+    private static List<LineRange> Ranges(JsonElement lines) => lines.EnumerateArray()
+        .Select(m => new LineRange(m.GetProperty("from_line").GetInt32(), m.GetProperty("to_line").GetInt32()))
+        .ToList();
 
     private PairCheckResult Failed(int attempts, string error) =>
         new(false, "", [], [], "", _prompt.Version, attempts, error);

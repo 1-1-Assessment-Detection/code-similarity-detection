@@ -313,13 +313,15 @@ public class PipelineAiTemplateTests
     [Fact]
     public async Task AiRegions_AreAppliedPerFile_WithWarning()
     {
-        var handler = new Handler(_ => Task.FromResult(Answer("C1")));
+        // "result = 0" có trong template nhưng quá ngắn nên thuật toán không tìm thấy; AI chọn đúng câu đó (C2).
+        // AI chọn câu không có trong template thì hệ thống không che (xem AiTemplateDetectorGuardTests).
+        var handler = new Handler(_ => Task.FromResult(Answer("C2")));
 
-        var output = await AnalysisPipeline.RunAsync(Files(2), Sources.ForeignTemplate, "python", Detector(handler));
+        var output = await AnalysisPipeline.RunAsync(Files(2), Sources.ForeignTemplate + "result = 0\n", "python", Detector(handler));
 
         Assert.Equal(2, handler.Calls);
         Assert.Equal(["f1", "f2"], output.AiTemplateRegions.Keys.Order());
-        Assert.Equal(new CodeSpan(1, 0, 1, 18), Assert.Single(output.AiTemplateRegions["f1"])); // "def total(values):"
+        Assert.Equal(new CodeSpan(2, 4, 2, 14), Assert.Single(output.AiTemplateRegions["f1"])); // "result = 0"
         Assert.All(output.Warnings, w => Assert.Contains("AI đã tìm thấy 1 vùng", w));
     }
 

@@ -43,14 +43,10 @@ public class AiPairCheckerLiveTests(ITestOutputHelper output)
         // Đi đúng đường API: code cả lớp nằm trong request, gọi qua CheckAsync
         request = request with { ClassSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList() };
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
-        var options = new DeepSeekOptions
-        {
-            ApiKey = Layer1AiPipelineToolsTests.Setting(root, "AI_API_KEY") ?? throw new InvalidOperationException("Thiếu AI_API_KEY.")
-        };
-        if (Layer1AiPipelineToolsTests.Setting(root, "AI_MODEL") is { } model) options.Model = model;
+        using var ai = LiveAi.Connect(root);
+        var options = ai.Options;
 
-        var result = await new AiPairChecker(new DeepSeekClient(http, options)).CheckAsync(request);
+        var result = await new AiPairChecker(ai.Client).CheckAsync(request);
         var attempts = result.AttemptLogs ?? [];
 
         output.WriteLine($"Cặp {request.NameA} / {request.NameB}, Lớp 1 = {request.Similarity}%, model = {options.Model}, kỳ vọng = {expected}");

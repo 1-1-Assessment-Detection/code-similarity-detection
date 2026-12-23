@@ -255,4 +255,44 @@ public class SelfCheckTests
         Assert.Contains("bảng chữ Latin", error);
         Assert.Contains(firstForeignChar, error, StringComparison.Ordinal);
     }
+
+    // matched_lines_b (prompt v3): dòng của bài B, kiểm theo số dòng bài B
+    private const int LinesB = 3;
+
+    private static string JsonWithB(string linesBJson) =>
+        $$"""{"risk_level":"medium","matched_lines":[{"from_line":2,"to_line":4}],"matched_lines_b":{{linesBJson}},"ai_explanation":{{JsonSerializer.Serialize(VietnameseExplanation)}}}""";
+
+    private static IReadOnlyList<string> ValidateWithB(string json) =>
+        SelfCheck.Validate(json, LinesA, LinesB, requireLinesB: true);
+
+    [Fact]
+    public void LinesB_Valid_HasNoErrors() =>
+        Assert.Empty(ValidateWithB(JsonWithB("""[{"from_line":1,"to_line":3}]""")));
+
+    [Fact]
+    public void LinesB_EmptyArray_IsValid() =>
+        Assert.Empty(ValidateWithB(JsonWithB("[]")));
+
+    [Fact]
+    public void LinesB_Missing_WhenRequired_ReportsMissingField()
+    {
+        var error = Assert.Single(ValidateWithB(Json()));
+        Assert.Equal("Thiếu trường \"matched_lines_b\".", error);
+    }
+
+    [Fact]
+    public void LinesB_OutOfRangeOfB_ReportsBLineCount()
+    {
+        // 4..5 vẫn nằm trong bài A (5 dòng) nhưng vượt bài B (3 dòng)
+        var error = Assert.Single(ValidateWithB(JsonWithB("""[{"from_line":4,"to_line":5}]""")));
+        Assert.Contains("matched_lines_b[1]", error);
+        Assert.Contains("<= 3 (số dòng bài B)", error);
+    }
+
+    [Fact]
+    public void LinesB_NotRequired_IsExtraField()
+    {
+        var error = Assert.Single(Validate(JsonWithB("[]")));
+        Assert.Equal("Thừa trường \"matched_lines_b\".", error);
+    }
 }

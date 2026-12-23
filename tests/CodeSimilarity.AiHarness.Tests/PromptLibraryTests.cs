@@ -15,6 +15,57 @@ public class PromptLibraryTests
     }
 
     [Fact]
+    public void PairCheckV3_English_HasSamePlaceholdersAsV2()
+    {
+        var v2 = PairCheckPrompt.Load("v2");
+        var v3 = PairCheckPrompt.Load("v3");
+        string[] Holes(string text) => System.Text.RegularExpressions.Regex.Matches(text, @"\{[A-Z_]+\}")
+            .Select(m => m.Value).Distinct().Order().ToArray();
+
+        Assert.Equal(Holes(v2.System), Holes(v3.System));
+        Assert.Equal(Holes(v2.User), Holes(v3.User));
+        // Vẫn dặn AI dùng đúng tên 3 công cụ và giải thích bằng tiếng Việt
+        foreach (var tool in new[] { "xem_doan_giong", "xem_code_mau_giang_vien", "dem_tan_suat_ca_lop" })
+            Assert.Contains(tool, v3.System);
+        Assert.Contains("Vietnamese", v3.System);
+    }
+
+    [Fact]
+    public void PairCheckV3_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v3").HasLinesB);
+
+    // Bản đang chạy thật phải trả cả dòng của bài B để FE tô được bài B
+    [Fact]
+    public void CurrentVersion_AsksForLinesB() => Assert.True(PairCheckPrompt.Load(PairCheckPrompt.CurrentVersion).HasLinesB);
+
+    [Fact]
+    public void PairCheckV4_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v4").HasLinesB);
+
+    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 2 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng)
+    // và đổi phần định dạng trả lời (thêm matched_lines_b)
+    [Fact]
+    public void PairCheckV4_IsV2WithRulesAddedAndLinesB()
+    {
+        var v2 = PairCheckPrompt.Load("v2");
+        var v4 = PairCheckPrompt.Load("v4");
+        const string format = "ĐỊNH DẠNG TRẢ LỜI";
+        var v4Rules = v4.System[..v4.System.IndexOf(format)].Split('\n');
+
+        Assert.Equal(v2.User, v4.User);
+        var next = 0;
+        foreach (var line in v2.System[..v2.System.IndexOf(format)].Split('\n'))
+        {
+            next = Array.IndexOf(v4Rules, line, next) + 1;
+            Assert.True(next > 0, $"v4 thiếu dòng của v2: {line}");
+        }
+        Assert.Contains("Code vô nghĩa chỉ có ở MỘT bài", v4.System);
+        Assert.Contains("Đoạn chưa kiểm tra tần suất thì không được dùng làm bằng chứng", v4.System);
+        Assert.Contains("\"matched_lines_b\"", v4.System[v4.System.IndexOf(format)..]);
+    }
+
+    [Fact]
+    public void PairCheckV2_DoesNotAskForLinesB() => Assert.False(PairCheckPrompt.Load("v2").HasLinesB);
+
+    [Fact]
     public void PairCheckV1_IsKeptForHistory()
     {
         Assert.Contains("risk_level", PromptLibrary.Load("PairCheck/v1/system.txt"));
