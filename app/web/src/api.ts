@@ -1,0 +1,60 @@
+// Gọi backend qua proxy /api của Vite. API /api/v1/portal chưa có đăng nhập.
+const BASE = '/api/v1/portal'
+
+export interface Project { id: string; name: string }
+
+export interface ApiKey {
+  id: string
+  name: string
+  project: Project
+  public_id: string
+  masked_key: string        // csd-7f3a•••••9c2e
+  created_at: string
+  last_used_at: string | null
+}
+
+// secret: khóa đầy đủ, chỉ có trong phản hồi tạo khóa
+export interface CreatedKey { key: ApiKey; secret: string }
+
+export type Range = 'today' | '7d' | '30d'
+
+export interface Usage {
+  range: Range
+  bucket: 'hour' | 'day'
+  totals: { requests: number; submissions_processed: number; ai_tokens: number }
+  keys: { id: string; name: string; revoked: boolean }[]      // id "legacy" = khóa cấu hình cũ
+  series: { start: string; by_key: Record<string, number>; by_endpoint: Record<string, number> }[]
+  endpoints: { endpoint: string; requests: number; succeeded: number; failed: number }[]
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(BASE + path, {
+    ...init,
+    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.message ?? `Lỗi ${res.status}, thử lại sau.`)
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+export const listProjects = () => call<Project[]>('/projects')
+
+export const listKeys = (projectId?: string) =>
+  call<ApiKey[]>('/keys' + (projectId ? `?project_id=${projectId}` : ''))
+
+export const createKey = (name: string, projectId: string) =>
+  call<CreatedKey>('/keys', { method: 'POST', body: JSON.stringify({ name, project_id: projectId }) })
+
+export const renameKey = (id: string, name: string) =>
+  call<ApiKey>(`/keys/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) })
+
+export const revokeKey = (id: string) => call<void>(`/keys/${id}`, { method: 'DELETE' })
+
+export function getUsage(q: { range: Range; projectId?: string; keyId?: string }) {
+  const params = new URLSearchParams({ range: q.range })
+  if (q.projectId) params.set('project_id', q.projectId)
+  if (q.keyId) params.set('key_id', q.keyId)
+  return call<Usage>('/usage?' + params)
+}
