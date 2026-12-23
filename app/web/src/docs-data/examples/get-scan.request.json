@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/similarity/scans/scan_2026_001",
+  "headers": {
+    "X-API-Key": "REPLACE_WITH_API_KEY"
+  }
+}

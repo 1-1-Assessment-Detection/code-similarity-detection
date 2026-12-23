@@ -1,0 +1,115 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "CodeSimilarity.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/similarity/scans": {
+      "post": {
+        "tags": [
+          "Scans"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScanRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScanRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/similarity/scans/{scanId}": {
+      "get": {
+        "tags": [
+          "Scans"
+        ],
+        "parameters": [
+          {
+            "name": "scanId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateScanRequest": {
+        "required": [
+          "assignment_id",
+          "language",
+          "template_code",
+          "submissions"
+        ],
+        "type": "object",
+        "properties": {
+          "assignment_id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "template_code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionDto"
+            }
+          }
+        }
+      },
+      "SubmissionDto": {
+        "required": [
+          "submission_id",
+          "student_id",
+          "source_code"
+        ],
+        "type": "object",
+        "properties": {
+          "submission_id": {
+            "type": "string"
+          },
+          "student_id": {
+            "type": "string"
+          },
+          "source_code": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

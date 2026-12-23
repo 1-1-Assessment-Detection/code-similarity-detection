@@ -32,3 +32,24 @@ export function toCsv(usage: Usage, keyNames: Record<string, string>): string {
   }
   return lines.join('\n')
 }
+
+interface SchemaProp { type?: string | string[]; items?: SchemaProp; $ref?: string }
+interface OpenApi { components?: { schemas?: Record<string, { required?: string[]; properties?: Record<string, SchemaProp> }> } }
+
+export interface Field { name: string; type: string; required: boolean }
+
+// Danh sách trường của một schema trong openapi.json. Trường cho phép null coi là không bắt buộc.
+export function fieldsOf(openapi: OpenApi, schemaName: string): Field[] {
+  const schema = openapi.components?.schemas?.[schemaName]
+  if (!schema) return []
+  const typeOf = (p: SchemaProp): string => {
+    if (p.$ref) return p.$ref.split('/').pop()!
+    const t = [p.type ?? 'object'].flat().filter(x => x !== 'null')[0] ?? 'object'
+    return t === 'array' && p.items ? `${typeOf(p.items)}[]` : t
+  }
+  return Object.entries(schema.properties ?? {}).map(([name, p]) => ({
+    name,
+    type: typeOf(p),
+    required: (schema.required ?? []).includes(name) && ![p.type].flat().includes('null'),
+  }))
+}

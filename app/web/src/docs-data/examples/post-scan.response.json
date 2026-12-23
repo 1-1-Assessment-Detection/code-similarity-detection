@@ -1,0 +1,7 @@
+{
+  "http_status": 202,
+  "body": {
+    "scan_id": "scan_2026_001",
+    "status": "processing"
+  }
+}

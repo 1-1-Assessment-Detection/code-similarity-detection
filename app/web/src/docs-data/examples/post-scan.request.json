@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "path": "/api/v1/similarity/scans",
+  "headers": {
+    "Content-Type": "application/json",
+    "X-API-Key": "REPLACE_WITH_API_KEY"
+  },
+  "body": {
+    "assignment_id": "BT01",
+    "language": "python",
+    "template_code": "import sys\n",
+    "submissions": [
+      {
+        "submission_id": "sub_001",
+        "student_id": "SV01",
+        "source_code": "import sys\n\ndef square(n):\n    return n * n\n"
+      },
+      {
+        "submission_id": "sub_014",
+        "student_id": "SV14",
+        "source_code": "import sys\n\ndef square(value):\n    return value * value\n"
+      }
+    ]
+  }
+}

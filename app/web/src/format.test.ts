@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatDate, formatNumber, shortId, toCsv } from './format.ts'
+import { fieldsOf, formatDate, formatNumber, shortId, toCsv } from './format.ts'
 import type { Usage } from './api.ts'
 
 test('shortId giữ 8 ký tự đầu và 8 ký tự cuối', () => {
@@ -33,4 +33,20 @@ test('toCsv mỗi mốc × khóa một dòng, bọc ngoặc kép giá trị có 
     toCsv(usage as unknown as Usage, { A: 'nhom-1.2, prod' }),
     'Mốc thời gian,Khóa,Số yêu cầu\n2026-12-24 06:00,"nhom-1.2, prod",3',
   )
+})
+
+test('fieldsOf đọc trường từ schema, mảng ghi kiểu[], cho phép null thì không bắt buộc', () => {
+  const openapi = { components: { schemas: { CreateScanRequest: {
+    required: ['language', 'template_code'],
+    properties: {
+      language: { type: 'string' },
+      template_code: { type: ['null', 'string'] },
+      submissions: { type: 'array', items: { type: 'object' } },
+    },
+  } } } }
+  assert.deepEqual(fieldsOf(openapi, 'CreateScanRequest'), [
+    { name: 'language', type: 'string', required: true },
+    { name: 'template_code', type: 'string', required: false },
+    { name: 'submissions', type: 'object[]', required: false },
+  ])
 })
