@@ -1,30 +1,55 @@
+using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
+using CodeSimilarity.Api.Services.Portal;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
 
 namespace CodeSimilarity.Api.Filters;
 
-// Xác thực header X-API-Key so với cấu hình CSD-API-KEY:Key. Sai/thiếu -> 401.
-public class ApiKeyFilter(IConfiguration config) : IAsyncActionFilter
+// Xác thực header X-API-Key: khớp khóa cấu hình CSD-API-KEY:Key, hoặc khóa còn hiệu lực trong bảng api_keys. Sai/thiếu -> 401.
+// Qua cổng thì HttpContext.Items[KeyIdItem] = id khóa trong DB (null = khóa cấu hình).
+public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncActionFilter
 {
+    public const string KeyIdItem = "api_key_id";
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var expected = config["CSD-API-KEY:Key"];
         var provided = context.HttpContext.Request.Headers["X-API-Key"].ToString();
 
-        var ok = !string.IsNullOrEmpty(expected)
+        if (!string.IsNullOrEmpty(expected)
             && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
                 System.Text.Encoding.UTF8.GetBytes(expected),
-                System.Text.Encoding.UTF8.GetBytes(provided));
-
-        if (!ok)
+                System.Text.Encoding.UTF8.GetBytes(provided)))
         {
-            context.Result = new ObjectResult(new ErrorResponse("unauthorized", "Thiếu hoặc sai API key."))
-            {
-                StatusCode = StatusCodes.Status401Unauthorized
-            };
+            context.HttpContext.Items[KeyIdItem] = null;
+            await next();
             return;
         }
-        await next();
+
+        if (provided.StartsWith(ApiKeys.SecretPrefix, StringComparison.Ordinal))
+        {
+            var hash = ApiKeys.Hash(provided);
+            var keyId = await db.ApiKeys.Where(k => k.KeyHash == hash && k.RevokedAt == null)
+                .Select(k => (Guid?)k.Id).FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+            if (keyId != null)
+            {
+                context.HttpContext.Items[KeyIdItem] = keyId;
+                await next();
+                return;
+            }
+        }
+
+        context.Result = new ObjectResult(new ErrorResponse("unauthorized", "Thiếu hoặc sai API key."))
+        {
+            StatusCode = StatusCodes.Status401Unauthorized
+        };
     }
+}
+
+public static class ApiKeyHttpContextExtensions
+{
+    /// <summary>Id khóa trong DB đã qua cổng X-API-Key; null = khóa cấu hình cũ (hoặc chưa qua cổng).</summary>
+    public static Guid? ApiKeyId(this HttpContext http) => http.Items[ApiKeyFilter.KeyIdItem] as Guid?;
 }
