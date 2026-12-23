@@ -126,6 +126,37 @@ h3 { font-size: 16px; font-weight: 600; color: var(--text-heading); }
 .ok { color: var(--green); }
 
 /* Điện thoại: thanh bên thành thanh trên cùng */
+/* Usage (Figma 01) */
+.link-btn { color: var(--text-secondary); font-weight: 500; padding: 0 4px; height: 39px; }
+.link-btn:hover { color: var(--text-heading); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.stat strong { font-size: 30px; line-height: 36px; font-weight: 600; color: var(--text-heading); }
+.stat small { font-size: 13px; color: var(--text-muted); margin-left: 4px; }
+.section-title { margin-top: 0; }
+.chart-card { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.chart-head { display: flex; align-items: center; gap: 12px; }
+.chart-head h3 { font-size: 15px; }
+.segmented { display: flex; padding: 3px; border-radius: 16px; background: var(--bg-primary); flex-shrink: 0; }
+.segmented button { padding: 6px 12px; border-radius: 14px; font-size: 12px; color: var(--text-secondary); }
+.segmented button.on { background: var(--bg-active); color: var(--text-primary); font-weight: 600; }
+.chart { position: relative; }
+.chart svg { display: block; }
+.chart-tick { font-size: 12px; fill: var(--text-muted); }
+.chart-empty { position: absolute; inset: 0 0 30px 34px; display: grid; place-items: center; color: var(--text-muted); pointer-events: none; }
+.chart-tip { position: absolute; top: 8px; width: 180px; padding: 10px 12px; border-radius: 10px; background: var(--bg-primary);
+  border: 1px solid var(--border-divider); font-size: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.chart-tip strong { color: var(--text-heading); }
+.chart-tip-row { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+.chart-tip-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-tip-row b { color: var(--text-primary); font-weight: 600; }
+.chart-tip-row.total { border-top: 1px solid var(--border-divider); padding-top: 6px; }
+.chart-tip-row i, .legend i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--text-secondary); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.table .w-half { width: 50%; }
+.table .endpoint { font-size: 13px; color: var(--text-primary); }
+
 @media (max-width: 760px) {
   .app { flex-direction: column; }
   .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; gap: 10px; }
@@ -136,4 +167,7 @@ h3 { font-size: 16px; font-weight: 600; color: var(--text-heading); }
   .page-head { flex-direction: column; gap: 14px; }
   h1 { font-size: 26px; }
   .toolbar .grow { display: none; }
+  .stats { grid-template-columns: 1fr; }
+  .chart-head { flex-wrap: wrap; }
+  .table .w-half { width: auto; }
 }
