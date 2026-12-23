@@ -72,6 +72,18 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
         return NoContent();
     }
 
+    // range: today | 7d | 30d; key_id: id khóa hoặc "legacy" (khóa cấu hình cũ)
+    [HttpGet("usage")]
+    public async Task<IActionResult> Usage([FromQuery] string range = "today", [FromQuery(Name = "project_id")] Guid? projectId = null,
+        [FromQuery(Name = "key_id")] string? keyId = null, CancellationToken ct = default)
+    {
+        if (!UsageReport.IsRange(range))
+            return BadRequest(new ErrorResponse("bad_request", "range chỉ nhận today, 7d hoặc 30d."));
+        if (keyId != null && keyId != ApiKeys.LegacyId && !Guid.TryParse(keyId, out _))
+            return BadRequest(new ErrorResponse("bad_request", "key_id không hợp lệ."));
+        return Ok(await UsageReport.BuildAsync(db, range, projectId, keyId, time.GetUtcNow(), ct));
+    }
+
     private Task<ApiKey?> ActiveKeyAsync(Guid id, CancellationToken ct) =>
         db.ApiKeys.Include(k => k.Project).FirstOrDefaultAsync(k => k.Id == id && k.RevokedAt == null, ct);
 

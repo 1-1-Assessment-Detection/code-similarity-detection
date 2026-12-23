@@ -1,0 +1,156 @@
+using System.Net;
+using System.Text.Json;
+using CodeSimilarity.Api.Models;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CodeSimilarity.Api.Tests;
+
+/// <summary>Đồng hồ cố định cho test.</summary>
+public sealed class FixedTime(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+/// <summary>GET /api/v1/portal/usage. Giờ cố định 2026-12-24 05:00 UTC = 12:00 giờ Việt Nam.</summary>
+public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
+{
+    private const string Create = "POST /api/v1/similarity/scans";
+    private const string Get = "GET /api/v1/similarity/scans/{scanId}";
+    private static readonly DateTimeOffset Now = new(2026, 12, 24, 5, 0, 0, TimeSpan.Zero);
+
+    private HttpClient Client() => Factory(services: s => s.AddSingleton<TimeProvider>(new FixedTime(Now))).Client(null);
+
+    private async Task<JsonElement> UsageAsync(string query = "") =>
+        await (await Client().GetAsync($"/api/v1/portal/usage{query}")).JsonOf();
+
+    private async Task RequestsAsync(params (Guid? Key, string Endpoint, int Status, DateTimeOffset At)[] rows)
+    {
+        await using var ctx = Db.Context();
+        ctx.ApiRequests.AddRange(rows.Select(r => new ApiRequest
+        {
+            ApiKeyId = r.Key, Method = r.Endpoint.Split(' ')[0], Endpoint = r.Endpoint, StatusCode = r.Status, CreatedAt = r.At,
+        }));
+        await ctx.SaveChangesAsync();
+    }
+
+    private async Task ScanAsync(Guid? key, ScanStatus status, int submissions, string? pipelineConfig, DateTimeOffset at)
+    {
+        var scan = Data.Scan(status);
+        scan.ApiKeyId = key;
+        scan.CreatedAt = at;
+        scan.PipelineConfig = pipelineConfig;
+        for (var i = 0; i < submissions; i++) scan.AddSubmission($"s{i}");
+        await Db.SaveAsync(scan);
+    }
+
+    private static string Tokens(int prompt, int completion) =>
+        $$$"""{"ai_usage":{"request_count":1,"prompt_tokens":{{{prompt}}},"completion_tokens":{{{completion}}},"duration_ms":5}}""";
+
+    private static int Sum(JsonElement series, string group) =>
+        series.EnumerateArray().Sum(b => b.GetProperty(group).EnumerateObject().Sum(p => p.Value.GetInt32()));
+
+    [Fact]
+    public async Task Totals_CountRequestsSubmissionsAndTokens()
+    {
+        var (_, key) = await Db.SeedKeyAsync();
+        await RequestsAsync((key.Id, Create, 202, Now.AddHours(-1)), (key.Id, Create, 202, Now.AddHours(-2)),
+            (key.Id, Get, 404, Now.AddMinutes(-5)), (key.Id, Get, 200, Now.AddDays(-1)));
+        await ScanAsync(key.Id, ScanStatus.Done, 2, Tokens(100, 20), Now.AddHours(-1));
+        await ScanAsync(key.Id, ScanStatus.Processing, 3, null, Now.AddHours(-2));
+
+        var json = await UsageAsync();
+
+        Assert.Equal(("today", "hour"), (json.Text("range"), json.Text("bucket")));
+        var totals = json.GetProperty("totals");
+        Assert.Equal((3, 2, 120L), (totals.GetProperty("requests").GetInt32(), totals.GetProperty("submissions_processed").GetInt32(),
+            totals.GetProperty("ai_tokens").GetInt64()));
+        var endpoints = json.GetProperty("endpoints").EnumerateArray()
+            .ToDictionary(e => e.Text("endpoint"), e => (e.GetProperty("requests").GetInt32(), e.GetProperty("succeeded").GetInt32(), e.GetProperty("failed").GetInt32()));
+        Assert.Equal((2, 2, 0), endpoints[Create]);
+        Assert.Equal((1, 0, 1), endpoints[Get]);
+        Assert.Equal(3, Sum(json.GetProperty("series"), "by_key"));
+        Assert.Equal(3, Sum(json.GetProperty("series"), "by_endpoint"));
+    }
+
+    [Fact]
+    public async Task ScanWithoutAiUsage_CountsZeroTokens()
+    {
+        await ScanAsync(null, ScanStatus.Done, 1, null, Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Done, 1, "{}", Now.AddHours(-1));
+
+        var totals = (await UsageAsync()).GetProperty("totals");
+        Assert.Equal((0L, 2), (totals.GetProperty("ai_tokens").GetInt64(), totals.GetProperty("submissions_processed").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Buckets_UseVietnamTime()
+    {
+        await RequestsAsync((null, Get, 200, new DateTimeOffset(2026, 12, 23, 23, 30, 0, TimeSpan.Zero)),   // 06:30 VN ngày 24
+            (null, Get, 200, new DateTimeOffset(2026, 12, 23, 16, 30, 0, TimeSpan.Zero)));                // 23:30 VN ngày 23
+
+        var json = await UsageAsync("?range=today");
+
+        var series = json.GetProperty("series").EnumerateArray().ToList();
+        Assert.Equal(24, series.Count);
+        Assert.Equal("2026-12-24T00:00:00+07:00", series[0].Text("start"));
+        Assert.Equal("2026-12-24T06:00:00+07:00", series[6].Text("start"));
+        Assert.Equal(1, series[6].GetProperty("by_key").GetProperty("legacy").GetInt32());
+        Assert.Equal(1, json.GetProperty("totals").GetProperty("requests").GetInt32());
+    }
+
+    [Fact]
+    public async Task SevenDays_HasDailyBuckets()
+    {
+        await RequestsAsync((null, Get, 200, new DateTimeOffset(2026, 12, 17, 18, 0, 0, TimeSpan.Zero)),  // 01:00 VN ngày 18
+            (null, Get, 200, new DateTimeOffset(2026, 12, 17, 16, 0, 0, TimeSpan.Zero)));                // 23:00 VN ngày 17: ngoài khoảng
+
+        var json = await UsageAsync("?range=7d");
+
+        Assert.Equal("day", json.Text("bucket"));
+        var series = json.GetProperty("series").EnumerateArray().ToList();
+        Assert.Equal(7, series.Count);
+        Assert.Equal("2026-12-18T00:00:00+07:00", series[0].Text("start"));
+        Assert.Equal(1, series[0].GetProperty("by_key").GetProperty("legacy").GetInt32());
+        Assert.Equal(30, (await UsageAsync("?range=30d")).GetProperty("series").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task FiltersByKeyAndProject()
+    {
+        var (_, a) = await Db.SeedKeyAsync("a", "Nhóm 1.2");
+        var (_, b) = await Db.SeedKeyAsync("b", "Dự án mặc định");
+        await RequestsAsync((a.Id, Get, 200, Now.AddHours(-1)), (b.Id, Get, 200, Now.AddHours(-1)), (null, Get, 200, Now.AddHours(-1)));
+        await ScanAsync(a.Id, ScanStatus.Done, 1, Tokens(10, 0), Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Done, 1, Tokens(5, 0), Now.AddHours(-1));
+        Guid nhom;
+        await using (var ctx = Db.Context()) nhom = ctx.ApiProjects.Single(p => p.Name == "Nhóm 1.2").Id;
+
+        int Requests(JsonElement j) => j.GetProperty("totals").GetProperty("requests").GetInt32();
+        var byA = await UsageAsync($"?key_id={a.Id}");
+        Assert.Equal(1, Requests(byA));
+        Assert.Equal(10L, byA.GetProperty("totals").GetProperty("ai_tokens").GetInt64());
+        Assert.Equal(1, Requests(await UsageAsync("?key_id=legacy")));
+        var byProject = await UsageAsync($"?project_id={nhom}");
+        Assert.Equal(1, Requests(byProject));
+        Assert.Equal(10L, byProject.GetProperty("totals").GetProperty("ai_tokens").GetInt64());
+        Assert.Equal(3, Requests(await UsageAsync()));
+    }
+
+    [Fact]
+    public async Task RevokedKey_StillShownInKeys()
+    {
+        var (_, revoked) = await Db.SeedKeyAsync("cu", revokedAt: Now.AddHours(-3));
+        await RequestsAsync((revoked.Id, Get, 200, Now.AddHours(-4)), (null, Get, 200, Now.AddHours(-1)));
+
+        var keys = (await UsageAsync()).GetProperty("keys").EnumerateArray()
+            .ToDictionary(k => k.Text("id"), k => (k.Text("name"), k.GetProperty("revoked").GetBoolean()));
+        Assert.Equal(("cu", true), keys[revoked.Id.ToString()]);
+        Assert.Equal(("Khóa cũ (cấu hình)", false), keys["legacy"]);
+    }
+
+    [Fact]
+    public async Task UnknownRange_IsBadRequest()
+    {
+        await (await Client().GetAsync("/api/v1/portal/usage?range=1y")).AssertError(HttpStatusCode.BadRequest, "bad_request");
+    }
+}

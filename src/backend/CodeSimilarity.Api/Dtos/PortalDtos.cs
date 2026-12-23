@@ -29,3 +29,35 @@ public record RenameKeyRequest(
 public record CreatedKeyResponse(
     [property: JsonPropertyName("key")] ApiKeyDto Key,
     [property: JsonPropertyName("secret")] string Secret);
+
+// GET /api/v1/portal/usage. Mốc thời gian theo giờ Việt Nam (UTC+7); khóa cấu hình cũ có id "legacy".
+public record UsageResponse(
+    [property: JsonPropertyName("range")] string Range,
+    [property: JsonPropertyName("bucket")] string Bucket,                       // hour | day
+    [property: JsonPropertyName("totals")] UsageTotals Totals,
+    [property: JsonPropertyName("keys")] List<UsageKeyDto> Keys,
+    [property: JsonPropertyName("series")] List<UsageBucketDto> Series,
+    [property: JsonPropertyName("endpoints")] List<EndpointUsageDto> Endpoints);
+
+public record UsageTotals(
+    [property: JsonPropertyName("requests")] int Requests,
+    [property: JsonPropertyName("submissions_processed")] int SubmissionsProcessed,
+    [property: JsonPropertyName("ai_tokens")] long AiTokens);
+
+public record UsageKeyDto(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("revoked")] bool Revoked);
+
+// start dạng 2026-12-24T06:00:00+07:00; by_key: id khóa -> số request; by_endpoint: endpoint -> số request
+public record UsageBucketDto(
+    [property: JsonPropertyName("start")] string Start,
+    [property: JsonPropertyName("by_key")] Dictionary<string, int> ByKey,
+    [property: JsonPropertyName("by_endpoint")] Dictionary<string, int> ByEndpoint);
+
+// succeeded = mã 2xx, failed = còn lại
+public record EndpointUsageDto(
+    [property: JsonPropertyName("endpoint")] string Endpoint,
+    [property: JsonPropertyName("requests")] int Requests,
+    [property: JsonPropertyName("succeeded")] int Succeeded,
+    [property: JsonPropertyName("failed")] int Failed);
