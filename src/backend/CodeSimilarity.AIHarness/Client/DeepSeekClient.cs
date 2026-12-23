@@ -23,7 +23,8 @@ public class DeepSeekClient
 
         _http = http;
         _options = options;
-        _http.BaseAddress ??= new Uri(options.BaseUrl);
+        // Thêm "/" cuối để giữ phần đường dẫn của địa chỉ (vd. ".../v1" của 9router) khi ghép "chat/completions"
+        _http.BaseAddress ??= new Uri(options.BaseUrl.TrimEnd('/') + "/");
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
     }
 
@@ -68,7 +69,7 @@ public class DeepSeekClient
         Usage? usage = null;
         try
         {
-            using var response = await _http.PostAsJsonAsync("/chat/completions", request, cancellationToken);
+            using var response = await _http.PostAsJsonAsync("chat/completions", request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -94,6 +95,9 @@ public class DeepSeekClient
         [JsonPropertyName("model")] public string Model { get; set; } = "";
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
         [JsonPropertyName("messages")] public IReadOnlyList<ChatMessage> Messages { get; set; } = [];
+
+        // Chờ một khối JSON; 9router mặc định trả từng mẩu nếu không ghi rõ
+        [JsonPropertyName("stream")] public bool Stream => false;
 
         [JsonPropertyName("tools")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
