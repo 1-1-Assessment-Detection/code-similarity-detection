@@ -6,13 +6,13 @@ using Xunit.Abstractions;
 
 namespace CodeSimilarity.AiHarness.Tests;
 
-/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi AI thật. Kết nối qua 9router hoặc DeepSeek, xem <see cref="LiveAi"/>.</summary>
+/// <summary>Chỉ chạy khi đặt RUN_AI_TESTS=1, vì gọi AI thật. Cấu hình AI xem <see cref="LiveAi"/>.</summary>
 public sealed class AiTheoryAttribute : TheoryAttribute
 {
     public AiTheoryAttribute()
     {
         if (Environment.GetEnvironmentVariable("RUN_AI_TESTS") != "1")
-            Skip = "Đặt RUN_AI_TESTS=1 để chạy test gọi DeepSeek thật.";
+            Skip = "Đặt RUN_AI_TESTS=1 để chạy test gọi AI thật.";
     }
 }
 

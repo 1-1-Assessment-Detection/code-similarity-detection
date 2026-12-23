@@ -81,4 +81,36 @@ public class DeepSeekClientTests
         var fake = new FakeDeepSeek().Fail(System.Net.HttpStatusCode.InternalServerError);
         await Assert.ThrowsAsync<HttpRequestException>(() => fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]));
     }
+
+    // 9router (và các dịch vụ chuẩn OpenAI khác) nhận ở "<địa chỉ>/v1/chat/completions"
+    [Theory]
+    [InlineData(null, "https://ai.test/v1/chat/completions")]
+    [InlineData("https://router.example/v1", "https://router.example/v1/chat/completions")]
+    [InlineData("https://router.example/v1/", "https://router.example/v1/chat/completions")]
+    public async Task CompleteAsync_KeepsPathOfBaseUrl(string? baseUrl, string expected)
+    {
+        var fake = new FakeDeepSeek().Reply("ok");
+        await fake.CreateClient(baseUrl).CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.Equal(expected, fake.Urls.Single().ToString());
+    }
+
+    // 9router mặc định trả từng mẩu nếu không ghi "stream": false, còn client chờ một khối JSON
+    [Fact]
+    public async Task CompleteAsync_AsksForSingleResponse()
+    {
+        var fake = new FakeDeepSeek().Reply("ok");
+        await fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.False(fake.Requests.Single().RootElement.GetProperty("stream").GetBoolean());
+    }
+
+    // Không còn địa chỉ ghi sẵn trong code: thiếu địa chỉ thì báo ngay khi tạo client
+    [Fact]
+    public void MissingBaseUrl_Throws()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new DeepSeekClient(new HttpClient(), new DeepSeekOptions { ApiKey = "k", Model = "m" }));
+        Assert.Contains("AIProvider:BaseUrl", error.Message);
+    }
 }

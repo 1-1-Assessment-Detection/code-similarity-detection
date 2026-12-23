@@ -59,9 +59,9 @@ public class Program
                 .MapEnum<Models.RiskLevel>("risk_level"))
             .UseSnakeCaseNamingConvention());
 
-        // AI nhận diện template (DeepSeek): chỉ bật khi đã cấu hình AIProvider:DEEPSEEK-API-KEY, không có thì bỏ qua bước AI
-        var aiOptions = builder.Configuration.GetSection("AIProvider").Get<DeepSeekOptions>();
-        if (!string.IsNullOrWhiteSpace(aiOptions?.ApiKey))
+        // AI (Lớp 1 tìm template, Lớp 2 chấm cặp): chỉ bật khi đã cấu hình AIProvider:ApiKey (kèm BaseUrl; không ghi Model thì dùng cds-combo)
+        var aiOptions = DeepSeekOptions.FromConfiguration(builder.Configuration.GetSection("AIProvider"));
+        if (aiOptions != null)
         {
             builder.Services.AddSingleton(aiOptions);
             builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));

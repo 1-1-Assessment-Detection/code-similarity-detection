@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace CodeSimilarity.AiHarness.Tests;
 
 /// <summary>
-/// Gọi DeepSeek thật (chỉ chạy khi RUN_AI_TESTS=1): AI Lớp 2 chấm vài cặp có nhãn trong dataset/cplusplus/problem_1.
+/// Gọi AI thật (chỉ chạy khi RUN_AI_TESTS=1): AI Lớp 2 chấm vài cặp có nhãn trong dataset/cplusplus/problem_1.
 /// Dữ liệu gửi AI đi qua đúng luồng Lớp 1 (bỏ template, bỏ comment, tìm đoạn trùng) và gọi qua CheckAsync như API; AI có đủ 3 công cụ.
 /// </summary>
 [Trait("Category", "AI")]

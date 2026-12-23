@@ -10,9 +10,14 @@ public sealed class FakeDeepSeek : HttpMessageHandler
 {
     private readonly Queue<(HttpStatusCode Status, string Body)> _responses = new();
     public List<JsonDocument> Requests { get; } = [];
+    public List<Uri> Urls { get; } = [];
 
-    public DeepSeekClient CreateClient() =>
-        new(new HttpClient(this), new DeepSeekOptions { ApiKey = "test-key", Model = "test-model" });
+    public DeepSeekClient CreateClient(string? baseUrl = null)
+    {
+        var options = new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" };
+        if (baseUrl != null) options.BaseUrl = baseUrl;
+        return new(new HttpClient(this), options);
+    }
 
     /// <summary>AI trả lời bằng nội dung chữ.</summary>
     public FakeDeepSeek Reply(string content, int promptTokens = 10, int completionTokens = 5, int cacheHitTokens = 0) =>
@@ -47,6 +52,7 @@ public sealed class FakeDeepSeek : HttpMessageHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        Urls.Add(request.RequestUri!);
         Requests.Add(JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct)));
         if (_responses.Count == 0) throw new InvalidOperationException("FakeDeepSeek hết câu trả lời dựng sẵn.");
         var (status, body) = _responses.Dequeue();

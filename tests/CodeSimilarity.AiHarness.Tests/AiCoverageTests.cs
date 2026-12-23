@@ -113,7 +113,7 @@ public class DeepSeekClientExtraTests
     }
 
     [Theory]
-    [InlineData(null, "https://api.deepseek.com/chat/completions")]
+    [InlineData(null, "https://ai.test/v1/chat/completions")]
     [InlineData("https://proxy.test", "https://proxy.test/chat/completions")]
     public async Task UsesPathAuthorizationAndExistingBaseAddress(string? baseAddress, string expected)
     {
@@ -121,7 +121,7 @@ public class DeepSeekClientExtraTests
         var http = new HttpClient(handler);
         if (baseAddress != null) http.BaseAddress = new Uri(baseAddress);
 
-        var completion = await new DeepSeekClient(http, new DeepSeekOptions { ApiKey = "test-key" })
+        var completion = await new DeepSeekClient(http, new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" })
             .CompleteAsync([ChatMessage.User("hi")]);
 
         Assert.Equal(expected, handler.Request!.RequestUri!.ToString());
@@ -148,7 +148,7 @@ public class DeepSeekClientExtraTests
     [InlineData("""{"choices":[{"message":{"role":"assistant","content":null}}]}""")]
     public async Task NoContent_Throws(string body)
     {
-        var client = new DeepSeekClient(new HttpClient(new Capture(body)), new DeepSeekOptions { ApiKey = "k" });
+        var client = new DeepSeekClient(new HttpClient(new Capture(body)), new DeepSeekOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.ChatAsync("s", "u"));
     }
@@ -214,7 +214,7 @@ public class AiPairCheckerExtraTests
     }
 
     private static AiPairChecker Checker(HttpMessageHandler handler) =>
-        new(new DeepSeekClient(new HttpClient(handler), new DeepSeekOptions { ApiKey = "k" }));
+        new(new DeepSeekClient(new HttpClient(handler), new DeepSeekOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" }));
 
     [Fact]
     public async Task Timeout_ReturnsFailure()

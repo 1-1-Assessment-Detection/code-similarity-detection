@@ -9,14 +9,14 @@ using Xunit.Abstractions;
 namespace CodeSimilarity.AiHarness.Tests;
 
 /// <summary>
-/// Gọi DeepSeek thật (chỉ chạy khi RUN_AI_TESTS=1): AI Lớp 2 chấm mọi cặp có nhãn của một thư mục trong dataset/cplusplus,
+/// Gọi AI thật (chỉ chạy khi RUN_AI_TESTS=1): AI Lớp 2 chấm mọi cặp có nhãn của một thư mục trong dataset/cplusplus,
 /// ghi bảng kết quả ra file (biến AI_REPORT_DIR, mặc định thư mục tạm).
 /// Nhãn: dataset/expected_risk.json (cặp file - copiedFrom, expected_risk), cộng thêm mọi cặp giữa các bài gốc *_sub (kỳ vọng low).
 /// AI_BATCH_ONLY="low,4,medium": chỉ chạy cặp có level hoặc expected_risk nằm trong danh sách (bỏ trống = chạy hết).
 /// AI_NO_CLASS=1: không đưa code cả lớp cho AI (chỉ 2 công cụ). Luồng /scans và quét ZIP đều gửi code cả lớp nên có đủ 3 công cụ.
 /// AI_BATCH_LANG=python: chấm dataset/python thay cho dataset/cplusplus.
 /// AI_PROMPT_VERSION=v3: chấm bằng một phiên bản prompt khác (mặc định là bản API đang dùng).
-/// AI_PARALLEL=2: số cặp chấm cùng lúc (mặc định 4). Kết nối AI (9router hay DeepSeek) xem LiveAi.
+/// AI_PARALLEL=2: số cặp chấm cùng lúc (mặc định 4). Cấu hình AI (AIProvider) xem LiveAi.
 /// </summary>
 [Trait("Category", "AI")]
 public class AiPairCheckerBatchTests(ITestOutputHelper output)
@@ -102,7 +102,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         var ordered = rows.OrderBy(r => Array.IndexOf(RiskOrder, r.Pair.Expected)).ThenBy(r => r.Pair.Level)
             .ThenBy(r => r.Pair.A).ThenBy(r => r.Pair.B).ToList();
         var report = Report(langFolder + "/" + problem + $", prompt {version}" + (noClass ? " (2 công cụ, không có dữ liệu cả lớp)" : ""), options.Model, ordered)
-                     + $"- Số request gửi DeepSeek: {meter.Summary.RequestCount} (trung bình {(double)meter.Summary.RequestCount / ordered.Count:F1} request/cặp).{Environment.NewLine}";
+                     + $"- Số request gửi AI: {meter.Summary.RequestCount} (trung bình {(double)meter.Summary.RequestCount / ordered.Count:F1} request/cặp).{Environment.NewLine}";
         var dir = Layer1AiPipelineToolsTests.Setting(root, "AI_REPORT_DIR") ?? Path.GetTempPath();
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"ai-pair-check-{langFolder}-{problem}.md");
