@@ -5,17 +5,18 @@ using MimeKit;
 
 namespace CodeSimilarity.Api.Services.Auth;
 
-// Gửi mã xác thực qua SMTP (mặc định Gmail + App Password). Cấu hình: mục "Email".
+// Gửi mã xác thực qua SMTP của Mailjet. Cấu hình: mục "Mailjet".
 public class EmailSender(IConfiguration config, IWebHostEnvironment env, ILogger<EmailSender> logger)
 {
     public async Task SendCodeAsync(string to, CodePurpose purpose, string code, CancellationToken ct)
     {
-        var user = config["Email:User"];
-        var password = config["Email:AppPassword"];
-        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
+        var apiKey = config["Mailjet:ApiKey"];
+        var secretKey = config["Mailjet:SecretKey"];
+        var from = config["Mailjet:FromEmail"]; // phải là địa chỉ đã xác thực trên Mailjet
+        if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(secretKey) || string.IsNullOrWhiteSpace(from))
         {
             // Máy dev chưa cấu hình email: in mã ra log để thử. Môi trường thật thì báo lỗi.
-            if (!env.IsDevelopment()) throw new InvalidOperationException("Chưa cấu hình Email:User / Email:AppPassword.");
+            if (!env.IsDevelopment()) throw new InvalidOperationException("Chưa cấu hình Mailjet:ApiKey / SecretKey / FromEmail.");
             logger.LogWarning("Chưa cấu hình email. Mã cho {Email}: {Code}", to, code);
             return;
         }
@@ -25,7 +26,7 @@ public class EmailSender(IConfiguration config, IWebHostEnvironment env, ILogger
             : ("Mã đặt lại mật khẩu", "đặt lại mật khẩu");
 
         using var message = new MimeMessage();
-        message.From.Add(new MailboxAddress("Code Similarity", user));
+        message.From.Add(new MailboxAddress("Code Similarity", from));
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
         message.Body = new TextPart("plain")
@@ -35,10 +36,8 @@ public class EmailSender(IConfiguration config, IWebHostEnvironment env, ILogger
         };
 
         using var client = new SmtpClient { Timeout = 15_000 };
-        await client.ConnectAsync(config["Email:Host"] ?? "smtp.gmail.com", config.GetValue("Email:Port", 587),
-            SecureSocketOptions.StartTls, ct);
-        // Google hiển thị App Password có dấu cách, bỏ đi để dán thẳng vào cấu hình vẫn chạy
-        await client.AuthenticateAsync(user, password.Replace(" ", ""), ct);
+        await client.ConnectAsync("in-v3.mailjet.com", 587, SecureSocketOptions.StartTls, ct);
+        await client.AuthenticateAsync(apiKey, secretKey, ct);
         await client.SendAsync(new SendRequest(message), ct);
         await client.DisconnectAsync(true, ct);
     }
