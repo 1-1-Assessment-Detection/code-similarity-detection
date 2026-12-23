@@ -1,12 +1,11 @@
-using MailKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using MimeKit;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 
 namespace CodeSimilarity.Api.Services.Auth;
 
-// Gửi mã xác thực qua SMTP của Mailjet. Cấu hình: mục "Mailjet".
-public class EmailSender(IConfiguration config, IWebHostEnvironment env, ILogger<EmailSender> logger)
+// Gửi mã xác thực qua API HTTPS của Mailjet (Railway gói Hobby chặn SMTP). Cấu hình: mục "Mailjet".
+public class EmailSender(HttpClient http, IConfiguration config, IWebHostEnvironment env, ILogger<EmailSender> logger)
 {
     public async Task SendCodeAsync(string to, CodePurpose purpose, string code, CancellationToken ct)
     {
@@ -24,21 +23,34 @@ public class EmailSender(IConfiguration config, IWebHostEnvironment env, ILogger
         var (subject, action) = purpose == CodePurpose.Register
             ? ("Mã xác thực đăng ký", "xác thực tài khoản")
             : ("Mã đặt lại mật khẩu", "đặt lại mật khẩu");
+        var text = $"Mã để {action} của bạn là: {code}\n\nMã có hiệu lực {AuthCodeStore.CodeMinutes} phút. " +
+                   "Nếu bạn không yêu cầu, hãy bỏ qua email này.";
 
-        using var message = new MimeMessage();
-        message.From.Add(new MailboxAddress("Code Similarity", from));
-        message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = subject;
-        message.Body = new TextPart("plain")
+        var body = new
         {
-            Text = $"Mã để {action} của bạn là: {code}\n\nMã có hiệu lực {AuthCodeStore.CodeMinutes} phút. " +
-                   "Nếu bạn không yêu cầu, hãy bỏ qua email này."
+            Messages = new[]
+            {
+                new
+                {
+                    From = new { Email = from, Name = "Code Similarity" },
+                    To = new[] { new { Email = to } },
+                    Subject = subject,
+                    TextPart = text
+                }
+            }
         };
 
-        using var client = new SmtpClient { Timeout = 15_000 };
-        await client.ConnectAsync("in-v3.mailjet.com", 587, SecureSocketOptions.StartTls, ct);
-        await client.AuthenticateAsync(apiKey, secretKey, ct);
-        await client.SendAsync(new SendRequest(message), ct);
-        await client.DisconnectAsync(true, ct);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.mailjet.com/v3.1/send")
+        {
+            // Giữ nguyên tên thuộc tính viết hoa theo đúng định dạng của Mailjet
+            Content = JsonContent.Create(body, options: JsonSerializerOptions.Default)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
+            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{apiKey}:{secretKey}")));
+
+        using var response = await http.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException(
+                $"Mailjet trả lỗi {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(ct)}");
     }
 }

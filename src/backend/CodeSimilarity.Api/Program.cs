@@ -84,7 +84,7 @@ public class Program
         // Đăng nhập Web UI bằng cookie. Nhóm 1.2 vẫn dùng X-API-Key như cũ.
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<AuthCodeStore>();
-        builder.Services.AddSingleton<EmailSender>();
+        builder.Services.AddHttpClient<EmailSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
         {
             o.Cookie.Name = "csd_session";

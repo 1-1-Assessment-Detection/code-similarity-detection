@@ -222,7 +222,8 @@ public class AuthController(AppDbContext db, AuthCodeStore codes, EmailSender ma
             {
                 codes.Discard(purpose, email);
                 logger.LogError(ex, "Gửi email thất bại");
-                return Error(502, "email_failed", "Không gửi được email. Vui lòng thử lại sau.");
+                // 503 thay vì 502: Cloudflare thay nội dung của 502 bằng trang lỗi riêng, người dùng mất câu thông báo
+                return Error(503, "email_failed", "Không gửi được email. Vui lòng thử lại sau.");
             }
         }
         return Ok(new MessageResponse(CodeSentMessage));
