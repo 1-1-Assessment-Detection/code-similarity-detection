@@ -21,7 +21,7 @@ public record PipelineOutput(
 
 /// <summary>
 /// Luồng xử lý một lô bài nộp: tách token (cả template) -> tìm và che template -> xóa comment ->
-/// loại bài trống -> gom bài trùng 100% -> Winnowing từng cặp. Không đụng DB, không đụng HTTP.
+/// loại bài trống và bài dưới K token -> gom bài trùng 100% -> Winnowing từng cặp. Không đụng DB, không đụng HTTP.
 /// </summary>
 public static class AnalysisPipeline
 {
@@ -85,6 +85,11 @@ public static class AnalysisPipeline
             if (tokens.Count == 0)
             {
                 skipped.Add(new SkippedFile(file.Name, "Bài trống (chỉ có template/comment)"));
+                continue;
+            }
+            if (tokens.Count < K)
+            {
+                warnings.Add($"{file.Name}: chỉ có {tokens.Count}/{K} token, bỏ qua Winnowing.");
                 continue;
             }
             cleaned[file.Name] = tokens;
