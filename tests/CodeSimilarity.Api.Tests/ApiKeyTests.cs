@@ -68,6 +68,15 @@ public class ApiKeyAuthTests(PostgresFixture pg) : ApiTestBase(pg)
         await (await client.GetAsync($"{Data.Base}/analyze/scan_khongco")).AssertError(HttpStatusCode.NotFound, "not_found");
     }
 
+    // Khóa phát cho Nhóm 1.2 chỉ dùng cho /scans, không mở được API của web giảng viên (/analyze)
+    [Fact]
+    public async Task DbKey_IsRejectedOnAnalyzeEndpoints()
+    {
+        var (secret, _) = await Db.SeedKeyAsync();
+        var response = await Factory().Client(secret).GetAsync($"{Data.Base}/analyze/scan_khongco");
+        await response.AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+    }
+
     [Fact]
     public async Task UnknownKey_IsRejected()
     {

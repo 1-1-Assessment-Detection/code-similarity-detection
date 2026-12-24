@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CodeSimilarity.Api.Filters;
 
-// Xác thực header X-API-Key: khớp khóa cấu hình CSD-API-KEY:Key, hoặc khóa còn hiệu lực trong bảng api_keys. Sai/thiếu -> 401.
+// Xác thực header X-API-Key: khớp khóa cấu hình CSD-API-KEY:Key, hoặc (chỉ ở controller gắn [AcceptIssuedApiKeys])
+// khóa còn hiệu lực trong bảng api_keys. Sai/thiếu -> 401.
 // Qua cổng thì HttpContext.Items[KeyIdItem] = id khóa trong DB (null = khóa cấu hình).
 public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncActionFilter
 {
@@ -28,7 +29,9 @@ public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncAction
             return;
         }
 
-        if (provided.StartsWith(ApiKeys.SecretPrefix, StringComparison.Ordinal))
+        // Khóa trong DB (phát cho Nhóm 1.2) chỉ dùng ở controller gắn [AcceptIssuedApiKeys]; API của web giảng viên chỉ nhận khóa cấu hình
+        var acceptsIssued = context.ActionDescriptor.EndpointMetadata.OfType<AcceptIssuedApiKeysAttribute>().Any();
+        if (acceptsIssued && provided.StartsWith(ApiKeys.SecretPrefix, StringComparison.Ordinal))
         {
             var hash = ApiKeys.Hash(provided);
             var keyId = await db.ApiKeys.Where(k => k.KeyHash == hash && k.RevokedAt == null)
@@ -47,6 +50,10 @@ public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncAction
         };
     }
 }
+
+/// <summary>Cho phép khóa API trong DB (ngoài khóa cấu hình) qua <see cref="ApiKeyFilter"/>.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class AcceptIssuedApiKeysAttribute : Attribute;
 
 public static class ApiKeyHttpContextExtensions
 {
