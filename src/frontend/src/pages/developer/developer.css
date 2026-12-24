@@ -89,7 +89,7 @@ body:has(.dev) { background: #151517; }
 .dev-hour:hover .dev-stack { filter: brightness(1.2); }
 /* Cột ở hai mép: tooltip mở vào trong để không tràn khỏi thẻ */
 .dev-hour:nth-child(-n + 3) .dev-tip { left: 0; translate: 0 40px; }
-.dev-hour:nth-child(n + 22) .dev-tip { left: auto; right: 0; translate: 0 40px; }
+.dev-hour:nth-last-child(-n + 3) .dev-tip { left: auto; right: 0; translate: 0 40px; }
 .dev-legend { display: flex; flex-wrap: wrap; gap: 20px; padding: 0; list-style: none; font-size: 12px; color: #a8adb5; }
 .dev-legend li { display: flex; align-items: center; gap: 8px; }
 .dev-legend i { width: 10px; height: 10px; border-radius: 3px; }
@@ -110,6 +110,7 @@ body:has(.dev) { background: #151517; }
 .dev-name { font-weight: 500; }
 .dev-actions { display: flex; justify-content: flex-end; gap: 20px; }
 .dev-table .dev-empty { text-align: center; color: #a8adb5; }
+.dev-error { margin: 0; color: #ff6b6b; font-size: 14px; }
 
 /* Tài liệu */
 .dev-doc-title { font-size: 20px; font-weight: 600; }

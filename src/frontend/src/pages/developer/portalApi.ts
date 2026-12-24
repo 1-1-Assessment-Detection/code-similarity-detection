@@ -1,4 +1,4 @@
-// Gọi backend qua proxy /api của Vite. API /api/v1/portal chưa có đăng nhập.
+// API quản lý khóa và mức dùng cho khu vực API (/api/v1/portal). Chưa có đăng nhập: chưa deploy công khai.
 const BASE = '/api/v1/portal'
 
 export interface Project { id: string; name: string }

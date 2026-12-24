@@ -1,12 +1,13 @@
-import { useState, type SubmitEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import copy from '../../assets/developer/copy-light.svg'
 import pencil from '../../assets/developer/pencil.svg'
 import trash from '../../assets/developer/trash.svg'
-import type { ApiKey } from './fakeData'
+import { createKey, listKeys, listProjects, renameKey, revokeKey, type ApiKey } from './portalApi'
+import { formatDate, shortId } from './usageView'
 import { CopyButton, Dialog, PageHead } from './ui'
 
-// Khóa mẫu cố ý không dùng được, sau này backend sẽ sinh khóa thật
-const sampleKey = 'csd-EXAMPLE-KEY-khong-dung-that'
+// Khóa tạo ở đây thuộc dự án này; giao diện chưa có chỗ chọn dự án
+const projectName = 'Nhóm 1.2'
 
 type Modal =
   | { type: 'create' }
@@ -15,30 +16,42 @@ type Modal =
   | { type: 'revoke'; target: ApiKey }
 
 type Props = {
-  keys: ApiKey[]
-  onChange: (keys: ApiKey[]) => void
   onDocs: () => void
   onUsage: () => void
 }
 
-export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
+export default function KeysPage({ onDocs, onUsage }: Props) {
+  const [keys, setKeys] = useState<ApiKey[] | null>(null)
+  const [error, setError] = useState('')
   const [modal, setModal] = useState<Modal | null>(null)
-  const close = () => setModal(null)
-  const active = keys.filter((k) => !k.revoked)
-  const update = (id: string, patch: Partial<ApiKey>) => onChange(keys.map((k) => (k.id === id ? { ...k, ...patch } : k)))
+  const [busy, setBusy] = useState(false)
+  const close = () => { setModal(null); setError('') }
 
-  const create = (name: string) => {
-    const hex = crypto.getRandomValues(new Uint32Array(2))
-    const [a, b] = Array.from(hex, (n) => n.toString(16).padStart(8, '0'))
-    onChange([...keys, {
-      id: `${a}…${b}`,
-      name,
-      masked: `${sampleKey.slice(0, 8)}•••••${sampleKey.slice(-4)}`,
-      createdAt: new Date().toLocaleDateString('sv-SE'), // yyyy-mm-dd
-      lastUsedAt: null,
-    }])
-    setModal({ type: 'created', key: sampleKey })
+  const load = () => listKeys().then((ks) => { setKeys(ks); setError('') }, (e: Error) => setError(e.message))
+  useEffect(() => { load() }, [])
+
+  // Gọi máy chủ; lỗi thì hiện thông báo và giữ hộp thoại để thử lại
+  const run = async (action: () => Promise<Modal | null>) => {
+    setBusy(true)
+    try {
+      const next = await action()
+      setError('')
+      setModal(next)
+      await load()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
+
+  const create = (name: string) => run(async () => {
+    const projects = await listProjects()
+    const project = projects.find((p) => p.name === projectName) ?? projects[0]
+    if (!project) throw new Error('Chưa có dự án nào để gắn khóa.')
+    const created = await createKey(name, project.id)
+    return { type: 'created', key: created.secret }
+  })
 
   return (
     <>
@@ -50,6 +63,8 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
         <button type="button" className="dev-btn dev-end" onClick={onUsage}>Xem mức dùng</button>
         <button type="button" className="dev-btn primary" onClick={() => setModal({ type: 'create' })}>+ Tạo khóa API mới</button>
       </div>
+
+      {error && !modal && <p className="dev-error" role="alert">{error}</p>}
 
       <div className="dev-card dev-table dev-keys">
         <table>
@@ -64,13 +79,13 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
             </tr>
           </thead>
           <tbody>
-            {active.map((k) => (
+            {keys?.map((k) => (
               <tr key={k.id}>
                 <td className="dev-name">{k.name}</td>
-                <td className="dev-mono">{k.id}</td>
-                <td className="dev-mono">{k.masked}</td>
-                <td>{k.createdAt}</td>
-                <td>{k.lastUsedAt ?? '—'}</td>
+                <td className="dev-mono">{shortId(k.public_id)}</td>
+                <td className="dev-mono">{k.masked_key}</td>
+                <td>{formatDate(k.created_at)}</td>
+                <td>{formatDate(k.last_used_at)}</td>
                 <td>
                   <div className="dev-actions">
                     <button type="button" className="dev-icon" aria-label={`Đổi tên ${k.name}`}
@@ -81,7 +96,8 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
                 </td>
               </tr>
             ))}
-            {active.length === 0 && <tr><td colSpan={6} className="dev-empty">Chưa có khóa nào.</td></tr>}
+            {!keys && <tr><td colSpan={6} className="dev-empty">{error ? 'Không tải được danh sách khóa.' : 'Đang tải…'}</td></tr>}
+            {keys?.length === 0 && <tr><td colSpan={6} className="dev-empty">Chưa có khóa nào.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -89,7 +105,7 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
       {modal?.type === 'create' && (
         <Dialog title="Tạo khóa API mới" width={420} onClose={close}>
           <p>Đặt tên để dễ nhận biết khóa.</p>
-          <NameForm submit="Tạo khóa" onCancel={close} onSubmit={create} />
+          <NameForm submit="Tạo khóa" busy={busy} error={error} onCancel={close} onSubmit={create} />
         </Dialog>
       )}
       {modal?.type === 'created' && (
@@ -106,8 +122,8 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
       )}
       {modal?.type === 'rename' && (
         <Dialog title="Đổi tên khóa API" width={380} onClose={close}>
-          <NameForm submit="Lưu" initial={modal.target.name} onCancel={close}
-            onSubmit={(name) => { update(modal.target.id, { name }); close() }} />
+          <NameForm submit="Lưu" initial={modal.target.name} busy={busy} error={error} onCancel={close}
+            onSubmit={(name) => run(async () => { await renameKey(modal.target.id, name); return null })} />
         </Dialog>
       )}
       {modal?.type === 'revoke' && (
@@ -116,10 +132,11 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
             Khóa "{modal.target.name}" sẽ bị vô hiệu ngay. Mọi yêu cầu dùng khóa này bị từ chối, hệ thống đang phụ thuộc
             vào nó có thể ngừng hoạt động. Không thể khôi phục.
           </p>
+          {error && <p className="dev-error" role="alert">{error}</p>}
           <div className="dev-dialog-actions">
             <button type="button" className="dev-btn" onClick={close}>Hủy</button>
-            <button type="button" className="dev-btn danger"
-              onClick={() => { update(modal.target.id, { revoked: true }); close() }}>Thu hồi</button>
+            <button type="button" className="dev-btn danger" disabled={busy}
+              onClick={() => run(async () => { await revokeKey(modal.target.id); return null })}>Thu hồi</button>
           </div>
         </Dialog>
       )}
@@ -127,9 +144,11 @@ export default function KeysPage({ keys, onChange, onDocs, onUsage }: Props) {
   )
 }
 
-function NameForm({ initial = '', submit, onSubmit, onCancel }: {
+function NameForm({ initial = '', submit, busy, error, onSubmit, onCancel }: {
   initial?: string
   submit: string
+  busy: boolean
+  error: string
   onSubmit: (name: string) => void
   onCancel: () => void
 }) {
@@ -144,9 +163,10 @@ function NameForm({ initial = '', submit, onSubmit, onCancel }: {
         Tên khóa
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
       </label>
+      {error && <p className="dev-error" role="alert">{error}</p>}
       <div className="dev-dialog-actions">
         <button type="button" className="dev-btn" onClick={onCancel}>Hủy</button>
-        <button type="submit" className="dev-btn primary" disabled={!name.trim()}>{submit}</button>
+        <button type="submit" className="dev-btn primary" disabled={!name.trim() || busy}>{submit}</button>
       </div>
     </form>
   )
