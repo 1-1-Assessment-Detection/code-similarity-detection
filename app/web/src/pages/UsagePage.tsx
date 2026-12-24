@@ -25,20 +25,27 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
   const [mode, setMode] = useState<Mode>('key')
   const [projects, setProjects] = useState<Project[]>([])
   const [activeKeys, setActiveKeys] = useState<Option[]>([])
-  const [usage, setUsage] = useState<Usage | null>(null)
+  // Số liệu kèm bộ lọc đã tạo ra nó: đổi bộ lọc mà tải lỗi thì không hiện/xuất số liệu của bộ lọc cũ
+  const [loaded, setLoaded] = useState<{ query: string; data: Usage } | null>(null)
+  const query = `${range}|${projectId ?? ''}|${keyId ?? ''}`
+  const usage = loaded?.query === query ? loaded.data : null
   const [error, setError] = useState<string | null>(null)
   const [seenKeys, setSeenKeys] = useState<Usage['keys']>([])
 
   useEffect(() => { listProjects().then(setProjects, e => setError(e.message)) }, [])
   useEffect(() => {
-    listKeys(projectId ?? undefined).then(ks => setActiveKeys(ks.map(k => ({ id: k.id, name: k.name })).reverse()), e => setError(e.message))
+    let stale = false
+    listKeys(projectId ?? undefined).then(
+      ks => { if (!stale) setActiveKeys(ks.map(k => ({ id: k.id, name: k.name })).reverse()) },
+      e => { if (!stale) setError(e.message) })
+    return () => { stale = true }
   }, [projectId])
   useEffect(() => {
     let stale = false
     getUsage({ range, projectId: projectId ?? undefined, keyId: keyId ?? undefined })
       .then(u => {
         if (stale) return
-        setUsage(u); setError(null)
+        setLoaded({ query: `${range}|${projectId ?? ''}|${keyId ?? ''}`, data: u }); setError(null)
         if (keyId === null) setSeenKeys(u.keys)
       }, e => { if (!stale) setError(e.message) })
     return () => { stale = true }
@@ -109,7 +116,7 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
             <tr><th className="w-half">Endpoint</th><th>Yêu cầu</th><th>Thành công</th><th>Lỗi</th></tr>
           </thead>
           <tbody>
-            {!usage && <tr><td colSpan={4} className="empty">Đang tải…</td></tr>}
+            {!usage && <tr><td colSpan={4} className="empty">{error ? 'Không tải được số liệu.' : 'Đang tải…'}</td></tr>}
             {usage?.endpoints.length === 0 && <tr><td colSpan={4} className="empty">Chưa có yêu cầu nào trong khoảng này.</td></tr>}
             {usage?.endpoints.map(e => (
               <tr key={e.endpoint}>

@@ -21,7 +21,11 @@ export function formatDate(iso: string | null): string {
 
 // Bảng mức dùng dạng CSV: mỗi mốc thời gian × khóa có yêu cầu một dòng
 export function toCsv(usage: Usage, keyNames: Record<string, string>): string {
-  const cell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+  // Tên bắt đầu bằng = + - @ bị Excel chạy như công thức: thêm dấu ' phía trước
+  const cell = (raw: string) => {
+    const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
   const lines = ['Mốc thời gian,Khóa,Số yêu cầu']
   for (const b of usage.series) {
     // start dạng 2026-12-24T06:00:00+07:00, đã là giờ Việt Nam

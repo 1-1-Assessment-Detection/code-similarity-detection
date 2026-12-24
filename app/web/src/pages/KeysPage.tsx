@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { go } from '../route.ts'
 import { createKey, listKeys, listProjects, renameKey, revokeKey, type ApiKey, type CreatedKey, type Project } from '../api.ts'
 import { FilterSelect } from '../components/FilterSelect.tsx'
@@ -20,9 +20,15 @@ export function KeysPage() {
   const [error, setError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
+  // Chỉ nhận kết quả của lần tải mới nhất: đổi dự án nhanh thì kết quả cũ về muộn không đè bảng
+  const latest = useRef(0)
   const reload = useCallback(() => {
-    listKeys(projectId ?? undefined).then(setKeys, e => setError(e.message))
+    const id = ++latest.current
+    listKeys(projectId ?? undefined).then(
+      ks => { if (id === latest.current) { setKeys(ks); setError(null) } },
+      e => { if (id === latest.current) setError(e.message) })
   }, [projectId])
+  const pickProject = (id: string | null) => { setProjectId(id); setKeys(null) }
 
   useEffect(() => { listProjects().then(setProjects, e => setError(e.message)) }, [])
   useEffect(reload, [reload])
@@ -43,7 +49,7 @@ export function KeysPage() {
       </header>
 
       <div className="toolbar">
-        <FilterSelect label="Dự án" options={projects} value={projectId} onChange={setProjectId} search="Tìm dự án" />
+        <FilterSelect label="Dự án" options={projects} value={projectId} onChange={pickProject} search="Tìm dự án" />
         <span className="grow" />
         <button className="btn" onClick={() => go('usage', projectId ? { project: projectId } : undefined)}>Xem mức dùng</button>
         <button className="btn primary" onClick={() => setDialog({ kind: 'create' })}>+ Tạo khóa API mới</button>
@@ -115,9 +121,11 @@ function CreateDialog({ projects, onClose, onCreated }: {
   const projectId = picked || ((projects.find(p => p.name === 'Nhóm 1.2') ?? projects[0])?.id ?? '')
   const { busy, error, run } = useSubmit()
   const submit = () => run(async () => onCreated(await createKey(name, projectId)))
+  // Đang tạo thì không cho đóng: đóng rồi mở lại sẽ tạo thêm khóa và làm mất khóa đầy đủ của lần trước
+  const closeIfIdle = useCallback(() => { if (!busy) onClose() }, [busy, onClose])
 
   return (
-    <Modal title="Tạo khóa API mới" width={420} onClose={onClose}>
+    <Modal title="Tạo khóa API mới" width={420} onClose={closeIfIdle}>
       <p className="muted">Đặt tên và chọn dự án để dễ nhận biết khóa.</p>
       <form className="dialog-body" onSubmit={e => { e.preventDefault(); submit() }}>
         <label className="field">
@@ -135,7 +143,7 @@ function CreateDialog({ projects, onClose, onCreated }: {
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="dialog-actions">
-          <button type="button" className="btn" onClick={onClose}>Hủy</button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>Hủy</button>
           <button type="submit" className="btn primary" disabled={busy || !name.trim() || !projectId}>{busy ? 'Đang tạo…' : 'Tạo khóa'}</button>
         </div>
       </form>

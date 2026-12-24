@@ -50,3 +50,17 @@ test('fieldsOf đọc trường từ schema, mảng ghi kiểu[], cho phép null
     { name: 'submissions', type: 'object[]', required: false },
   ])
 })
+
+test('toCsv chặn tên khóa bị Excel hiểu là công thức', () => {
+  const usage = {
+    range: 'today', bucket: 'hour',
+    totals: { requests: 3, submissions_processed: 0, ai_tokens: 0 },
+    keys: [],
+    series: [{ start: '2026-12-24T06:00:00+07:00', by_key: { A: 3, B: 1 }, by_endpoint: {} }],
+    endpoints: [],
+  }
+  assert.equal(
+    toCsv(usage as unknown as Usage, { A: '=1+1', B: 'a\rb' }),
+    'Mốc thời gian,Khóa,Số yêu cầu\n2026-12-24 06:00,\'=1+1,3\n2026-12-24 06:00,"a\rb",1',
+  )
+})
