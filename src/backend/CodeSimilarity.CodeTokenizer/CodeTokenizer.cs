@@ -2,6 +2,9 @@ using TreeSitter;
 
 namespace CodeSimilarity.CodeTokenizer;
 
+// Start và Count tính theo token. Text giữ nguyên tên thư viện và alias.
+public sealed record TokenizedSource(List<Token> Tokens, List<(int Start, int Count, string Text)> Imports);
+
 /// <summary>
 /// Tách nội dung 1 file bài nộp thành danh sách token bằng Tree-sitter.
 /// Bỏ comment, bỏ khoảng trắng, chuẩn hoá mọi tên (biến/hàm/class...) thành "ID".
@@ -11,12 +14,38 @@ public static class CodeTokenizer
     public const string IdentifierType = "ID";
 
     public static List<Token> Tokenize(string sourceCode, string language)
+        => Tokenize(sourceCode, language, null);
+
+    public static TokenizedSource TokenizeWithImports(string sourceCode, string language)
+    {
+        var imports = new List<(int, int, string)>();
+        var tokens = Tokenize(sourceCode, language, imports);
+        return new(tokens, imports);
+    }
+
+    private static List<Token> Tokenize(string sourceCode, string language, List<(int, int, string)>? imports)
     {
         using var tsLanguage = LoadLanguage(language);
         using var parser = new Parser(tsLanguage);
         using var tree = parser.Parse(sourceCode);
 
-        return tree?.RootNode is { } root ? NodeTokens(root) : [];
+        if (tree?.RootNode is not { } root) return [];
+        if (imports == null || ToGrammarName(language) is not ("Cpp" or "Python")) return NodeTokens(root);
+
+        // Lấy biên khai báo ngay khi duyệt cây, chỉ xét con trực tiếp của gốc.
+        var tokens = new List<Token>();
+        foreach (var child in root.Children)
+        {
+            var start = tokens.Count;
+            Collect(child, tokens);
+            if (child.Type is not ("preproc_include" or "import_statement" or "import_from_statement")
+                || child.HasError || tokens.Count == start) continue;
+
+            // So khớp cả câu lệnh, bỏ qua khoảng cách giữa các token.
+            var text = string.Join(" ", tokens.Skip(start).Select(t => t.Text));
+            imports.Add((start, tokens.Count - start, text));
+        }
+        return tokens;
     }
 
     /// <summary>

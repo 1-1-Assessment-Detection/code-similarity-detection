@@ -59,6 +59,29 @@ public class CreateScanTests(PostgresFixture pg) : ApiTestBase(pg)
 /// <summary>S02: GET /scans/{id}.</summary>
 public class GetScanTests(PostgresFixture pg) : ApiTestBase(pg)
 {
+    [Fact]
+    public async Task MatchedLines_ExcludeTemplateAndBlankEdgesAfterProcessing()
+    {
+        var scan = Data.Scan();
+        scan.TemplateCode = "def read_input():\r\n    return input().split()";
+        foreach (var id in new[] { "a", "b" })
+            scan.AddSubmission(id, $"{id} = 1  \r\n\r\n{scan.TemplateCode}\r\n\t\r\ny = 2 + 3\r\n");
+        await Db.SaveAsync(scan);
+        await using var worker = new WorkerHarness(Db);
+        await worker.StartAsync();
+        await worker.WaitForAsync(scan.Id, ScanStatus.Done);
+
+        var json = await (await Factory().Client().GetAsync($"{Data.Base}/scans/{scan.PublicId}")).JsonOf();
+        var results = json.GetProperty("results").EnumerateArray().ToArray();
+        Assert.Equal(2, results.Length);
+        foreach (var result in results)
+        {
+            var lines = result.GetProperty("matched_lines").EnumerateArray()
+                .Select(r => (r.GetProperty("from_line").GetInt32(), r.GetProperty("to_line").GetInt32()));
+            Assert.Equal([(1, 1), (6, 6)], lines);
+        }
+    }
+
     [Theory]
     [InlineData(ScanStatus.Queued, "processing")]
     [InlineData(ScanStatus.Processing, "processing")]
