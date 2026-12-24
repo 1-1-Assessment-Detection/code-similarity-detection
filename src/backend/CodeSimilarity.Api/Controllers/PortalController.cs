@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CodeSimilarity.Api.Controllers;
 
 /// <summary>
-/// API cho web Nhóm 1.2 (app/web): dự án, khóa API, mức dùng. Không dùng X-API-Key.
+/// API cho khu vực API của Nhóm 1.2 (web giảng viên, #/developer): dự án, khóa API, mức dùng. Không dùng X-API-Key.
 /// Chưa có đăng nhập (sẽ bổ sung sau), nên mọi endpoint quản trị gom ở đây để gắn bảo vệ một chỗ.
 /// </summary>
 [ApiController]

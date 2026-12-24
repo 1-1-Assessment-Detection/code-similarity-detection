@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace CodeSimilarity.Api.Dtos;
 
-// API cho web Nhóm 1.2 (app/web): /api/v1/portal
+// API cho khu vực API của Nhóm 1.2 (web giảng viên, #/developer): /api/v1/portal
 
 public record ProjectDto(
     [property: JsonPropertyName("id")] Guid Id,

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CodeSimilarity.Api.Filters;
 
-// Ghi sổ mỗi lượt gọi API của Nhóm 1.2 (dùng cho màn Usage trên web app/web), sau khi đã trả phản hồi để có mã trả về thật.
+// Ghi sổ mỗi lượt gọi API của Nhóm 1.2 (dùng cho màn Usage ở khu vực API), sau khi đã trả phản hồi để có mã trả về thật.
 // Là resource filter (trước bước đọc body) nên cả lượt bị chặn lúc đọc body (413, body sai) cũng được ghi.
 // Đặt sau ApiKeyFilter: khóa sai (401) không vào tới đây nên không ghi. Ghi lỗi thì request vẫn bình thường, chỉ log cảnh báo.
 public class ApiRequestLogFilter(IServiceScopeFactory scopes, TimeProvider time, ILogger<ApiRequestLogFilter> logger) : IAsyncResourceFilter

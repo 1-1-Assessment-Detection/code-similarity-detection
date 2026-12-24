@@ -1,4 +1,4 @@
--- Khóa API do Nhóm 1.2 tự tạo trên web app/web, và sổ ghi từng lượt gọi API.
+-- Khóa API do Nhóm 1.2 tự tạo ở khu vực API của web giảng viên, và sổ ghi từng lượt gọi API.
 -- Chạy MỘT lần trên database hiện tại (sau 001_auth.sql), TRƯỚC khi chạy backend bản mới.
 -- Ví dụ: psql "<chuỗi kết nối>" -v ON_ERROR_STOP=1 -f 002_api_keys.sql
 
