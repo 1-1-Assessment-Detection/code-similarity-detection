@@ -3,6 +3,7 @@ import { go } from '../route.ts'
 import { getUsage, listKeys, listProjects, type Project, type Range, type Usage } from '../api.ts'
 import { BarChart, type Column, type Series } from '../components/BarChart.tsx'
 import { FilterSelect, type Option } from '../components/FilterSelect.tsx'
+import { assignColors } from '../colors.ts'
 import { formatNumber, toCsv } from '../format.ts'
 
 const RANGES: Option[] = [
@@ -14,6 +15,10 @@ const RANGES: Option[] = [
 // Hai màu đầu theo Figma (xanh lá, xám); từ khóa thứ 6 gộp vào "Khác"
 const COLORS = ['#00c853', '#9699a5', '#4c9aff', '#f2a93b', '#c58af9']
 const OTHER = { id: '__other', name: 'Khác', color: '#6b6e76' }
+// Khóa cấu hình cũ (id "legacy") có màu riêng, không chiếm màu của các khóa mới
+const LEGACY_COLOR = '#e6e7ea'
+// Thứ tự cố định cho chế độ "Theo loại"
+const ENDPOINTS = ['POST /api/v1/similarity/scans', 'GET /api/v1/similarity/scans/{scanId}']
 
 type Mode = 'endpoint' | 'key'
 
@@ -35,8 +40,13 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
   const usage = loaded?.query === query ? loaded.data : null
   const [error, setError] = useState<string | null>(null)
   const [seenKeys, setSeenKeys] = useState<Usage['keys']>([])
+  // Thứ tự mọi khóa từng tạo (cũ trước, kể cả đã thu hồi) để giữ màu cố định
+  const [colorOrder, setColorOrder] = useState<string[]>([])
 
   useEffect(() => { listProjects().then(setProjects, e => setError(e.message)) }, [])
+  useEffect(() => {
+    listKeys(undefined, true).then(ks => setColorOrder(ks.map(k => k.id).reverse()), () => {})
+  }, [])
   useEffect(() => {
     let stale = false
     listKeys(projectId ?? undefined).then(
@@ -107,7 +117,7 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
         <Stat title="Token AI" value={usage?.totals.ai_tokens} unit="token" />
       </div>
 
-      {usage && <UsageChart usage={usage} mode={mode} setMode={setMode} keyNames={keyNames} keyOrder={keyOptions.map(o => o.id)} />}
+      {usage && <UsageChart usage={usage} mode={mode} setMode={setMode} keyNames={keyNames} keyOrder={[...colorOrder, ...keyOptions.map(o => o.id)]} />}
 
       <h2 className="section-title">Theo endpoint</h2>
       <div className="card table-wrap">
@@ -153,16 +163,11 @@ function UsageChart({ usage, mode, setMode, keyNames, keyOrder }: {
     const used = new Set(usage.series.flatMap(b => Object.keys(pick(b))))
     const order = mode === 'key'
       ? [...keyOrder, ...[...used].filter(id => !keyOrder.includes(id))]
-      : usage.endpoints.map(e => e.endpoint).sort()
-    const ids = order.filter(id => used.has(id))
+      : [...ENDPOINTS, ...[...used].filter(e => !ENDPOINTS.includes(e)).sort()]
+    const ids = [...new Set(order)].filter(id => used.has(id))
     const main = ids.slice(0, ids.length > COLORS.length ? COLORS.length - 1 : COLORS.length)
-    // Màu theo vị trí cố định của khóa/endpoint; vị trí ≥ 5 lấy màu còn trống
-    const taken = new Set(main.map(id => order.indexOf(id)).filter(i => i < COLORS.length))
-    const free = COLORS.filter((_, i) => !taken.has(i))
-    const series: Series[] = main.map(id => {
-      const i = order.indexOf(id)
-      return { id, name: mode === 'key' ? keyNames[id] ?? id : id, color: i < COLORS.length ? COLORS[i] : free.shift()! }
-    })
+    const colors: Record<string, string> = { ...assignColors(main.filter(id => id !== 'legacy'), [...new Set(order)], COLORS), legacy: LEGACY_COLOR }
+    const series: Series[] = main.map(id => ({ id, name: mode === 'key' ? keyNames[id] ?? id : id, color: colors[id] }))
     if (main.length < ids.length) series.push(OTHER)
     const columns: Column[] = usage.series.map(b => {
       const values: Record<string, number> = {}

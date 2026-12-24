@@ -11,6 +11,7 @@ export interface ApiKey {
   masked_key: string        // csd-7f3a•••••9c2e
   created_at: string
   last_used_at: string | null
+  revoked_at: string | null
 }
 
 // secret: khóa đầy đủ, chỉ có trong phản hồi tạo khóa
@@ -41,8 +42,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const listProjects = () => call<Project[]>('/projects')
 
-export const listKeys = (projectId?: string) =>
-  call<ApiKey[]>('/keys' + (projectId ? `?project_id=${projectId}` : ''))
+// includeRevoked: kèm khóa đã thu hồi (mặc định chỉ khóa còn hiệu lực)
+export function listKeys(projectId?: string, includeRevoked = false) {
+  const params = new URLSearchParams()
+  if (projectId) params.set('project_id', projectId)
+  if (includeRevoked) params.set('include_revoked', 'true')
+  return call<ApiKey[]>('/keys' + (params.size ? '?' + params : ''))
+}
 
 export const createKey = (name: string, projectId: string) =>
   call<CreatedKey>('/keys', { method: 'POST', body: JSON.stringify({ name, project_id: projectId }) })

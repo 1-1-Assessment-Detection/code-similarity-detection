@@ -23,9 +23,11 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
 
     // Khóa còn hiệu lực, mới nhất trước
     [HttpGet("keys")]
-    public async Task<IActionResult> Keys([FromQuery(Name = "project_id")] Guid? projectId, CancellationToken ct)
+    // include_revoked=true: kèm khóa đã thu hồi (web dùng để giữ màu từng khóa cố định trên biểu đồ)
+    public async Task<IActionResult> Keys([FromQuery(Name = "project_id")] Guid? projectId,
+        [FromQuery(Name = "include_revoked")] bool includeRevoked, CancellationToken ct)
     {
-        var query = db.ApiKeys.AsNoTracking().Include(k => k.Project).Where(k => k.RevokedAt == null);
+        var query = db.ApiKeys.AsNoTracking().Include(k => k.Project).Where(k => includeRevoked || k.RevokedAt == null);
         if (projectId != null) query = query.Where(k => k.ProjectId == projectId);
         var keys = await query.OrderByDescending(k => k.CreatedAt).ToListAsync(ct);
         return Ok(keys.Select(ToDto));
@@ -97,5 +99,5 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
         NotFound(new ErrorResponse("not_found", "Không tìm thấy khóa, hoặc khóa đã bị thu hồi."));
 
     private static ApiKeyDto ToDto(ApiKey k) => new(k.Id, k.Name, new ProjectDto(k.Project.Id, k.Project.Name), k.PublicId,
-        ApiKeys.Mask(k.Prefix, k.Last4), k.CreatedAt, k.LastUsedAt);
+        ApiKeys.Mask(k.Prefix, k.Last4), k.CreatedAt, k.LastUsedAt, k.RevokedAt);
 }

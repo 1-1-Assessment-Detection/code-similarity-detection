@@ -41,7 +41,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal("nhom-1.2-staging", key.Text("name"));
         Assert.Equal(secret[..8] + "•••••" + secret[^4..], key.Text("masked_key"));
         Assert.Equal("Nhóm 1.2", key.GetProperty("project").Text("name"));
-        Assert.Equal(["created_at", "id", "last_used_at", "masked_key", "name", "project", "public_id"], key.Keys());
+        Assert.Equal(["created_at", "id", "last_used_at", "masked_key", "name", "project", "public_id", "revoked_at"], key.Keys());
         Assert.Equal(JsonValueKind.Null, key.GetProperty("last_used_at").ValueKind);
 
         await using var ctx = Db.Context();
@@ -86,6 +86,21 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal([kept], filtered.EnumerateArray().Select(k => k.Text("id")));
         var all = await (await client.GetAsync($"{Portal}/keys")).JsonOf();
         Assert.Equal(["c", "b"], all.EnumerateArray().Select(k => k.Text("name"))); // mới nhất trước
+    }
+
+    // Web cần cả khóa đã thu hồi để giữ màu từng khóa cố định trên biểu đồ Usage
+    [Fact]
+    public async Task List_IncludeRevoked_ReturnsRevokedKeysToo()
+    {
+        var client = Factory().Client(null);
+        var nhom = await ProjectIdAsync("Nhóm 1.2");
+        var revoked = (await CreateAsync(client, "a", nhom)).GetProperty("key").Text("id");
+        await CreateAsync(client, "b", nhom);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Portal}/keys/{revoked}")).StatusCode);
+
+        var all = await (await client.GetAsync($"{Portal}/keys?include_revoked=true")).JsonOf();
+        Assert.Equal(["b", "a"], all.EnumerateArray().Select(k => k.Text("name")));
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.String], all.EnumerateArray().Select(k => k.GetProperty("revoked_at").ValueKind));
     }
 
     [Fact]

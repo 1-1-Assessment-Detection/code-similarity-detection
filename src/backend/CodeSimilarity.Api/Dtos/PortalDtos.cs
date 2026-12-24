@@ -16,7 +16,8 @@ public record ApiKeyDto(
     [property: JsonPropertyName("public_id")] string PublicId,
     [property: JsonPropertyName("masked_key")] string MaskedKey,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
-    [property: JsonPropertyName("last_used_at")] DateTimeOffset? LastUsedAt);
+    [property: JsonPropertyName("last_used_at")] DateTimeOffset? LastUsedAt,
+    [property: JsonPropertyName("revoked_at")] DateTimeOffset? RevokedAt);
 
 public record CreateKeyRequest(
     [property: JsonPropertyName("name")] string? Name,
