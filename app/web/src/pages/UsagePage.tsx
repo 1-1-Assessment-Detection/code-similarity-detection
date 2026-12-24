@@ -20,8 +20,12 @@ type Mode = 'endpoint' | 'key'
 // Figma 01
 export function UsagePage({ params }: { params: URLSearchParams }) {
   const [range, setRange] = useState<Range>('today')
-  const [projectId, setProjectId] = useState<string | null>(params.get('project'))
-  const [keyId, setKeyId] = useState<string | null>(null)
+  // Dự án lấy theo địa chỉ (#/usage?project=…): tải lại trang, Back/Forward đều đúng bộ lọc
+  const projectId = params.get('project')
+  // Khóa đã chọn chỉ có nghĩa trong dự án lúc chọn; đổi dự án (kể cả bằng Back) thì về "Tất cả"
+  const [keyPick, setKeyPick] = useState<{ project: string | null; id: string | null }>({ project: null, id: null })
+  const keyId = keyPick.project === projectId ? keyPick.id : null
+  const setKeyId = (id: string | null) => setKeyPick({ project: projectId, id })
   const [mode, setMode] = useState<Mode>('key')
   const [projects, setProjects] = useState<Project[]>([])
   const [activeKeys, setActiveKeys] = useState<Option[]>([])
@@ -63,12 +67,8 @@ export function UsagePage({ params }: { params: URLSearchParams }) {
 
   const keyNames = useMemo(() => Object.fromEntries(keyOptions.map(o => [o.id, o.name])), [keyOptions])
 
-  // Giữ dự án trên địa chỉ (#/usage?project=…) để tải lại trang vẫn đúng bộ lọc
-  const pickProject = (id: string | null) => {
-    setProjectId(id); setKeyId(null)
-    go('usage', id ? { project: id } : undefined)
-  }
-  const clear = () => { setRange('today'); pickProject(null) }
+  const pickProject = (id: string | null) => go('usage', id ? { project: id } : undefined)
+  const clear = () => { setRange('today'); setKeyPick({ project: null, id: null }); pickProject(null) }
 
   const exportCsv = () => {
     if (!usage) return
