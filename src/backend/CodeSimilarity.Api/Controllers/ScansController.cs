@@ -13,7 +13,7 @@ namespace CodeSimilarity.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/similarity/scans")]
-// Chạy trước bộ lọc 400 tự động của ASP.NET (Order -2000): thiếu khóa trả 401 trước, và body sai cũng được ghi sổ
+// Hai bộ lọc chạy trước bước đọc body: thiếu khóa trả 401 trước; body sai (400) hoặc quá lớn (413) vẫn được ghi sổ
 [AcceptIssuedApiKeys]
 [ServiceFilter(typeof(ApiKeyFilter), Order = -3000)]
 [ServiceFilter(typeof(ApiRequestLogFilter), Order = -2999)]

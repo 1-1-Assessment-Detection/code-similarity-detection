@@ -54,6 +54,25 @@ public class ApiRequestLogTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Null((await ctx.Scans.ToListAsync()).FirstOrDefault()?.ApiKeyId);
     }
 
+    // Body vượt 20 MB bị chặn khi đọc body, trước bước gán tham số, vẫn phải có trong sổ
+    [Fact]
+    public async Task OversizedBody_IsLoggedAs413()
+    {
+        var (secret, key) = await Db.SeedKeyAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Data.Base}/scans")
+        {
+            Content = new StringContent(new string('x', 20 * 1024 * 1024 + 1), Encoding.UTF8, "application/json"),
+        };
+        request.Headers.ExpectContinue = true;
+        var response = await KestrelFactory().Client(secret).SendAsync(request);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        await WaitForRowsAsync(1);
+
+        await using var ctx = Db.Context();
+        var row = await ctx.ApiRequests.SingleAsync();
+        Assert.Equal((key.Id, Create, 413), (row.ApiKeyId!.Value, row.Endpoint, row.StatusCode));
+    }
+
     [Fact]
     public async Task MalformedBody_IsLoggedAs400()
     {

@@ -9,12 +9,13 @@ namespace CodeSimilarity.Api.Filters;
 
 // Xác thực header X-API-Key: khớp khóa cấu hình CSD-API-KEY:Key, hoặc (chỉ ở controller gắn [AcceptIssuedApiKeys])
 // khóa còn hiệu lực trong bảng api_keys. Sai/thiếu -> 401.
+// Là resource filter: chạy trước bước đọc body/gán tham số, nên khóa sai bị từ chối trước khi server đọc body lớn.
 // Qua cổng thì HttpContext.Items[KeyIdItem] = id khóa trong DB (null = khóa cấu hình).
-public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncActionFilter
+public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncResourceFilter
 {
     public const string KeyIdItem = "api_key_id";
 
-    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var expected = config["CSD-API-KEY:Key"];
         var provided = context.HttpContext.Request.Headers["X-API-Key"].ToString();
