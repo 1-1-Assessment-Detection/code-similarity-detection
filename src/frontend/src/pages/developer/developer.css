@@ -1,0 +1,147 @@
+/* Khu vực API (giao diện tối) — Figma "CSD", mục A và B. Mọi class có tiền tố dev- để không đụng index.css */
+body:has(.dev) { background: #151517; }
+
+.dev {
+  display: flex;
+  min-height: 100vh;
+  color: #ededed;
+  color-scheme: dark;
+}
+
+.dev :is(h1, h2) { color: #f5f5f5; }
+.dev :is(button, input):focus-visible { outline: 2px solid #00c853; outline-offset: 2px; }
+.dev-mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+.dev-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Thanh bên */
+.dev-side {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: 260px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 28px 16px;
+  background: #1c1c1c;
+}
+.dev-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 24px; font-size: 16px; font-weight: 700; color: #f5f5f5; }
+.dev-logo { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #00c853; color: #18191b; font-size: 13px; }
+.dev-side nav { display: flex; flex-direction: column; gap: 6px; }
+.dev-side nav button { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 14px; border-radius: 10px; font-size: 15px; font-weight: 500; color: #a8adb5; white-space: nowrap; }
+.dev-side nav button[aria-current] { background: #424549; color: #f5f5f5; font-weight: 600; }
+.dev-account { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 20px 8px 0; border-top: 1px solid #4d4e50; font-size: 13px; color: #a8adb5; }
+.dev-avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #424549; color: #00c853; font-size: 14px; font-weight: 700; }
+
+/* Khung nội dung */
+.dev-main { flex: 1; min-width: 0; padding: 48px 24px; }
+.dev-column { max-width: 940px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.dev-head { display: flex; align-items: flex-start; gap: 24px; }
+.dev-head > div { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.dev-head h1 { font-size: 32px; line-height: 39px; }
+.dev-head p, .dev-text { font-size: 14px; line-height: 22px; color: #a8adb5; }
+
+/* Nút và bộ lọc */
+.dev-btn { height: 41px; padding: 0 18px; border: 1px solid #333436; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.dev-btn.primary { background: #f8f9fa; border-color: #f8f9fa; color: #18191b; }
+.dev-btn.danger { background: #d9534f; border-color: #d9534f; color: #fff; }
+.dev-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dev-icon { display: grid; place-items: center; padding: 0; }
+.dev-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 8px; }
+.dev-end { margin-left: auto; }
+.dev-clear { font-weight: 500; color: #a8adb5; text-decoration: underline; }
+
+.dev-dropdown { position: relative; }
+.dev-pill { display: flex; align-items: center; gap: 10px; height: 39px; padding: 0 16px; border: 1px solid #333436; border-radius: 20px; background: #343537; }
+.dev-pill span { color: #a8adb5; }
+.dev-pill strong { font-weight: 600; }
+.dev-menu { position: absolute; z-index: 2; top: calc(100% + 8px); left: 0; width: 240px; padding: 8px; display: flex; flex-direction: column; gap: 2px; list-style: none; border: 1px solid #333436; border-radius: 12px; background: #343537; box-shadow: 0 8px 24px rgb(0 0 0 / 40%); }
+.dev-menu button { width: 100%; min-height: 37px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; text-align: left; }
+.dev-menu button:hover, .dev-menu button[aria-pressed='true'] { background: #424549; }
+
+/* Thẻ số liệu và biểu đồ */
+.dev-card { border: 1px solid #333436; border-radius: 14px; background: #343537; }
+.dev-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dev-stat { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
+.dev-stat > span { color: #a8adb5; }
+.dev-stat p { display: flex; align-items: baseline; gap: 8px; }
+.dev-stat strong { font-size: 30px; line-height: 36px; font-weight: 600; color: #f5f5f5; }
+.dev-stat small { font-size: 13px; color: #9699a5; }
+
+.dev-chart { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.dev-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dev-chart-head h2 { font-size: 15px; font-weight: 600; }
+.dev-switch { display: flex; padding: 3px; border-radius: 16px; background: #151517; }
+.dev-switch button { height: 27px; padding: 0 12px; border-radius: 14px; font-size: 12px; color: #a8adb5; }
+.dev-switch button[aria-pressed='true'] { background: #424549; color: #ededed; font-weight: 600; }
+
+.dev-plot { position: relative; height: 240px; font-size: 12px; color: #9699a5; }
+.dev-grid { position: absolute; left: 34px; right: 0; height: 1px; background: #4d4e50; }
+.dev-grid span { position: absolute; right: calc(100% + 8px); width: 26px; top: -8px; }
+.dev-bars { position: absolute; inset: 11px 0 0 34px; display: flex; }
+.dev-hour { position: relative; flex: 1; height: 201px; display: flex; justify-content: center; }
+.dev-stack { width: min(22px, 70%); height: 100%; display: flex; flex-direction: column-reverse; }
+.dev-stack div { flex: none; }
+.dev-x { position: absolute; top: 210px; left: 50%; translate: -50% 0; }
+.dev-tip { display: none; position: absolute; z-index: 1; bottom: 100%; left: 50%; translate: -50% 40px; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid #4d4e50; border-radius: 8px; background: #1c1c1c; color: #ededed; white-space: nowrap; pointer-events: none; }
+.dev-hour:hover .dev-tip { display: flex; }
+.dev-hour:hover .dev-stack { filter: brightness(1.2); }
+/* Cột ở hai mép: tooltip mở vào trong để không tràn khỏi thẻ */
+.dev-hour:nth-child(-n + 3) .dev-tip { left: 0; translate: 0 40px; }
+.dev-hour:nth-child(n + 22) .dev-tip { left: auto; right: 0; translate: 0 40px; }
+.dev-legend { display: flex; flex-wrap: wrap; gap: 20px; padding: 0; list-style: none; font-size: 12px; color: #a8adb5; }
+.dev-legend li { display: flex; align-items: center; gap: 8px; }
+.dev-legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* Bảng (ghi đè kiểu bảng chung trong index.css) */
+.dev-section { font-size: 18px; font-weight: 600; }
+/* relative: để chữ ẩn trong tiêu đề bảng không làm cả trang cuộn ngang trên màn hẹp */
+.dev-table { position: relative; padding: 0 20px; overflow-x: auto; }
+.dev-table table { min-width: 560px; table-layout: fixed; font-size: 13px; }
+.dev-keys table { min-width: 800px; }
+.dev-table :is(th, td) { padding: 14px 0; text-align: left; overflow-wrap: anywhere; }
+.dev-table th { padding-block: 14px; font-size: 13px; font-weight: 600; color: #a8adb5; }
+.dev-table tbody tr { border-top: 1px solid #4d4e50; }
+.dev-keys th { padding-block: 16px; }
+.dev-keys td { padding-block: 18px; }
+.dev-keys .dev-mono { font-size: 12px; }
+.dev-docs-table :is(th, td) { padding-block: 12px; }
+.dev-name { font-weight: 500; }
+.dev-actions { display: flex; justify-content: flex-end; gap: 20px; }
+.dev-table .dev-empty { text-align: center; color: #a8adb5; }
+
+/* Tài liệu */
+.dev-doc-title { font-size: 20px; font-weight: 600; }
+.dev-code { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid #333436; border-radius: 12px; background: #1c1c1c; }
+.dev-code > div { display: flex; justify-content: space-between; align-items: center; height: 16px; font-size: 12px; font-weight: 600; color: #a8adb5; }
+.dev-code pre { overflow-x: auto; font-size: 13px; line-height: 21px; }
+.dev-copy { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 400; color: #a8adb5; }
+
+/* Hộp thoại */
+.dev-dialog { margin: auto; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); padding: 24px; border: 1px solid #333436; border-radius: 18px; background: #343537; color: #ededed; }
+.dev-dialog:focus { outline: none; }
+.dev-dialog[open] { display: flex; flex-direction: column; gap: 18px; }
+.dev-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.dev-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dev-dialog h2 { font-size: 18px; line-height: 22px; }
+.dev-dialog > p { font-size: 14px; line-height: 22px; color: #a8adb5; }
+.dev-dialog > p.dev-strong { color: #ededed; overflow-wrap: anywhere; }
+.dev-dialog form { display: flex; flex-direction: column; gap: 18px; }
+.dev-dialog label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 600; }
+.dev-dialog input { height: 43px; padding: 0 14px; border: 1px solid #333436; border-radius: 10px; background: #151517; color: #ededed; font: inherit; font-size: 14px; font-weight: 400; }
+.dev-dialog input:focus { border-color: #fff; outline: none; }
+.dev-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.dev-newkey { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 14px; border: 1px solid #333436; border-radius: 10px; background: #151517; font-size: 13px; overflow-wrap: anywhere; }
+
+@media (max-width: 800px) {
+  .dev { flex-direction: column; }
+  .dev-side { position: static; width: 100%; height: auto; padding: 16px; }
+  .dev-brand { padding-bottom: 8px; }
+  .dev-side nav { flex-direction: row; overflow-x: auto; }
+  .dev-account { display: none; }
+  .dev-main { padding: 24px 16px; }
+  .dev-head { flex-direction: column; gap: 12px; }
+  .dev-stats { grid-template-columns: 1fr; }
+  .dev-end { margin-left: 0; }
+}

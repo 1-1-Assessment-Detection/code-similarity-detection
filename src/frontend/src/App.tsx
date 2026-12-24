@@ -9,10 +9,13 @@ import ComparePage from './pages/ComparePage'
 import ReportPage from './pages/ReportPage'
 import AccountPage from './pages/AccountPage'
 import type { AccountScreen } from './pages/AccountPage'
+import DeveloperPage from './pages/developer/DeveloperPage'
+import type { DeveloperScreen } from './pages/developer/DeveloperPage'
 
 type View =
   | { name: 'home' }
   | { name: 'account'; screen: AccountScreen }
+  | { name: 'developer'; screen: DeveloperScreen }
   | { name: 'result'; scanId: string }
   | { name: 'compare'; scanId: string; pair: Pair }
   | { name: 'report'; scanId: string; submissionId: string }
@@ -27,12 +30,19 @@ const accountPaths: Record<AccountScreen, string> = {
   success: '#/account/password-updated',
 }
 
+const developerPaths: Record<DeveloperScreen, string> = {
+  usage: '#/developer',
+  keys: '#/developer/keys',
+  docs: '#/developer/docs',
+}
+
 // Mỗi màn hình có một địa chỉ riêng (#/...) và được đẩy vào lịch sử trình duyệt,
 // để nút Back/Forward và tải lại trang (F5) hoạt động như các trang web thông thường.
 function urlOf(view: View) {
   switch (view.name) {
     case 'home': return '#/'
     case 'account': return accountPaths[view.screen]
+    case 'developer': return developerPaths[view.screen]
     case 'report': return `#/reports/${encodeURIComponent(view.scanId)}/${encodeURIComponent(view.submissionId)}`
     case 'result': return `#/scans/${encodeURIComponent(view.scanId)}`
     case 'compare': return `#/scans/${encodeURIComponent(view.scanId)}/compare`
@@ -43,8 +53,11 @@ function viewFromLocation(): View {
   const accountScreen = (Object.keys(accountPaths) as AccountScreen[])
     .find((screen) => accountPaths[screen] === location.hash)
   if (accountScreen) return { name: 'account', screen: accountScreen }
+  const developerScreen = (Object.keys(developerPaths) as DeveloperScreen[])
+    .find((screen) => developerPaths[screen] === location.hash)
+  if (developerScreen) return { name: 'developer', screen: developerScreen }
   const saved = history.state as View | null
-  if (saved?.name && saved.name !== 'account') return saved
+  if (saved?.name && saved.name !== 'account' && saved.name !== 'developer') return saved
   const r = location.hash.match(/^#\/reports\/([^/]+)\/([^/]+)$/)
   if (r) return { name: 'report', scanId: decodeURIComponent(r[1]), submissionId: decodeURIComponent(r[2]) }
   const m = location.hash.match(/^#\/scans\/([^/]+)(\/compare)?$/)
@@ -88,10 +101,21 @@ export default function App() {
     setUser(null)
   }
 
+  // Khu vực API có thanh bên riêng theo thiết kế nên không dùng Header chung
+  if (view.name === 'developer') {
+    return (
+      <ErrorBoundary>
+        <DeveloperPage screen={view.screen} onNavigate={(screen) => go({ name: 'developer', screen })}
+          onHome={() => go({ name: 'home' })} />
+      </ErrorBoundary>
+    )
+  }
+
   return (
     <ErrorBoundary>
       <Header accountActive={view.name === 'account'} onHome={() => go({ name: 'home' })}
-        onAccount={() => go({ name: 'account', screen: 'login' })} />
+        onAccount={() => go({ name: 'account', screen: 'login' })}
+        onApi={() => go({ name: 'developer', screen: 'usage' })} />
       {view.name === 'account' && (
         <AccountPage screen={view.screen} onNavigate={(screen) => go({ name: 'account', screen })}
           user={user} onSignedIn={signedIn} onSignOut={signOut} />
