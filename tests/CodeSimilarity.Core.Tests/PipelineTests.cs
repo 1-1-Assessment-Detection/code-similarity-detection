@@ -72,18 +72,57 @@ public class AnalysisPipelineTests
     }
 
     [Theory]
-    [InlineData("x = 1 + 2 + 3", 7, false)]
-    [InlineData("x = -1 + 2 + 3", 8, true)]
-    [InlineData("x = 1 + 2 + 3 + 4", 9, true)]
-    public async Task ShortIdenticalFiles_RequireAtLeastEightTokens(string code, int count, bool emitsPair)
+    [InlineData("python", "# comment", 0)]
+    [InlineData("python", "pass", 1)]
+    [InlineData("python", "print(1)", 4)]
+    [InlineData("python", "x = 1 + 2 + 3", 7)]
+    [InlineData("python", "x = -1 + 2 + 3", 8)]
+    [InlineData("python", "x = 1 + 2 + 3 + 4", 9)]
+    [InlineData("cpp", "// comment", 0)]
+    [InlineData("cpp", ";", 1)]
+    [InlineData("cpp", "int *x;", 4)]
+    [InlineData("cpp", "int x = 1 + 2;", 7)]
+    [InlineData("cpp", "const int x = 1 + 2;", 8)]
+    [InlineData("cpp", "int x = 1 + 2 + 3;", 9)]
+    public async Task ShortIdenticalFiles_RequireAtLeastEightTokens(string language, string code, int count)
     {
-        Assert.Equal(count, Tokenizer.Tokenize(code, "python").Count);
-        var output = await AnalysisPipeline.RunAsync([new("a", code), new("b", code)], null, "python");
-        Assert.Empty(output.Skipped);
-        if (emitsPair)
+        Assert.Equal(count, Tokenizer.Tokenize(code, language).Count);
+        var output = await AnalysisPipeline.RunAsync([new("a", code), new("b", code)], null, language);
+        Assert.Equal(count == 0 ? 2 : 0, output.Skipped.Count);
+        var warnings = output.Warnings.Where(w => w.Contains("Winnowing"));
+        if (count is > 0 and < 8)
+            Assert.Equal(new[] { "a", "b" }.Select(name => $"{name}: chỉ có {count}/8 token, bỏ qua Winnowing."), warnings);
+        else
+            Assert.Empty(warnings);
+
+        if (count >= 8)
             Assert.Equal(1d, Assert.Single(output.Pairs).Result.Jaccard);
         else
+        {
             Assert.Empty(output.Pairs);
+            Assert.Empty(output.IdenticalGroups);
+            Assert.Empty(output.AiCandidates);
+        }
+    }
+
+    [Theory]
+    [InlineData("python", "import math\n", Sources.Sum, "print(1) # comment")]
+    [InlineData("cpp", "using namespace std;\n", Sources.CppSum, "int *x; // comment")]
+    public async Task ShortFileAfterCleaning_KeepsOtherScoresAndSpans(string language, string template, string code, string shortCode)
+    {
+        var a = new InputFile("a", template + code);
+        var b = new InputFile("b", template + code);
+        var baseline = await AnalysisPipeline.RunAsync([a, b], template, language);
+        var output = await AnalysisPipeline.RunAsync([a, new("short", template + shortCode), b], template, language);
+
+        Assert.Equal("short: chỉ có 4/8 token, bỏ qua Winnowing.", Assert.Single(output.Warnings));
+        Assert.Empty(output.Skipped);
+        var expected = Assert.Single(baseline.Pairs).Result;
+        var pair = Assert.Single(output.Pairs);
+        Assert.Equal(("a", "b"), (pair.NameA, pair.NameB));
+        Assert.Equal(expected.Jaccard, pair.Result.Jaccard);
+        Assert.Equal(expected.SpansA, pair.Result.SpansA);
+        Assert.Equal(expected.SpansB, pair.Result.SpansB);
     }
 
     [Theory]
@@ -108,7 +147,7 @@ public class AnalysisPipelineTests
         var scan = await AnalysisPipeline.RunAsync([new("a", code)], template, "cpp");
         var display = AnalysisPipeline.CleanForDisplay(code, template, "cpp");
 
-        Assert.Empty(scan.Warnings);
+        Assert.Equal("a: chỉ có 3/8 token, bỏ qua Winnowing.", Assert.Single(scan.Warnings));
         Assert.Empty(scan.Skipped);
         Assert.Empty(scan.AiTemplateRegions);
         Assert.Equal("          int x;            ", display);
