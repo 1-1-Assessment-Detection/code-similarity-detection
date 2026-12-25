@@ -2,6 +2,9 @@ using TreeSitter;
 
 namespace CodeSimilarity.CodeTokenizer;
 
+// Start và Count tính theo token. Text giữ nguyên tên thư viện và alias.
+public sealed record TokenizedSource(List<Token> Tokens, List<(int Start, int Count, string Text)> Imports);
+
 /// <summary>
 /// Tách nội dung 1 file bài nộp thành danh sách token bằng Tree-sitter.
 /// Bỏ comment, bỏ khoảng trắng, chuẩn hoá mọi tên (biến/hàm/class...) thành "ID".
@@ -11,18 +14,125 @@ public static class CodeTokenizer
     public const string IdentifierType = "ID";
 
     public static List<Token> Tokenize(string sourceCode, string language)
+        => Tokenize(sourceCode, language, null);
+
+    public static TokenizedSource TokenizeWithImports(string sourceCode, string language)
+    {
+        var imports = new List<(int, int, string)>();
+        var tokens = Tokenize(sourceCode, language, imports);
+        return new(tokens, imports);
+    }
+
+    private static List<Token> Tokenize(string sourceCode, string language, List<(int, int, string)>? imports)
     {
         using var tsLanguage = LoadLanguage(language);
         using var parser = new Parser(tsLanguage);
         using var tree = parser.Parse(sourceCode);
 
+        if (tree?.RootNode is not { } root) return [];
+        if (imports == null || ToGrammarName(language) is not ("Cpp" or "Python")) return NodeTokens(root);
+
+        // Lấy biên khai báo ngay khi duyệt cây, chỉ xét con trực tiếp của gốc.
         var tokens = new List<Token>();
-        if (tree?.RootNode is { } root)
+        foreach (var child in root.Children)
         {
-            Collect(root, tokens);
+            var start = tokens.Count;
+            Collect(child, tokens);
+            if (child.Type is not ("preproc_include" or "import_statement" or "import_from_statement")
+                || child.HasError || tokens.Count == start) continue;
+
+            // So khớp cả câu lệnh, bỏ qua khoảng cách giữa các token.
+            var text = string.Join(" ", tokens.Skip(start).Select(t => t.Text));
+            imports.Add((start, tokens.Count - start, text));
         }
         return tokens;
     }
+
+    /// <summary>
+    /// Nhận diện khung một hàm độc lập có tối đa một lệnh mẫu. Chỉ trả về các
+    /// khoảng thuộc khung, giữ nguyên các lệnh sinh viên chèn vào giữa.
+    /// </summary>
+    public static List<(Token First, Token Last)> FindShortFunctionRegions(
+        string template, string submission, string language)
+    {
+        if (ToGrammarName(language) is not ("Cpp" or "Python")) return [];
+
+        using var grammar = LoadLanguage(language);
+        using var parser = new Parser(grammar);
+        using var pattern = parser.Parse(template);
+        if (pattern?.RootNode is not { HasError: false } root) return [];
+
+        var nodes = root.NamedChildren.Where(n => !IsComment(n)).ToList();
+        if (nodes.Count != 1 || nodes[0].Type != "function_definition" ||
+            nodes[0].GetChildForField("body") is not { } body) return [];
+
+        var statements = body.NamedChildren.Where(n => !IsComment(n)).ToList();
+        if (statements.Count > 1 || body.Type is not ("compound_statement" or "block")) return [];
+        var header = FunctionHeader(nodes[0], body);
+        if (header.Count == 0) return [];
+
+        using var tree = parser.Parse(submission);
+        if (tree?.RootNode is not { HasError: false } input) return [];
+
+        // Tên hàm, danh sách tham số và các token khác của khai báo phải khớp duy nhất.
+        var matches = new List<(Token First, Token Last)>();
+        foreach (var fn in input.NamedChildren)
+        {
+            if (fn.Type != "function_definition" || fn.GetChildForField("body") is not { } target) continue;
+            var actual = FunctionHeader(fn, target);
+            if (!SameTokens(header, actual)) continue;
+            if (matches.Count != 0 || target.Type != body.Type) return [];
+
+            Token? close = null;
+            if (target.Type == "compound_statement")
+            {
+                var children = target.Children;
+                if (children.Count < 2 || children[0].Type != "{" || children[^1].Type != "}" ||
+                    NodeTokens(children[^1]) is not [var closingBrace]) return [];
+                AddLeaf(children[0], actual);
+                close = closingBrace;
+            }
+            matches.Add((actual[0], actual[^1]));
+
+            if (statements.Count == 1)
+            {
+                var statement = statements[0];
+                var expected = NodeTokens(statement);
+                // Chỉ xét con trực tiếp của thân hàm, tránh che return bên trong if.
+                var found = target.NamedChildren.Where(n => n.Type == statement.Type)
+                    .Select(NodeTokens).Where(tokens => SameTokens(expected, tokens)).Take(2).ToList();
+                // Python cho phép thay pass bằng toàn bộ phần thân do sinh viên viết.
+                if (found.Count == 1 && expected.Count > 0)
+                    matches.Add((found[0][0], found[0][^1]));
+                else if (found.Count != 0 || statement.Type != "pass_statement")
+                    return [];
+            }
+
+            if (close != null) matches.Add((close, close));
+        }
+        return matches;
+    }
+
+    private static List<Token> FunctionHeader(Node function, Node body)
+    {
+        var tokens = new List<Token>();
+        foreach (var child in function.Children)
+        {
+            if (child.Id == body.Id) break;
+            Collect(child, tokens);
+        }
+        return tokens;
+    }
+
+    private static List<Token> NodeTokens(Node node)
+    {
+        var tokens = new List<Token>();
+        Collect(node, tokens);
+        return tokens;
+    }
+
+    private static bool SameTokens(List<Token> a, List<Token> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.Type == p.Second.Type && p.First.Text == p.Second.Text);
 
     private static void Collect(Node node, List<Token> tokens)
     {

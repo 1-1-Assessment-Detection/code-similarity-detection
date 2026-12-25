@@ -22,7 +22,8 @@ public static class ZipReader
     {
         try
         {
-            using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read);
+            // leaveOpen: stream còn được dùng lại để lưu file zip gốc lên R2
+            using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
             var entries = zip.Entries
                 .Where(e => e.Length > 0 && !IsHidden(e.FullName) && Languages.ContainsKey(Path.GetExtension(e.Name)))
                 .ToList();
@@ -30,6 +31,8 @@ public static class ZipReader
             if (entries.Count == 0) return (null, "Zip không có file code nào (hỗ trợ .cpp, .cc, .h, .py).");
             if (entries.Count > MaxFiles) return (null, $"Zip có quá {MaxFiles} file code.");
             if (entries.Any(e => e.Length > MaxEntryBytes)) return (null, "Có file lớn hơn 1 MB trong zip.");
+            var duplicate = entries.GroupBy(e => e.FullName, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
+            if (duplicate != null) return (null, $"Zip có nhiều file trùng đường dẫn: {duplicate.Key}.");
 
             var languages = entries.Select(e => Languages[Path.GetExtension(e.Name)]).Distinct().ToList();
             if (languages.Count > 1) return (null, "Zip chứa nhiều ngôn ngữ khác nhau, mỗi lần chỉ quét một ngôn ngữ.");

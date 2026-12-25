@@ -1,4 +1,5 @@
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.CodeTokenizer;
 using CodeSimilarity.Helper;
 using CodeSimilarity.Matching;
@@ -20,7 +21,7 @@ public record PipelineOutput(
 
 /// <summary>
 /// Luồng xử lý một lô bài nộp: tách token (cả template) -> tìm và che template -> xóa comment ->
-/// loại bài trống -> gom bài trùng 100% -> Winnowing từng cặp. Không đụng DB, không đụng HTTP.
+/// loại bài trống và bài dưới K token -> gom bài trùng 100% -> Winnowing từng cặp. Không đụng DB, không đụng HTTP.
 /// </summary>
 public static class AnalysisPipeline
 {
@@ -28,6 +29,7 @@ public static class AnalysisPipeline
     public const int W = 4;
 
     private const int AiParallelism = 4;
+    private const int MaxShortTemplateTokens = 20;
 
     /// <param name="language">"cpp" hoặc "python"</param>
     /// <param name="ai">Có thể null (chưa cấu hình AI). Chỉ dùng khi thuật toán không tìm thấy template trong bài.</param>
@@ -43,13 +45,14 @@ public static class AnalysisPipeline
         }
 
         // Bước 2: tách token của template
-        var templateTokens = string.IsNullOrWhiteSpace(templateCode)
-            ? []
-            : Tokenizer.Tokenize(templateCode, language);
+        var template = string.IsNullOrWhiteSpace(templateCode)
+            ? null
+            : Tokenizer.TokenizeWithImports(templateCode, language);
 
         // Bước 2b: thuật toán tìm template trong từng bài; bài nào không tìm thấy thì nhờ AI tìm giúp
-        var regionsByFile = files.ToDictionary(f => f.Name, f => FindRegions(f.Code, templateTokens, language));
-        var notFound = files.Where(f => templateTokens.Count > 0 && regionsByFile[f.Name].Count == 0).ToList();
+        var regionsByFile = files.ToDictionary(f => f.Name,
+            f => FindRegions(f.Code, template, language, templateCode));
+        var notFound = files.Where(f => template?.Tokens.Count > 0 && regionsByFile[f.Name].Count == 0).ToList();
         var aiRegions = new Dictionary<string, List<MaskRegion>>();
         if (notFound.Count > 0)
         {
@@ -78,12 +81,18 @@ public static class AnalysisPipeline
             var code = Clean(file.Code, regionsByFile[file.Name], language);
             removed[file.Name] = (file.Code.Split('\n'), BlankedRuns(file.Code, code));
 
-            if (EmptySubmissionChecker.IsEmpty(code, language))
+            var tokens = string.IsNullOrWhiteSpace(code) ? [] : Tokenizer.Tokenize(code, language);
+            if (tokens.Count == 0)
             {
                 skipped.Add(new SkippedFile(file.Name, "Bài trống (chỉ có template/comment)"));
                 continue;
             }
-            cleaned[file.Name] = Tokenizer.Tokenize(code, language);
+            if (tokens.Count < K)
+            {
+                warnings.Add($"{file.Name}: chỉ có {tokens.Count}/{K} token, bỏ qua Winnowing.");
+                continue;
+            }
+            cleaned[file.Name] = tokens;
             cleanedCode[file.Name] = code;
         }
 
@@ -111,26 +120,97 @@ public static class AnalysisPipeline
 
         var aiSpans = aiRegions.ToDictionary(r => r.Key,
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
+        // Code gốc cả lớp (chưa che template/xóa comment) để AI đếm một đoạn code có ở bao nhiêu bài
+        var classSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList();
         // Bước 6: chọn các cặp vùng xám cần AI xem lại
         var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions())
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
-                templateCode, language))
+                templateCode, language, classSubmissions))
             .ToList();
 
         return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);
     }
 
     // Tọa độ đoạn trùng -> khoảng dòng; đoạn kết thúc ở cột 0 thì dòng cuối thực ra là dòng trước đó
-    private static List<LineRange> ToLineRanges(IEnumerable<CodeSpan> spans) =>
-        spans.Select(s => new LineRange(s.StartLine, s.EndColumn == 0 && s.EndLine > s.StartLine ? s.EndLine - 1 : s.EndLine)).ToList();
+    internal static List<LineRange> ToLineRanges(IEnumerable<CodeSpan> spans) =>
+        spans.Where(s => (s.StartLine, s.StartColumn).CompareTo((s.EndLine, s.EndColumn)) < 0)
+            .Select(s => new LineRange(s.StartLine, s.EndColumn == 0 ? s.EndLine - 1 : s.EndLine))
+            .ToList();
 
-    // Thuật toán: so khớp token của template với bài nộp
-    private static List<MaskRegion> FindRegions(string code, IReadOnlyList<Token> templateTokens, string language) =>
-        templateTokens.Count == 0
-            ? []
-            : TokenMatcher.FindTemplateRegions(templateTokens, Tokenizer.Tokenize(code, language))
-                .Select(r => new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList();
+    // Dùng chung khi quét và mở lại bài.
+    private static List<MaskRegion> FindRegions(string code, TokenizedSource? template,
+        string language, string? templateCode)
+    {
+        if (template == null || template.Tokens.Count == 0) return [];
+
+        var submission = Tokenizer.TokenizeWithImports(code, language);
+        var regions = TokenMatcher.FindTemplateRegions(template.Tokens, submission.Tokens);
+        if (regions.Count > 0 && template.Imports.Count > 0 && submission.Imports.Count > 0)
+            return MatchImports(template, submission, regions);
+
+        if (regions.Count != 0 || template.Tokens.Count > MaxShortTemplateTokens || templateCode == null)
+            return regions.Select(r => new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList();
+
+        return Tokenizer.FindShortFunctionRegions(templateCode, code, language)
+            .Select(r => new MaskRegion(r.First.Line, r.First.Column, r.Last.EndLine, r.Last.EndColumn)).ToList();
+    }
+
+    // Giữ kết quả TokenMatcher cho phần code ngoài các khai báo thư viện.
+    private static List<MaskRegion> MatchImports(TokenizedSource template, TokenizedSource submission,
+        List<TemplateRegion> regions)
+    {
+        var tokens = submission.Tokens;
+        var masked = new bool[tokens.Count];
+        foreach (var r in regions)
+            Array.Fill(masked, true, r.StartTokenIndex, r.EndTokenIndex - r.StartTokenIndex + 1);
+
+        var templateCounts = template.Imports.CountBy(i => i.Text).ToDictionary();
+        var studentCounts = submission.Imports.CountBy(i => i.Text).ToDictionary();
+        foreach (var (start, count, text) in submission.Imports)
+        {
+            var declaration = masked.AsSpan(start, count);
+            if (!templateCounts.TryGetValue(text, out var copies))
+                declaration.Clear(); // Sinh viên thêm hoặc sửa khai báo.
+            else if (studentCounts[text] <= copies)
+                declaration.Fill(true);
+            else if (declaration.Contains(false))
+                declaration.Clear(); // Có bản lặp, chỉ giữ phần đã được khớp trọn vẹn.
+        }
+
+        if (tokens[submission.Imports[0].Start].Text is "import" or "from")
+            PreserveMixedImportLines(submission, masked);
+
+        // Gom các token liên tiếp đã đánh dấu thành vùng cần che.
+        var result = new List<MaskRegion>();
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            if (!masked[i]) continue;
+            var first = tokens[i];
+            while (i + 1 < tokens.Count && masked[i + 1]) i++;
+            result.Add(new MaskRegion(first.Line, first.Column, tokens[i].EndLine, tokens[i].EndColumn));
+        }
+        return result;
+    }
+
+    // Python: che riêng import trong "import os; keep = 10" làm dư dấu ;
+    // hoặc đẩy lệnh còn lại vào một mức thụt đầu dòng mới.
+    private static void PreserveMixedImportLines(TokenizedSource submission, bool[] masked)
+    {
+        var tokens = submission.Tokens;
+        var next = 0;
+        foreach (var import in submission.Imports)
+        {
+            if (import.Start < next) continue;
+            var start = import.Start;
+            while (start > 0 && tokens[start - 1].EndLine == tokens[start].Line) start--;
+            next = import.Start + import.Count;
+            while (next < tokens.Count && tokens[next - 1].EndLine == tokens[next].Line) next++;
+            if (next - start == import.Count) continue;
+            var line = masked.AsSpan(start, next - start);
+            if (line.Contains(false)) line.Clear();
+        }
+    }
 
     // Nhờ AI tìm template trong các bài thuật toán không tìm thấy. AI lỗi hoặc không thấy thì chỉ cảnh báo, không làm hỏng lượt quét.
     private static async Task<Dictionary<string, List<MaskRegion>>> DetectByAiAsync(AiTemplateDetector ai,
@@ -147,7 +227,8 @@ public static class AnalysisPipeline
                 return (file.Name, Regions: result.Regions.Select(r =>
                     new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList(), Error: (string?)null);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // HttpClient hết giờ cũng ném OperationCanceledException: chỉ để lọt ra ngoài khi chính lượt quét bị hủy
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 return (file.Name, Regions: new List<MaskRegion>(), Error: ex.Message);
             }
@@ -188,8 +269,8 @@ public static class AnalysisPipeline
         var regions = aiRegions?.Select(s => new MaskRegion(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn)).ToList();
         if (regions == null || regions.Count == 0)
         {
-            var templateTokens = string.IsNullOrWhiteSpace(templateCode) ? [] : Tokenizer.Tokenize(templateCode, language);
-            regions = FindRegions(code, templateTokens, language);
+            var template = string.IsNullOrWhiteSpace(templateCode) ? null : Tokenizer.TokenizeWithImports(templateCode, language);
+            regions = FindRegions(code, template, language, templateCode);
         }
         return Clean(code, regions, language);
     }
@@ -249,20 +330,34 @@ public static class AnalysisPipeline
         }
 
         return pieces
-            .Where(p => !IsBlank(p, removed.Lines))
+            .Select(p => TrimEdges(p, removed.Lines))
+            .OfType<CodeSpan>()
             .OrderBy(s => s.StartLine).ThenBy(s => s.StartColumn)
             .ToList();
     }
 
-    private static bool IsBlank(CodeSpan s, string[] lines)
+    // Giữ tọa độ trên nguồn gốc. Chỉ dò từ hai mép, giữ nguyên dòng trống bên trong.
+    private static CodeSpan? TrimEdges(CodeSpan s, string[] lines)
     {
-        for (var line = s.StartLine; line <= s.EndLine && line <= lines.Length; line++)
+        ReadOnlySpan<char> Line(int line) => lines[line - 1].AsSpan().TrimEnd('\r');
+
+        var end = Math.Min(s.EndLine, lines.Length);
+        for (var start = s.StartLine; start <= end; start++)
         {
-            var text = lines[line - 1].TrimEnd('\r');
-            var from = line == s.StartLine ? Math.Min(s.StartColumn, text.Length) : 0;
-            var to = line == s.EndLine ? Math.Min(s.EndColumn, text.Length) : text.Length;
-            if (to > from && !string.IsNullOrWhiteSpace(text[from..to])) return false;
+            var text = Line(start);
+            var from = start == s.StartLine ? s.StartColumn : 0;
+            var limit = start == s.EndLine ? Math.Min(s.EndColumn, text.Length) : text.Length;
+            while (from < limit && char.IsWhiteSpace(text[from])) from++;
+            if (from >= limit) continue;
+
+            for (; end >= start; end--)
+            {
+                var tail = Line(end);
+                var to = end == s.EndLine ? Math.Min(s.EndColumn, tail.Length) : tail.Length;
+                while (to > 0 && char.IsWhiteSpace(tail[to - 1])) to--;
+                if (to > 0) return new CodeSpan(start, from, end, to);
+            }
         }
-        return true;
+        return null;
     }
 }

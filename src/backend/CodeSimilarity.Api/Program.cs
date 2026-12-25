@@ -4,10 +4,14 @@ using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
 using CodeSimilarity.Api.Services;
+using CodeSimilarity.Api.Services.Auth;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi;
 using Npgsql;
+using System.Threading.RateLimiting;
 
 namespace CodeSimilarity.Api;
 
@@ -24,6 +28,7 @@ public class Program
 
         // Add services to the container.
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+        builder.Services.AddOpenApi(ScansOpenApi.DocumentName, ScansOpenApi.Configure);
         builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
         {
             // Thêm ô nhập X-API-Key (nút Authorize) trên Swagger
@@ -56,24 +61,68 @@ public class Program
                 .MapEnum<Models.RiskLevel>("risk_level"))
             .UseSnakeCaseNamingConvention());
 
-        // AI nhận diện template (DeepSeek): chỉ bật khi đã cấu hình AIProvider:DEEPSEEK-API-KEY, không có thì bỏ qua bước AI
-        var aiOptions = builder.Configuration.GetSection("AIProvider").Get<DeepSeekOptions>();
-        if (!string.IsNullOrWhiteSpace(aiOptions?.ApiKey))
+        // AI (Lớp 1 tìm template, Lớp 2 chấm cặp): chỉ bật khi đã cấu hình AIProvider:ApiKey (kèm BaseUrl; không ghi Model thì dùng cds-combo)
+        var aiOptions = DeepSeekOptions.FromConfiguration(builder.Configuration.GetSection("AIProvider"));
+        if (aiOptions != null)
         {
             builder.Services.AddSingleton(aiOptions);
             builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
             builder.Services.AddTransient<AiTemplateDetector>();
+            builder.Services.AddTransient<IPairChecker, AiPairChecker>();
+        }
+        else
+        {
+            // Chưa có khóa AI: dùng bản giả quy đổi từ điểm Lớp 1
+            builder.Services.AddSingleton<IPairChecker, FakePairChecker>();
         }
 
-        // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp + bộ kiểm tra (đang là bản giả, thay bằng bản thật khi module AI xong)
+        // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp gửi AI
         builder.Services.Configure<PairSelectionOptions>(builder.Configuration.GetSection("AiPairCheck"));
-        builder.Services.AddSingleton<IPairChecker, FakePairChecker>();
+
+        // Lưu file zip gốc lên Cloudflare R2: chỉ bật khi đã cấu hình đủ mục R2, không có thì bỏ qua
+        var r2Options = builder.Configuration.GetSection("R2").Get<R2Options>();
+        if (r2Options?.IsConfigured == true)
+        {
+            builder.Services.AddSingleton(r2Options);
+            builder.Services.AddSingleton<R2Storage>();
+        }
 
         // Xử lý nền cho các scan nhóm 1.2 gửi qua API
         builder.Services.AddSingleton<ScanQueue>();
         builder.Services.AddHostedService<ScanWorker>();
 
+        // Đăng nhập Web UI bằng cookie. Nhóm 1.2 vẫn dùng X-API-Key như cũ.
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<AuthCodeStore>();
+        builder.Services.AddHttpClient<EmailSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+        builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
+        {
+            o.Cookie.Name = "csd_session";
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Lax;
+            // Máy dev chạy http nên không ép Secure; môi trường thật luôn https
+            o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            o.ExpireTimeSpan = TimeSpan.FromDays(7);
+            o.SlidingExpiration = true;
+            o.Events.OnValidatePrincipal = Session.ValidateAsync;
+        });
+
+        // Chặn spam gửi email: tối đa 30 yêu cầu/phút cho đăng ký + quên mật khẩu
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.AddPolicy(Controllers.AuthController.MailRateLimit, _ => RateLimitPartition.GetFixedWindowLimiter("mail",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+            o.OnRejected = async (context, ct) =>
+            {
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await context.HttpContext.Response.WriteAsJsonAsync(
+                    new ErrorResponse("too_many_requests", "Quá nhiều yêu cầu. Vui lòng thử lại sau."), ct);
+            };
+        });
+
         builder.Services.AddScoped<ApiKeyFilter>();
+        builder.Services.AddScoped<ApiRequestLogFilter>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
         {
             // Body sai định dạng -> 400 theo ErrorResponse của hợp đồng
@@ -90,14 +139,41 @@ public class Program
             app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "CodeSimilarity API v1"));
         }
 
+        // Tài liệu công khai, chỉ có /scans: mở ở mọi môi trường cho trang Tài liệu API
+        app.MapOpenApi(ScansOpenApi.Route);
+
         app.UseHttpsRedirection();
+
+        app.UseAuthentication();
+        app.UseRateLimiter();
 
         app.MapControllers();
 
         // Kiểm tra kết nối DB lúc khởi động
         CheckDatabase(app);
+        CheckStorage(app);
 
         app.Run();
+    }
+
+    private static void CheckStorage(WebApplication app)
+    {
+        var storage = app.Services.GetService<R2Storage>();
+        if (storage == null)
+        {
+            app.Logger.LogWarning("Chưa cấu hình R2: file zip tải lên sẽ không được lưu lại");
+            return;
+        }
+
+        try
+        {
+            storage.CheckAsync().GetAwaiter().GetResult();
+            app.Logger.LogInformation("Kết nối R2 thành công");
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError("Kết nối R2 thất bại: {Message}", ex.Message);
+        }
     }
 
     private static void CheckDatabase(WebApplication app)

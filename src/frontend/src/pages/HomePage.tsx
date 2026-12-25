@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatTime, listScans, uploadZip, type ScanListItem } from '../api'
 
-export default function HomePage({ onView }: { onView: (scanId: string) => void }) {
+// Cùng giới hạn với backend (MaxZipBytes trong AnalysisController)
+const MAX_ZIP_BYTES = 20 * 1024 * 1024
+
+interface Props { signedIn: boolean; onLogin: () => void; onView: (scanId: string) => void }
+
+export default function HomePage({ signedIn, onLogin, onView }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -11,8 +16,9 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
   const [listError, setListError] = useState('')
 
   useEffect(() => {
+    if (!signedIn) return
     listScans().then((r) => setScans(r.items)).catch((e: Error) => setListError(e.message))
-  }, [])
+  }, [signedIn])
 
   const start = async () => {
     if (!file) return
@@ -27,6 +33,17 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
     }
   }
 
+  // Dùng chung cho chọn tệp và kéo thả: tệp quá lớn thì báo ngay, không tải lên
+  const pick = (picked: File) => {
+    if (picked.size > MAX_ZIP_BYTES) {
+      const size = (picked.size / 1024 / 1024).toFixed(1)
+      window.alert(`Tệp "${picked.name}" nặng ${size} MB, vượt quá giới hạn 20 MB. Vui lòng chọn tệp nhỏ hơn.`)
+      return
+    }
+    setFile(picked)
+    setError('')
+  }
+
   // Kéo thả: thả file vào bất kỳ đâu trong trang
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault()
@@ -38,8 +55,7 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
       setError('Chỉ nhận tệp .zip')
       return
     }
-    setFile(dropped)
-    setError('')
+    pick(dropped)
   }
 
   return (
@@ -50,7 +66,11 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
       onDrop={onDrop}
     >
       <input ref={input} type="file" accept=".zip" hidden
-        onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError('') }} />
+        onChange={(e) => {
+          const picked = e.target.files?.[0]
+          e.target.value = '' // để chọn lại đúng tệp đó vẫn được kiểm tra và báo lại
+          if (picked) pick(picked)
+        }} />
       <div className="hero">
         <h1>Quét tương đồng mã nguồn</h1>
         <p>Tải lên bài nộp Python hoặc C++ để tìm các đoạn mã tương đồng.</p>
@@ -77,7 +97,11 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
         </div>
       )}
 
-      <section className="recent">
+      {!signedIn && (
+        <p className="meta"><a onClick={onLogin}>Đăng nhập</a> để lưu lại và xem lại các lượt quét cũ.</p>
+      )}
+
+      {signedIn && <section className="recent">
         <h2>Lượt quét gần đây</h2>
         <div className="card">
           <table>
@@ -100,7 +124,7 @@ export default function HomePage({ onView }: { onView: (scanId: string) => void 
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </main>
   )
 }

@@ -21,6 +21,8 @@ public static class DuplicateSegmentFinder
 
     public static List<DuplicateSegment> Find(IReadOnlyList<Token> a, IReadOnlyList<Token> b, int minTokens = MinSegmentTokens)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minTokens);
+
         var keysA = a.Select(Key).ToArray();
         var keysB = b.Select(Key).ToArray();
         var usedA = new bool[a.Count];

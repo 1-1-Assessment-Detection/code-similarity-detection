@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CodeSimilarity.AIHarness;
+using CodeSimilarity.AIHarness.Models;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
 using CodeSimilarity.Api.Services;
+using CodeSimilarity.Api.Services.Auth;
 using CodeSimilarity.Matching;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,19 +15,24 @@ using Microsoft.Extensions.Options;
 
 namespace CodeSimilarity.Api.Controllers;
 
-/// <summary>Quét trùng từ file zip, lưu phiên quét vào DB (chưa có đăng nhập nên không gắn người dùng).</summary>
+/// <summary>
+/// Quét trùng từ file zip, lưu phiên quét vào DB. Đăng nhập không bắt buộc: có đăng nhập thì lượt quét thuộc về
+/// người đó và hiện trong lịch sử; không thì chỉ mở được bằng scan_id.
+/// </summary>
 [ApiController]
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
 public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger,
-    IOptions<PairSelectionOptions> pairSelection, AiTemplateDetector? ai = null) : ControllerBase
+    IOptions<PairSelectionOptions> pairSelection, ScanQueue queue, AiTemplateDetector? ai = null,
+    R2Storage? storage = null) : ControllerBase
 {
     private const double DefaultMinSimilarity = 30;
     private const long MaxZipBytes = 20 * 1024 * 1024;
 
-    // POST: nhận zip (field "file"), chạy luồng, lưu DB, trả kết quả ngay
+    // POST: nhận zip (field "file"), chạy luồng, lưu DB, trả kết quả thuật toán ngay; AI chấm các cặp vùng xám ở nền
     [HttpPost]
     [RequestSizeLimit(MaxZipBytes)]
+    [UploadSizeFilter]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Create(IFormFile? file, [FromForm(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
@@ -44,6 +51,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var scan = new Scan
         {
             Id = Guid.NewGuid(),
+            UserId = User.UserId(),
             PublicId = "scan_" + Guid.NewGuid().ToString("N")[..12],
             Source = ScanSource.Upload,
             Language = zip.Language == "python" ? ScanLanguage.Python : ScanLanguage.Cpp,
@@ -54,6 +62,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             StartedAt = now,
         };
 
+        using var aiMeter = AiUsageMeter.Start();
         PipelineOutput output;
         try
         {
@@ -85,27 +94,58 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             CreatedAt = now,
         });
         scan.Submissions = subs.Values.ToList();
-        scan.PairMatches = output.Pairs.Select(p => ToPairMatch(scan.Id, subs, p, now)).ToList();
+        var aiPairs = output.AiCandidates.Select(c => (c.NameA, c.NameB)).ToHashSet();
+        scan.PairMatches = output.Pairs.Select(p =>
+        {
+            var match = ToPairMatch(scan.Id, subs, p, now);
+            if (aiPairs.Contains((p.NameA, p.NameB))) match.AiStatus = AiStatus.Pending;
+            return match;
+        }).ToList();
         scan.PipelineConfig = JsonSerializer.Serialize(new ConfigJson(
             AnalysisPipeline.K, AnalysisPipeline.W, zip.TemplateName,
             output.IdenticalGroups.Select(g => new IdenticalGroupDto(g.Kind.ToString().ToLowerInvariant(), g.SubmissionIds)).ToList(),
             output.Skipped.Select(s => new SkippedDto(s.Name, s.Reason)).ToList(),
             output.Warnings,
-            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList())));
+            output.AiTemplateRegions.ToDictionary(r => r.Key, r => r.Value.Select(ToDto).ToList()),
+            aiMeter.Summary));
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
 
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
+        if (aiPairs.Count > 0) queue.Enqueue(scan.Id);
+        await StoreZipAsync(scan.PublicId, buffer);
 
         return Ok(BuildResponse(scan, scan.Submissions, scan.PairMatches, min));
+    }
+
+    // Lưu file zip gốc lên R2 với tên scans/{scan_id}.zip. Đây chỉ là bản lưu thêm (bài đã nằm trong DB),
+    // nên lỗi thì ghi log chứ không làm hỏng lượt quét.
+    private async Task StoreZipAsync(string scanId, MemoryStream zip)
+    {
+        if (storage == null) return;
+        try
+        {
+            if (await storage.WouldExceedLimitAsync(zip.Length, CancellationToken.None))
+            {
+                logger.LogWarning("Kho R2 đã chạm mức giới hạn: không lưu file zip của {ScanId}", scanId);
+                return;
+            }
+            zip.Position = 0;
+            // Kết quả đã lưu DB rồi: người dùng đóng trang giữa chừng thì vẫn lưu nốt file
+            await storage.UploadAsync($"scans/{scanId}.zip", zip, "application/zip", CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Không lưu được file zip của {ScanId} lên R2", scanId);
+        }
     }
 
     // GET /{scanId}: mở lại một phiên đã quét
     [HttpGet("{scanId}")]
     public async Task<IActionResult> Get(string scanId, [FromQuery(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
-        var scan = await db.Scans.AsNoTracking()
+        var scan = await VisibleScans()
             .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
@@ -114,14 +154,21 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             .Select(s => new Submission { Id = s.Id, ExternalId = s.ExternalId }).ToListAsync(ct);
         var pairs = await db.PairMatches.AsNoTracking().Where(p => p.ScanId == scan.Id).ToListAsync(ct);
 
-        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity));
+        // Câu trả lời nguyên văn của lần thử cuối cho từng cặp
+        var attempts = await db.AiAttempts.AsNoTracking()
+            .Where(x => x.PairMatch!.ScanId == scan.Id && x.RawResponse != null)
+            .Select(x => new { x.PairMatchId, x.AttemptNo, x.RawResponse }).ToListAsync(ct);
+        var rawOutputs = attempts.GroupBy(x => x.PairMatchId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(x => x.AttemptNo)!.RawResponse!);
+
+        return Ok(BuildResponse(scan, subs, pairs, minSimilarity ?? DefaultMinSimilarity, rawOutputs));
     }
 
     // GET /{scanId}/compare?a=...&b=...: code gốc của hai bài cùng tọa độ các đoạn nghi trùng để FE tô màu
     [HttpGet("{scanId}/compare")]
     public async Task<IActionResult> Compare(string scanId, [FromQuery] string a, [FromQuery] string b, CancellationToken ct)
     {
-        var scan = await db.Scans.AsNoTracking()
+        var scan = await VisibleScans()
             .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
@@ -141,7 +188,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
         string Display(string name, string code) => AnalysisPipeline.CleanForDisplay(code, scan.TemplateCode, language,
             aiRegions != null && aiRegions.TryGetValue(name, out var spans)
-                ? spans.Select(s => new CodeSpan(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn)) : null);
+                ? spans.Select(ToSpan) : null);
 
         // Segments lưu theo thứ tự A/B của cặp trong DB, đổi lại theo thứ tự người dùng yêu cầu
         var seg = ReadSegments(pair.Segments);
@@ -152,14 +199,17 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A)));
     }
 
-    // GET: danh sách các phiên đã quét, mới nhất trước
+    // GET: lịch sử quét của người đang đăng nhập, mới nhất trước
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int page = 1, [FromQuery(Name = "page_size")] int pageSize = 20, CancellationToken ct = default)
     {
+        if (User.UserId() is not { } userId)
+            return Unauthorized(new ErrorResponse("unauthorized", "Đăng nhập để xem lịch sử quét."));
+
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var query = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Upload);
+        var query = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Upload && s.UserId == userId);
         var total = await query.CountAsync(ct);
         var rows = await query.OrderByDescending(s => s.CreatedAt)
             .Skip((page - 1) * pageSize).Take(pageSize)
@@ -171,7 +221,15 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         return Ok(new AnalysisListResponse(page, pageSize, total, items));
     }
 
-    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min)
+    // Lượt quét của người khác coi như không tồn tại
+    private IQueryable<Scan> VisibleScans()
+    {
+        var userId = User.UserId();
+        return db.Scans.AsNoTracking().Where(s => s.UserId == null || s.UserId == userId);
+    }
+
+    private static AnalysisResponse BuildResponse(Scan scan, List<Submission> subs, List<PairMatch> pairs, double min,
+        Dictionary<Guid, string>? rawOutputs = null)
     {
         var names = subs.ToDictionary(s => s.Id, s => s.ExternalId);
         var config = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig);
@@ -183,13 +241,17 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             {
                 var seg = ReadSegments(p.Segments);
                 return new AnalysisPairDto(names[p.SubmissionAId], names[p.SubmissionBId], (double)p.Layer1Score,
-                    seg.AInB, seg.BInA, seg.A, seg.B);
+                    seg.AInB, seg.BInA, seg.A, seg.B,
+                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(),
+                    // Trả nguyên văn câu trả lời của AI; không có log (bản giả lập) thì dùng phần giải thích đã lưu
+                    p.AiStatus == AiStatus.Done ? rawOutputs?.GetValueOrDefault(p.Id) ?? p.AiExplanation : p.AiExplanation);
             }).ToList();
 
         return new AnalysisResponse(
             scan.PublicId, scan.AssignmentId, scan.Status.ToString().ToLowerInvariant(), scan.Language.ToString().ToLowerInvariant(),
             scan.CreatedAt, subs.Count, min, items,
-            config?.IdenticalGroups ?? [], config?.Skipped ?? [], config?.Warnings ?? []);
+            config?.IdenticalGroups ?? [], config?.Skipped ?? [], config?.Warnings ?? [],
+            pairs.Count(p => p.AiStatus == AiStatus.Pending), config?.AiUsage);
     }
 
     // DB bắt buộc submission_a < submission_b (CK_pair_matches_submission_order), nên đổi chỗ A/B nếu cần.
@@ -225,6 +287,22 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         };
     }
 
+    // Dựng lại yêu cầu chấm cặp từ dữ liệu đã lưu, để chạy nền được cả sau khi khởi động lại.
+    // classSubmissions (code gốc cả lớp) bắt buộc: thiếu thì AI mất công cụ đếm tần suất và hay báo nhầm bài tự làm.
+    internal static PairCheckRequest ToCheckRequest(Scan scan, PairMatch match, Submission a, Submission b,
+        IReadOnlyList<SessionSubmission> classSubmissions)
+    {
+        var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
+        var aiRegions = scan.PipelineConfig == null ? null : ReadConfig(scan.PipelineConfig)?.AiTemplateRegions;
+        string Cleaned(Submission s) => AnalysisPipeline.CleanForDisplay(s.SourceCode, scan.TemplateCode, language,
+            aiRegions != null && aiRegions.TryGetValue(s.ExternalId, out var spans) ? spans.Select(ToSpan) : null);
+
+        var seg = ReadSegments(match.Segments);
+        return new PairCheckRequest(a.ExternalId, b.ExternalId, Cleaned(a), Cleaned(b), (double)match.Layer1Score,
+            AnalysisPipeline.ToLineRanges(seg.A.Select(ToSpan)), AnalysisPipeline.ToLineRanges(seg.B.Select(ToSpan)),
+            scan.TemplateCode, language, classSubmissions);
+    }
+
     // Phiên quét cũ có thể lưu theo định dạng khác: đọc không được thì coi như không có tọa độ, không để API lỗi 500
     private static SegmentsJson ReadSegments(string json)
     {
@@ -240,6 +318,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
     private static SpanDto ToDto(CodeSpan s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);
 
+    private static CodeSpan ToSpan(SpanDto s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);
+
     // Định dạng lưu trong cột jsonb
     private record SegmentsJson(
         [property: JsonPropertyName("a_in_b")] double AInB,
@@ -254,5 +334,6 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         [property: JsonPropertyName("identical_groups")] List<IdenticalGroupDto> IdenticalGroups,
         [property: JsonPropertyName("skipped")] List<SkippedDto> Skipped,
         [property: JsonPropertyName("warnings")] List<string> Warnings,
-        [property: JsonPropertyName("ai_template_regions")] Dictionary<string, List<SpanDto>>? AiTemplateRegions = null);
+        [property: JsonPropertyName("ai_template_regions")] Dictionary<string, List<SpanDto>>? AiTemplateRegions = null,
+        [property: JsonPropertyName("ai_usage")] AiUsageSummary? AiUsage = null);
 }

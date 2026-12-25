@@ -10,9 +10,10 @@ Phát hiện sao chép mã nguồn trong bài tập lập trình 1 file (Python,
 Trong phạm vi:
 - Nhận bài qua API (JSON từ Nhóm 1.2) và qua Web UI (upload `.zip`).
 - Loại bỏ template code, Lớp 1, Lớp 2, lưu kết quả, báo cáo trên web.
+- Đăng ký/đăng nhập Web UI (email có mã xác thực, đặt lại mật khẩu, Google). Không bắt buộc đăng nhập; đăng nhập để lưu và xem lại lịch sử quét của riêng mình.
 
 Ngoài phạm vi (KHÔNG làm):
-- Đăng nhập Web UI, quản lý lớp, điểm danh, email, quản lý bài tập (thuộc Nhóm 1.2).
+- Quản lý lớp, điểm danh, quản lý bài tập (thuộc Nhóm 1.2). Email chỉ dùng để gửi mã xác thực.
 - `.rar` (để sau), ngôn ngữ khác Python/C++, bài nhiều file.
 - Redis, RabbitMQ, Kafka hay bất kỳ message broker ngoài.
 - Dùng chung DB với Nhóm 1.2.
@@ -20,10 +21,10 @@ Ngoài phạm vi (KHÔNG làm):
 ## 3. Tác nhân
 | Tác nhân | Kênh | Xác thực |
 |---|---|---|
-| Giảng viên | Web UI (React) | Không đăng nhập |
+| Giảng viên | Web UI (React) | Tùy chọn đăng nhập (cookie phiên) |
 | Nhóm 1.2 | HTTP API `/api/v1/similarity/*` | Header `X-API-Key` |
 | DeepSeek API | Gọi ra ngoài từ Lớp 2 | API key của hệ thống |
-| Google Drive | Lưu file `.zip` gốc | OAuth 1 tài khoản cố định, refresh token lưu phía server |
+| Cloudflare R2 | Lưu file `.zip` gốc | Access Key ID + Secret Access Key, chỉ có quyền trên 1 bucket |
 
 ## 4. Stack (đã chốt, không đổi)
 - Backend: C# .NET 10 (ASP.NET Core Web API), 1 process.
@@ -32,12 +33,12 @@ Ngoài phạm vi (KHÔNG làm):
 - Frontend: React (Node toolchain).
 - Parser: Tree-sitter (grammar Python, C++).
 - AI: DeepSeek, harness tự viết (không dùng framework agent).
-- File storage: Google Drive API.
+- File storage: Cloudflare R2 (giao thức tương thích S3).
 - Triển khai: local trước.
 
 ## 5. Các khối
 1. **API Gateway (Controllers)**: endpoint cho Nhóm 1.2 và cho Web UI. Kiểm `X-API-Key` chỉ trên nhóm route `/api/v1/similarity/*`.
-2. **Ingestion**: chuẩn hóa đầu vào về một dạng chung (scan + danh sách submission). Với zip: giải nén, lọc chỉ `.py`/`.cpp`, bỏ file rỗng/rác, đẩy file gốc lên Drive.
+2. **Ingestion**: chuẩn hóa đầu vào về một dạng chung (scan + danh sách submission). Với zip: giải nén, lọc chỉ `.py`/`.cpp`, bỏ file rỗng/rác, lưu file `.zip` gốc lên R2.
 3. **Scan Queue + Worker**: nhận `scan_id`, chạy pipeline nền, cập nhật trạng thái và tiến độ.
 4. **Template Remover**: che phần trùng `template_code`, GIỮ NGUYÊN số dòng gốc (1-based).
 5. **Lớp 1 — Structural Filter**: Tree-sitter chuẩn hóa token (đổi tên biến/hàm về token chung, bỏ comment/khoảng trắng) → Winnowing fingerprint → so cặp → điểm % + cặp khoảng dòng (bài A, bài B). Bài lỗi cú pháp: fallback Winnowing trên văn bản thô, không dừng cả scan.
@@ -57,7 +58,7 @@ Ngoài phạm vi (KHÔNG làm):
 
 ### F2. Giảng viên upload zip
 1. Giảng viên chọn file `.zip`, ngôn ngữ, (tùy chọn) template code trên Web UI.
-2. Backend lưu zip lên Google Drive, giải nén, lọc `.py`/`.cpp`.
+2. Backend giải nén, lọc `.py`/`.cpp`; quét xong và lưu DB thì lưu zip gốc lên R2 (`scans/{scan_id}.zip`).
 3. Mỗi file = 1 submission. **[GIẢ ĐỊNH]** `student_id` và `submission_id` lấy từ tên file (bỏ đuôi).
 4. Tạo scan, đẩy queue, chuyển giảng viên sang trang tiến độ.
 5. Web UI poll tiến độ cho tới khi xong, rồi mở bảng xếp hạng.
@@ -151,7 +152,7 @@ Quy tắc:
 - Bài lỗi cú pháp không được làm hỏng cả scan.
 - Không giới hạn số bài trong một scan; pipeline phải chạy nền và báo tiến độ.
 - So cặp là O(n²): Lớp 1 phải đủ nhanh để chạy hết các cặp; chỉ cặp nghi vấn mới lên Lớp 2.
-- Secret (API key Nhóm 1.2, DeepSeek key, Google refresh token) đọc từ cấu hình/biến môi trường, không commit.
+- Secret (API key Nhóm 1.2, DeepSeek key, khóa R2) đọc từ cấu hình/biến môi trường, không commit.
 - Queue trong bộ nhớ: khi app khởi động lại, scan đang `processing` phải được đưa lại vào queue từ DB.
 
 ## 10. Rủi ro
@@ -161,6 +162,7 @@ Quy tắc:
 | AI trả dòng sai, JSON hỏng | Tô màu sai, API sai | JSON Schema + self-check + fallback Lớp 1 |
 | Scan lớn chạy lâu, chi phí token | Chậm, tốn tiền | Chỉ gửi cặp nghi vấn; log token; ngưỡng cấu hình |
 | App restart mất queue | Scan treo | Trạng thái trong DB, nạp lại khi khởi động |
-| Drive API lỗi/hết hạn token | Upload thất bại | Lưu bài vào DB trước, Drive chỉ là bản lưu file gốc; báo lỗi rõ |
+| R2 lỗi hoặc khóa bị thu hồi | Mất bản lưu file gốc | Lưu bài vào DB trước, R2 chỉ là bản lưu thêm; ghi log, không làm hỏng lượt quét |
+| Vượt 10GB miễn phí của R2 | Phát sinh phí | Chạm 9GB (`R2:MaxBytes`) thì ngừng lưu file, vẫn quét bình thường |
 | Lệch hợp đồng với Nhóm 1.2 | Ghép nối hỏng ở Tuần 6 | Test hợp đồng bằng file JSON mẫu |
 | Zip chứa file rác/rỗng/sai đuôi | Lỗi ingest | Lọc đuôi, bỏ file rỗng, báo số file bị bỏ |

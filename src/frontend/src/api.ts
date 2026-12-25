@@ -11,6 +11,29 @@ export interface Pair {
   b_in_a: number
   segments_a: Span[]
   segments_b: Span[]
+  // skipped: không gửi AI; risk_level và ai_explanation chỉ có khi done
+  ai_status: 'skipped' | 'pending' | 'done' | 'failed'
+  risk_level: 'low' | 'medium' | 'high' | null
+  ai_explanation: string | null
+}
+
+export interface LineRange { from_line: number; to_line: number }
+
+// Các đoạn (số dòng) AI chỉ ra. ai_explanation là câu trả lời nguyên văn (JSON) của AI;
+// trả null nếu AI chưa chấm xong hoặc không phải JSON (bản giả lập).
+// b: dòng bài B (prompt v3 trở đi có matched_lines_b); null nếu AI không trả, khi đó không tô bài B.
+export function aiLinesOf(pair: Pair): { a: LineRange[]; b: LineRange[] | null } | null {
+  if (pair.ai_status !== 'done' || !pair.ai_explanation) return null
+  try {
+    const json = JSON.parse(pair.ai_explanation)
+    if (!Array.isArray(json.matched_lines)) return null
+    return {
+      a: json.matched_lines as LineRange[],
+      b: Array.isArray(json.matched_lines_b) ? (json.matched_lines_b as LineRange[]) : null,
+    }
+  } catch {
+    return null
+  }
 }
 
 export interface ScanResult {
@@ -25,6 +48,7 @@ export interface ScanResult {
   identical_groups: { kind: 'exact' | 'renamedonly'; submissions: string[] }[]
   skipped: { submission: string; reason: string }[]
   warnings: string[]
+  ai_pending: number
 }
 
 export interface ScanListItem {
@@ -44,12 +68,25 @@ export interface CompareResult {
   b: { name: string; code: string; segments: Span[] }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  code: string | undefined
+  constructor(message: string, code?: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init)
   if (!res.ok) {
     let message = `Lỗi ${res.status}`
-    try { message = (await res.json()).message ?? message } catch { /* không có body */ }
-    throw new Error(message)
+    let code: string | undefined
+    try {
+      const body = await res.json()
+      message = body.message ?? message
+      code = body.error
+    } catch { /* không có body */ }
+    throw new ApiError(message, code)
   }
   return res.json()
 }
