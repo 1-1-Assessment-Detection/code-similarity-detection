@@ -23,7 +23,8 @@ namespace CodeSimilarity.Api.Controllers;
 [Route("api/v1/similarity/analyze")]
 [ServiceFilter(typeof(ApiKeyFilter))]
 public class AnalysisController(AppDbContext db, ILogger<AnalysisController> logger,
-    IOptions<PairSelectionOptions> pairSelection, ScanQueue queue, AiTemplateDetector? ai = null) : ControllerBase
+    IOptions<PairSelectionOptions> pairSelection, ScanQueue queue, AiTemplateDetector? ai = null,
+    R2Storage? storage = null) : ControllerBase
 {
     private const double DefaultMinSimilarity = 30;
     private const long MaxZipBytes = 20 * 1024 * 1024;
@@ -113,8 +114,31 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
         if (aiPairs.Count > 0) queue.Enqueue(scan.Id);
+        await StoreZipAsync(scan.PublicId, buffer);
 
         return Ok(BuildResponse(scan, scan.Submissions, scan.PairMatches, min));
+    }
+
+    // Lưu file zip gốc lên R2 với tên scans/{scan_id}.zip. Đây chỉ là bản lưu thêm (bài đã nằm trong DB),
+    // nên lỗi thì ghi log chứ không làm hỏng lượt quét.
+    private async Task StoreZipAsync(string scanId, MemoryStream zip)
+    {
+        if (storage == null) return;
+        try
+        {
+            if (await storage.WouldExceedLimitAsync(zip.Length, CancellationToken.None))
+            {
+                logger.LogWarning("Kho R2 đã chạm mức giới hạn: không lưu file zip của {ScanId}", scanId);
+                return;
+            }
+            zip.Position = 0;
+            // Kết quả đã lưu DB rồi: người dùng đóng trang giữa chừng thì vẫn lưu nốt file
+            await storage.UploadAsync($"scans/{scanId}.zip", zip, "application/zip", CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Không lưu được file zip của {ScanId} lên R2", scanId);
+        }
     }
 
     // GET /{scanId}: mở lại một phiên đã quét

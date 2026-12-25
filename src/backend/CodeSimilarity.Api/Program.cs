@@ -79,6 +79,14 @@ public class Program
         // Kiểm tra cặp "căng" bằng AI: cấu hình chọn cặp gửi AI
         builder.Services.Configure<PairSelectionOptions>(builder.Configuration.GetSection("AiPairCheck"));
 
+        // Lưu file zip gốc lên Cloudflare R2: chỉ bật khi đã cấu hình đủ mục R2, không có thì bỏ qua
+        var r2Options = builder.Configuration.GetSection("R2").Get<R2Options>();
+        if (r2Options?.IsConfigured == true)
+        {
+            builder.Services.AddSingleton(r2Options);
+            builder.Services.AddSingleton<R2Storage>();
+        }
+
         // Xử lý nền cho các scan nhóm 1.2 gửi qua API
         builder.Services.AddSingleton<ScanQueue>();
         builder.Services.AddHostedService<ScanWorker>();
@@ -143,8 +151,29 @@ public class Program
 
         // Kiểm tra kết nối DB lúc khởi động
         CheckDatabase(app);
+        CheckStorage(app);
 
         app.Run();
+    }
+
+    private static void CheckStorage(WebApplication app)
+    {
+        var storage = app.Services.GetService<R2Storage>();
+        if (storage == null)
+        {
+            app.Logger.LogWarning("Chưa cấu hình R2: file zip tải lên sẽ không được lưu lại");
+            return;
+        }
+
+        try
+        {
+            storage.CheckAsync().GetAwaiter().GetResult();
+            app.Logger.LogInformation("Kết nối R2 thành công");
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError("Kết nối R2 thất bại: {Message}", ex.Message);
+        }
     }
 
     private static void CheckDatabase(WebApplication app)

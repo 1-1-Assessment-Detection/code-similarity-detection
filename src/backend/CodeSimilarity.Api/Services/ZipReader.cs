@@ -22,7 +22,8 @@ public static class ZipReader
     {
         try
         {
-            using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read);
+            // leaveOpen: stream còn được dùng lại để lưu file zip gốc lên R2
+            using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
             var entries = zip.Entries
                 .Where(e => e.Length > 0 && !IsHidden(e.FullName) && Languages.ContainsKey(Path.GetExtension(e.Name)))
                 .ToList();
