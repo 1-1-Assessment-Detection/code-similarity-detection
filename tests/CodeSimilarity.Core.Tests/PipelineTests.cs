@@ -4,6 +4,7 @@ using System.Text.Json;
 using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Services;
 using CodeSimilarity.Matching;
+using Xunit.Abstractions;
 using Tokenizer = CodeSimilarity.CodeTokenizer.CodeTokenizer;
 
 namespace CodeSimilarity.Core.Tests;
@@ -202,9 +203,309 @@ public class AnalysisPipelineTests
     }
 }
 
-/// <summary>P02: cắt vùng đã xóa khỏi đoạn trùng và code hiển thị.</summary>
-public class PipelineDisplayTests
+public class TemplateImportTests
 {
+    [Fact]
+    public async Task DuplicateImport_KeepsOriginalMatchWithoutFallback()
+    {
+        const string template = "import os\n";
+        const string code = template + template;
+        Assert.Equal("         \nimport os\n", AnalysisPipeline.CleanForDisplay(code, template, "python"));
+        var result = await AnalysisPipeline.RunAsync([new("a", code)], template, "python");
+        Assert.Empty(result.Warnings);
+        Assert.Empty(result.Skipped);
+    }
+
+    [Theory]
+    [InlineData("import os; keep = 10")]
+    [InlineData("keep = 10; import os")]
+    [InlineData("import os; import sys; keep = 10")]
+    public void MixedPythonLine_KeepStatementsAtOriginalColumns(string line)
+    {
+        var code = line + "\nimport json\n" + Sources.Sum;
+        var display = AnalysisPipeline.CleanForDisplay(code, "import os\n" + Sources.Sum, "python");
+        Assert.StartsWith(line + "\nimport json\n", display);
+        Assert.DoesNotContain("def total", display);
+    }
+
+    [Fact]
+    public void MixedPythonLine_KeepSeparatorWhenTemplateAlsoHasSemicolon()
+    {
+        const string code = "import os; keep = 10\n";
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, "import os;", "python"));
+    }
+
+    [Theory]
+    [InlineData("cpp", "#include <iostream>\r\n#include <string>\r\n#include <vector>\r\n",
+        "#include <algorithm>\r\n#include <map>\r\n#include <utility>\r\n",
+        "using namespace std;\r\nclass BrowserHistory { public: void visit(const string& url) {} };\r\n")]
+    [InlineData("python", "import os\nimport sys\nimport math\n", "import json\n", Sources.Sum)]
+    [InlineData("python", "from collections import (\n    deque,\n)\n", "import json\n", Sources.Sum)]
+    public async Task InsertedImports_OnlyStudentCodeRemainsDuringScanAndDisplay(
+        string language, string imports, string extra, string body)
+    {
+        var template = imports + body;
+        var code = imports + extra + body;
+        var display = AnalysisPipeline.CleanForDisplay(code, template, language);
+        Assert.Equal(code.Length, display.Length);
+        Assert.True(string.IsNullOrWhiteSpace(display[..imports.Length]));
+        Assert.Equal(extra, display.Substring(imports.Length, extra.Length));
+        Assert.True(string.IsNullOrWhiteSpace(display[(imports.Length + extra.Length)..]));
+
+        // Sau khi che, phần sinh viên thêm còn dưới 8 token, không đủ để báo một cặp trùng.
+        var output = await AnalysisPipeline.RunAsync([new("a", code), new("b", code)], template, language);
+        Assert.Empty(output.Warnings);
+        Assert.Empty(output.Skipped);
+        Assert.Empty(output.Pairs);
+    }
+
+    [Fact]
+    public void ReorderedImports_KeepExtraAndNestedImports()
+    {
+        var template = "import os\nimport sys\n" + Sources.Sum;
+        const string added = "import json";
+        const string nested = "def local():\n    import os";
+        var code = $"import sys\n{added}\nimport os\nimport time\n{Sources.Sum}{nested}";
+        var display = AnalysisPipeline.CleanForDisplay(code, template, "python");
+        Assert.Equal([added, "import time", "def local():", "    import os"],
+            display.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line)));
+    }
+
+    [Theory]
+    [InlineData("import os", "import os as other")]
+    [InlineData("from collections import deque", "from collections import deque, Counter")]
+    [InlineData("import os", "import os\nimport os")]
+    public void AmbiguousOrModifiedImports_StayIntact(string expected, string actual)
+    {
+        var code = $"{actual}\nimport sys\n{Sources.Sum}";
+        var display = AnalysisPipeline.CleanForDisplay(code, $"{expected}\n{Sources.Sum}", "python");
+        Assert.Equal($"{actual}\nimport sys", display.Trim());
+    }
+
+    [Fact]
+    public async Task CommonImportAlone_DoesNotConfirmTemplate()
+    {
+        const string code = "import os\nprint(os.getcwd())";
+        const string template = "import os\n" + Sources.Sum;
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, template, "python"));
+        var result = await AnalysisPipeline.RunAsync([new("student.py", code)], template, "python");
+        var warning = Assert.Single(result.Warnings);
+        Assert.StartsWith("student.py:", warning);
+        Assert.Contains("không tìm thấy phần template", warning);
+    }
+}
+
+/// <summary>P02: cắt vùng đã xóa khỏi đoạn trùng và code hiển thị.</summary>
+public class PipelineDisplayTests(ITestOutputHelper log)
+{
+    [Fact]
+    public async Task T04_MixedImportsAndUnicode_PrintDiagnostics()
+    {
+        const string template = "import os\nimport sys\nimport math\n" + Sources.Sum;
+        const string extra = "import json";
+        const string last = "print('Việt 😀')";
+        var a = new InputFile("A.py", ("import sys\nimport os\n" + extra + "  \t# thêm\nimport math\n"
+            + Sources.Sum + "\t \n  # dòng trống phía trên\n" + last + "  \t# cuối").Replace("\n", "\r\n"));
+        var b = new InputFile("B.py", "\nimport math\nimport os\nimport sys\n" + extra + " # riêng\n"
+            + Sources.Sum + "\n" + last + "\n");
+
+        await CheckDisplay(template, a, b, 8,
+            [new(3, 0, 3, extra.Length), new(13, 0, 13, last.Length)],
+            [new(5, 0, 5, extra.Length), new(13, 0, 13, last.Length)]);
+    }
+
+    [Fact]
+    public async Task T04_ChaoticNewlines_PrintDiagnostics()
+    {
+        const string template = "import os\nimport sys\nimport math\n" + Sources.Sum;
+        const string aCode = """
+
+            import sys
+
+            import json    # thư viện riêng
+
+            import math
+            import os
+
+            def total(
+                values
+            ):
+
+                result = 0
+                for v in values:
+
+                    if v > 0:
+                        result += v
+
+                return result
+
+
+            # phần sinh viên
+            def report(
+
+                values
+            ):
+                clean = [
+                    v
+
+                    for v in values
+                    if v > 0
+                ]     # giữ số dương
+
+
+                amount = total(
+                    clean
+                )
+                average = (
+                    amount
+                    / len(clean)
+                    if clean
+                    else 0
+                )
+
+                # xuất kết quả
+
+                return json.dumps(
+                    {
+                        "sum": amount,
+
+                        "avg": average
+                    }
+                )
+
+
+            print(
+                report(
+                    [1, -2,
+
+                     3, 4]
+                )
+            )  # in báo cáo
+
+            print('Việt 😀')
+            """;
+        const string bCode = """
+            import os
+            import math
+
+            import sys
+
+
+            import json
+            def total(values):
+                result = 0
+
+                for v in values:
+                    if v > 0:
+                        result += v
+                return result
+
+            def report(values):
+                clean = [v for v in values if v > 0]
+
+                amount = total(clean)  # tổng
+
+                average = (amount / len(clean) if clean else 0)
+                return json.dumps({"sum": amount, "avg": average})
+
+            print(report([1, -2, 3, 4]))
+
+            # kết thúc
+
+            print('Việt 😀')
+            """;
+        var a = new InputFile("A.py", aCode.ReplaceLineEndings("\r\n").Replace("]     #", "]\t  #") + "  \t");
+        var b = new InputFile("B.py", bCode.ReplaceLineEndings("\n") + "\n\n");
+        // Số token từng dòng code sinh viên trong B, từ import json đến lệnh print cuối.
+        const int tokenCount = 2 + 6 + 13 + 6 + 14 + 19 + 16 + 6;
+        await CheckDisplay(template, a, b, tokenCount,
+            [new(4, 0, 4, 11), new(23, 0, 32, 5), new(35, 4, 43, 5), new(47, 4, 62, 1), new(64, 0, 64, 16)],
+            [new(7, 0, 7, 11), new(16, 0, 19, 25), new(21, 4, 24, 28), new(28, 0, 28, 16)]);
+    }
+
+    private async Task CheckDisplay(string template, InputFile a, InputFile b, int tokenCount,
+        CodeSpan[] expectedA, CodeSpan[] expectedB)
+    {
+        log.WriteLine("TEMPLATE\n" + template);
+        var ab = await AnalysisPipeline.RunAsync([a, b], template, "python");
+        var ba = await AnalysisPipeline.RunAsync([b, a], template, "python");
+        log.WriteLine($"A/B có {ab.Pairs.Count} cặp, B/A có {ba.Pairs.Count} cặp");
+        var forward = Assert.Single(ab.Pairs).Result;
+        var reverse = Assert.Single(ba.Pairs).Result;
+        var failures = new List<string>();
+        void Check(string label, bool ok)
+        {
+            log.WriteLine($"[{(ok ? "PASS" : "FAIL")}] {label}");
+            if (!ok) failures.Add(label);
+        }
+
+        log.WriteLine($"Jaccard A/B = {forward.Jaccard:P2}, B/A = {reverse.Jaccard:P2}");
+        Check("Hai bài còn cùng nội dung sau lọc, điểm cả hai chiều bằng 100%",
+            forward.Jaccard == 1 && reverse.Jaccard == 1);
+        log.WriteLine("Dòng từ 1, cột UTF-16 từ 0, loại trừ cột cuối. · là dấu cách, → là tab.");
+        static string Visible(string line) => line.TrimEnd('\r').Replace(' ', '·').Replace('\t', '→');
+        static string Coordinates(IEnumerable<CodeSpan> spans) => string.Join(" | ",
+            spans.Select(s => $"[{s.StartLine}:{s.StartColumn}, {s.EndLine}:{s.EndColumn})"));
+        foreach (var (file, wanted, spans, swapped) in new[]
+        {
+            (a, expectedA, forward.SpansA, reverse.SpansB),
+            (b, expectedB, forward.SpansB, reverse.SpansA)
+        })
+        {
+            var clean = AnalysisPipeline.CleanForDisplay(file.Code, template, "python");
+            var original = file.Code.Split('\n');
+            var lines = clean.Split('\n');
+            log.WriteLine($"\n{file.Name} ({(file.Code.Contains('\r') ? "CRLF" : "LF")})  Gốc | Sau lọc");
+            for (int i = 0; i < original.Length; i++)
+                log.WriteLine($"{i + 1,2}  {Visible(original[i]),-32} | {Visible(lines.ElementAtOrDefault(i) ?? "")}");
+            Check($"{file.Name} giữ độ dài từng dòng", original.Select(l => l.Length).SequenceEqual(lines.Select(l => l.Length)));
+            // Dựng phần sinh viên từ các vùng mong đợi trên nguồn gốc, độc lập với bộ lọc.
+            var expected = Enumerable.Repeat("", original.Length).ToArray();
+            foreach (var s in wanted)
+                for (int line = s.StartLine; line <= s.EndLine; line++)
+                {
+                    var end = line == s.EndLine ? s.EndColumn : original[line - 1].Length;
+                    var start = line == s.StartLine ? s.StartColumn : 0;
+                    expected[line - 1] = new string(' ', start) + original[line - 1][start..end];
+                }
+            Check($"{file.Name} chỉ giữ code sinh viên", lines.Select(l => l.TrimEnd()).SequenceEqual(expected.Select(l => l.TrimEnd())));
+            var tokens = Tokenizer.Tokenize(clean, "python");
+            foreach (var group in tokens.GroupBy(t => t.Line))
+                log.WriteLine($"Dòng {group.Key,2}  ({group.Count(),2} token)  {string.Join(" ", group.Select(t => t.Text))}");
+            var count = tokens.Count;
+            Check($"{file.Name} còn đúng {tokenCount} token (thực tế {count})", count == tokenCount);
+            log.WriteLine($"Mong đợi  {Coordinates(wanted)}");
+            log.WriteLine($"A/B       {Coordinates(spans)}");
+            log.WriteLine($"B/A       {Coordinates(swapped)}");
+            Check($"{file.Name} không tô template, comment hay mép trắng", spans.SequenceEqual(wanted));
+            Check($"{file.Name} đảo bài vẫn đúng tọa độ", swapped.SequenceEqual(wanted));
+        }
+        Assert.Empty(failures);
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public async Task EightTokensAcrossComment_KeepExactUnicodeEdgesInBothOrders(string newline)
+    {
+        const string first = "x = 'Việt 😀'";
+        const string last = "y = 2";
+        var a = new InputFile("a", $"{first} \t{newline}  # chú thích{newline}{newline}{last}");
+        var b = new InputFile("b", $"{newline}{first}{newline}{last}");
+        var tokensA = Tokenizer.Tokenize(AnalysisPipeline.CleanForDisplay(a.Code, null, "python"), "python");
+        var tokensB = Tokenizer.Tokenize(b.Code, "python");
+        var control = Assert.Single(DuplicateSegmentFinder.Find(tokensA, tokensB, 8));
+        Assert.Equal(8, control.TokenCount);
+        var ab = Assert.Single((await AnalysisPipeline.RunAsync([a, b], null, "python")).Pairs).Result;
+        var ba = Assert.Single((await AnalysisPipeline.RunAsync([b, a], null, "python")).Pairs).Result;
+        Assert.Equal(1, ab.Jaccard);
+        Assert.Equal(ab.Jaccard, ba.Jaccard);
+        Assert.Equal(ab.SpansA, ba.SpansB);
+        Assert.Equal(ab.SpansB, ba.SpansA);
+        Assert.Equal([new CodeSpan(1, 0, 1, first.Length), new CodeSpan(4, 0, 4, last.Length)], ab.SpansA);
+        Assert.Equal(new CodeSpan(2, 0, 3, last.Length), Assert.Single(ab.SpansB));
+    }
+
     private const string Template = "def read_input():\n    data = input().split()\n    return [int(x) for x in data]\n";
 
     private static string Submission(string name) =>
