@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CodeSimilarity.AIHarness;
@@ -13,13 +14,24 @@ namespace CodeSimilarity.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/similarity/scans")]
-[ServiceFilter(typeof(ApiKeyFilter))]
+// Hai bộ lọc chạy trước bước đọc body: thiếu khóa trả 401 trước; body sai (400) hoặc quá lớn (413) vẫn được ghi sổ
+[AcceptIssuedApiKeys]
+[ServiceFilter(typeof(ApiKeyFilter), Order = -3000)]
+[ServiceFilter(typeof(ApiRequestLogFilter), Order = -2999)]
 public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration config) : ControllerBase
 {
     private const long MaxRequestBytes = 20 * 1024 * 1024;
 
     // POST /api/v1/similarity/scans: tiếp nhận yêu cầu, lưu scan + bài nộp, trả 202
     [HttpPost]
+    [EndpointSummary("Tạo lượt quét")]
+    [EndpointDescription("Gửi các bài nộp để quét trùng lặp. Hệ thống xử lý nền, dùng scan_id trả về để lấy kết quả.")]
+    [ProducesResponseType<ScanResponse>(StatusCodes.Status202Accepted, Description = "Đã tiếp nhận, đang xử lý")]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest, Description = "Dữ liệu sai hoặc trùng mã bài. Sửa theo nội dung message")]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status401Unauthorized, Description = "Thiếu hoặc sai khóa API")]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge, Description = "Yêu cầu vượt quá 20 MB")]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType, Description = "Sai kiểu nội dung, cần application/json")]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError, Description = "Lỗi phía máy chủ. Ghi lại thời điểm và scan_id trước khi gửi lại")]
     [RequestSizeLimit(MaxRequestBytes)]
     public async Task<IActionResult> Create([FromBody] CreateScanRequest request, CancellationToken ct)
     {
@@ -33,6 +45,7 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
             CreatedAt = now,
             PublicId = "scan_" + Guid.NewGuid().ToString("N")[..12],
             Source = ScanSource.Api,
+            ApiKeyId = HttpContext.ApiKeyId(),
             AssignmentId = request.AssignmentId,
             Language = language,
             TemplateCode = request.TemplateCode,
@@ -57,7 +70,13 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
 
     // GET /api/v1/similarity/scans/{scanId}: trạng thái, và kết quả khi đã xong
     [HttpGet("{scanId}")]
-    public async Task<IActionResult> Get(string scanId, CancellationToken ct)
+    [EndpointSummary("Lấy kết quả")]
+    [EndpointDescription("Gọi lại với khoảng chờ tăng dần cho tới khi status là done hoặc failed.")]
+    [ProducesResponseType<ScanResponse>(StatusCodes.Status200OK, Description = "Trạng thái lượt quét, kèm kết quả khi đã xong")]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status401Unauthorized, Description = "Thiếu hoặc sai khóa API")]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound, Description = "Không tìm thấy lượt quét")]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError, Description = "Lỗi phía máy chủ. Ghi lại thời điểm và scan_id trước khi gửi lại")]
+    public async Task<IActionResult> Get([Description("Mã lượt quét nhận được khi tạo")] string scanId, CancellationToken ct)
     {
         var scan = await db.Scans.AsNoTracking().FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Api, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));

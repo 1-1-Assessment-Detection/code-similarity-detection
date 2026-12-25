@@ -106,7 +106,7 @@ export default function App() {
     return (
       <ErrorBoundary>
         <DeveloperPage screen={view.screen} onNavigate={(screen) => go({ name: 'developer', screen })}
-          onHome={() => go({ name: 'home' })} />
+          onHome={() => go({ name: 'home' })} account={user?.email ?? null} />
       </ErrorBoundary>
     )
   }
