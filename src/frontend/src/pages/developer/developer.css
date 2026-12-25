@@ -114,6 +114,8 @@ body:has(.dev) { background: #151517; }
 
 /* Tài liệu */
 .dev-doc-title { font-size: 20px; font-weight: 600; }
+.dev-doc-section { display: contents; }
+.dev-doc-path { font-size: 14px; overflow-wrap: anywhere; }
 .dev-code { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid #333436; border-radius: 12px; background: #1c1c1c; }
 .dev-code > div { display: flex; justify-content: space-between; align-items: center; height: 16px; font-size: 12px; font-weight: 600; color: #a8adb5; }
 .dev-code pre { overflow-x: auto; font-size: 13px; line-height: 21px; }

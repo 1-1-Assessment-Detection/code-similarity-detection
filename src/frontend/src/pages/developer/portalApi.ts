@@ -1,4 +1,6 @@
 // API quản lý khóa và mức dùng cho khu vực API (/api/v1/portal). Chưa có đăng nhập: chưa deploy công khai.
+import type { OpenApiDoc } from './docsView'
+
 const BASE = '/api/v1/portal'
 
 export interface Project { id: string; name: string }
@@ -63,4 +65,11 @@ export function getUsage(q: { range: Range; projectId?: string; keyId?: string }
   if (q.projectId) params.set('project_id', q.projectId)
   if (q.keyId) params.set('key_id', q.keyId)
   return call<Usage>('/usage?' + params)
+}
+
+// Tài liệu OpenAPI chỉ gồm các endpoint /scans, backend tự sinh từ code
+export async function getDocs(): Promise<OpenApiDoc> {
+  const res = await fetch('/api/v1/docs/scans.json')
+  if (!res.ok) throw new Error(`Lỗi ${res.status}, thử lại sau.`)
+  return res.json()
 }
