@@ -4,19 +4,23 @@ import docActive from '../../assets/developer/doc-active.svg'
 import doc from '../../assets/developer/doc.svg'
 import keyActive from '../../assets/developer/key-active.svg'
 import key from '../../assets/developer/key.svg'
+import logActive from '../../assets/developer/log-active.svg'
+import log from '../../assets/developer/log.svg'
 import { useState, type CSSProperties } from 'react'
 import DocsPage from './DocsPage'
 import KeysPage from './KeysPage'
+import LogsPage from './LogsPage'
 import UsagePage from './UsagePage'
 import { Toaster } from './ui'
 import './developer.css'
 
-export type DeveloperScreen = 'usage' | 'keys' | 'docs'
+export type DeveloperScreen = 'usage' | 'keys' | 'docs' | 'logs'
 
 const items: { screen: DeveloperScreen; label: string; icon: string; activeIcon: string }[] = [
   { screen: 'usage', label: 'Mức sử dụng', icon: chart, activeIcon: chartActive },
   { screen: 'keys', label: 'Khóa API', icon: key, activeIcon: keyActive },
   { screen: 'docs', label: 'Tài liệu API', icon: doc, activeIcon: docActive },
+  { screen: 'logs', label: 'Logs', icon: log, activeIcon: logActive },
 ]
 
 type Props = {
@@ -89,6 +93,7 @@ export default function DeveloperPage({ screen, onNavigate, onHome, account }: P
           {screen === 'usage' && <UsagePage />}
           {screen === 'keys' && <KeysPage />}
           {screen === 'docs' && <DocsPage />}
+          {screen === 'logs' && <LogsPage />}
         </div>
       </main>
       <Toaster />

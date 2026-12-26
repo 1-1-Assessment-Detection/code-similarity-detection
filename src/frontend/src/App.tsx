@@ -34,6 +34,7 @@ const developerPaths: Record<DeveloperScreen, string> = {
   usage: '#/developer',
   keys: '#/developer/keys',
   docs: '#/developer/docs',
+  logs: '#/developer/logs',
 }
 
 // Mỗi màn hình có một địa chỉ riêng (#/...) và được đẩy vào lịch sử trình duyệt,
