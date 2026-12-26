@@ -98,8 +98,9 @@ export default function App() {
   }
 
   const signOut = async () => {
-    try { await logout() } catch { return }
+    try { await logout() } catch { return false }
     setUser(null)
+    return true
   }
 
   // Khu vực API có thanh bên riêng theo thiết kế nên không dùng Header chung
@@ -107,7 +108,7 @@ export default function App() {
     return (
       <ErrorBoundary>
         <DeveloperPage screen={view.screen} onNavigate={(screen) => go({ name: 'developer', screen })}
-          onHome={() => go({ name: 'home' })} account={user?.email ?? null} />
+          onHome={() => go({ name: 'home' })} account={user?.email ?? null} onSignOut={signOut} />
       </ErrorBoundary>
     )
   }

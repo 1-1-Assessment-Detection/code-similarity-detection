@@ -128,9 +128,17 @@ html:has(.dev) { scroll-behavior: smooth; }
 .dev-tool svg { flex: none; }
 .dev-theme { margin: auto 0 12px; }
 .dev-theme svg { animation: dev-fade .3s var(--ease); }
-.dev-account { display: flex; align-items: center; gap: 12px; padding: 16px 6px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
-.dev-account span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.dev-avatar { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raised); font-size: 12px; font-weight: 500; }
+.dev-account { display: flex; align-items: center; gap: 12px; padding: 16px 4px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+.dev-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dev-account .dev-icon { flex: none; color: var(--text-2); }
+.dev-account .dev-icon:hover { color: var(--text); }
+/* Đã đăng nhập: ảnh đại diện cùng tông logo, viền sáng và chấm báo đang đăng nhập */
+[data-signed-in] .dev-avatar { background: linear-gradient(135deg, #9be8a8, #23a58a); box-shadow: 0 0 0 2px var(--side), 0 0 0 3px rgb(52 196 124 / 55%); font-size: 14px; font-weight: 600; color: #0c2a1c; }
+[data-signed-in] .dev-avatar::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 8px; height: 8px; border: 2px solid var(--side); border-radius: 50%; background: #34c47c; box-sizing: content-box; }
+/* Menu thu gọn: nút đăng xuất nằm dưới ảnh đại diện */
+.dev[data-collapsed] .dev-account { flex-direction: column; align-items: flex-start; gap: 8px; }
+.dev[data-collapsed] .dev-email { display: none; }
+.dev-avatar { position: relative; width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raised); font-size: 12px; font-weight: 500; }
 
 /* Khung nội dung */
 .dev-main { flex: 1; min-width: 0; padding: 40px 32px 64px; }
@@ -375,7 +383,8 @@ pre[data-focus] .dev-line[data-hot] { opacity: 1; background: rgb(52 196 124 / 1
   .dev-side nav::before { display: none; }
   .dev-side nav button { flex: 1 0 auto; justify-content: center; gap: 8px; height: 40px; padding: 0 8px; font-size: 13px; }
   .dev-side nav button[aria-current] { background: linear-gradient(90deg, rgb(52 196 124 / 28%), rgb(52 196 124 / 8%)); }
-  .dev-account, .dev .dev-collapse { display: none; }
+  .dev .dev-collapse, .dev-account:not([data-signed-in]), .dev-account :is(.dev-avatar, .dev-email) { display: none; }
+  .dev .dev-account { position: absolute; top: 14px; right: 56px; padding: 0; border: 0; }
   .dev[data-collapsed] .dev-side > * span:not(.dev-logo, .dev-avatar) { opacity: 1; }
   .dev[data-collapsed] .dev-brand { opacity: 1; visibility: visible; }
   /* Màn hẹp: chỉ còn biểu tượng ở góc phải (tên vẫn có cho trình đọc màn hình) */

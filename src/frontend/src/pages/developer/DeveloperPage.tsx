@@ -11,6 +11,7 @@ import DocsPage from './DocsPage'
 import KeysPage from './KeysPage'
 import LogsPage from './LogsPage'
 import UsagePage from './UsagePage'
+import { toast } from './toast'
 import { Toaster } from './ui'
 import './developer.css'
 
@@ -29,12 +30,14 @@ type Props = {
   onHome: () => void
   // Email giảng viên đang đăng nhập; null = chưa đăng nhập
   account: string | null
+  // Trả về false khi không đăng xuất được
+  onSignOut: () => Promise<boolean>
 }
 
 const themeKey = 'dev-theme'
 const collapsedKey = 'dev-menu-collapsed'
 
-export default function DeveloperPage({ screen, onNavigate, onHome, account }: Props) {
+export default function DeveloperPage({ screen, onNavigate, onHome, account, onSignOut }: Props) {
   // Nền tối là mặc định; lựa chọn được nhớ trên trình duyệt này
   const [light, setLight] = useState(() => localStorage.getItem(themeKey) === 'light')
   const toggleTheme = () => {
@@ -45,6 +48,10 @@ export default function DeveloperPage({ screen, onNavigate, onHome, account }: P
   const toggleMenu = () => {
     localStorage.setItem(collapsedKey, collapsed ? '0' : '1')
     setCollapsed(!collapsed)
+  }
+  const signOut = async () => {
+    if (await onSignOut()) toast('Đã đăng xuất')
+    else toast('Không đăng xuất được, hãy thử lại', 'error')
   }
   // Thu gọn thì chữ bị ẩn, rê chuột vào biểu tượng để xem tên
   const hint = (label: string) => (collapsed ? label : undefined)
@@ -82,9 +89,20 @@ export default function DeveloperPage({ screen, onNavigate, onHome, account }: P
           </svg>
           <span>{themeLabel}</span>
         </button>
-        <div className="dev-account" title={hint(account ?? 'Chưa đăng nhập')}>
-          <span className="dev-avatar">{(account ?? '?')[0].toUpperCase()}</span>
-          <span>{account ?? 'Chưa đăng nhập'}</span>
+        <div className="dev-account" data-signed-in={account !== null || undefined}>
+          <span className="dev-avatar" title={hint(account ?? 'Chưa đăng nhập')}>{account ? account[0].toUpperCase() : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          )}</span>
+          <span className="dev-email" title={account ?? undefined}>{account ?? 'Chưa đăng nhập'}</span>
+          {account && (
+            <button type="button" className="dev-icon" aria-label="Đăng xuất" title="Đăng xuất" onClick={signOut}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
+              </svg>
+            </button>
+          )}
         </div>
       </aside>
       <main className="dev-main">
