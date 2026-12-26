@@ -14,6 +14,7 @@ namespace CodeSimilarity.Api.Services.Portal;
 public static class UsageReport
 {
     private static readonly TimeSpan Vietnam = TimeSpan.FromHours(7);
+    private const int LogPageSize = 20;
 
     public static bool IsRange(string range) => range is "today" or "7d" or "30d";
 
@@ -22,11 +23,8 @@ public static class UsageReport
         DateTimeOffset nowUtc, CancellationToken ct)
     {
         var hourly = range == "today";
-        var days = range switch { "7d" => 7, "30d" => 30, _ => 1 };
-        var today = new DateTimeOffset(nowUtc.ToOffset(Vietnam).Date, Vietnam);
-        var from = today.AddDays(1 - days);
-        var end = today.AddDays(1);
-        var (fromUtc, endUtc) = (from.ToUniversalTime(), end.ToUniversalTime());
+        var (from, today, days) = Period(range, nowUtc);
+        var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
 
         var legacyOnly = keyId == ApiKeys.LegacyId;
         Guid? oneKey = Guid.TryParse(keyId, out var parsed) ? parsed : null;
@@ -82,6 +80,38 @@ public static class UsageReport
         if (usedIds.Contains(null)) keys.Add(new UsageKeyDto(ApiKeys.LegacyId, ApiKeys.LegacyName, false));
 
         return new UsageResponse(range, hourly ? "hour" : "day", totals, keys, series, endpoints);
+    }
+
+    /// <summary>Nhật ký từng lượt gọi, mới nhất trước, mỗi lần một trang.</summary>
+    /// <param name="before">Chỉ lấy các lượt có id nhỏ hơn (next của trang trước); null = trang đầu.</param>
+    public static async Task<RequestLogResponse> LogAsync(AppDbContext db, string range, string? keyId, bool errorsOnly,
+        long? before, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var (from, today, _) = Period(range, nowUtc);
+        var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
+        var query = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc);
+        if (keyId == ApiKeys.LegacyId) query = query.Where(r => r.ApiKeyId == null);
+        else if (Guid.TryParse(keyId, out var key)) query = query.Where(r => r.ApiKeyId == key);
+        if (errorsOnly) query = query.Where(r => r.StatusCode < 200 || r.StatusCode >= 300);
+        if (before != null) query = query.Where(r => r.Id < before);
+
+        // Lấy dư một dòng để biết còn trang sau không
+        var items = await query.OrderByDescending(r => r.Id).Take(LogPageSize + 1)
+            .Select(r => new RequestLogDto(r.Id, r.CreatedAt,
+                db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault() ?? ApiKeys.LegacyName,
+                r.Endpoint, r.StatusCode))
+            .ToListAsync(ct);
+        var more = items.Count > LogPageSize;
+        if (more) items.RemoveAt(LogPageSize);
+        return new RequestLogResponse(items, more ? items[^1].Id : null);
+    }
+
+    // Ngày đầu của khoảng và hôm nay (00:00 giờ Việt Nam)
+    private static (DateTimeOffset From, DateTimeOffset Today, int Days) Period(string range, DateTimeOffset nowUtc)
+    {
+        var days = range switch { "7d" => 7, "30d" => 30, _ => 1 };
+        var today = new DateTimeOffset(nowUtc.ToOffset(Vietnam).Date, Vietnam);
+        return (today.AddDays(1 - days), today, days);
     }
 
     private static string KeyOf(Guid? id) => id?.ToString() ?? ApiKeys.LegacyId;

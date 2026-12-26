@@ -153,4 +153,55 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         await (await Client().GetAsync("/api/v1/portal/usage?range=1y")).AssertError(HttpStatusCode.BadRequest, "bad_request");
     }
+
+    private async Task<JsonElement> LogAsync(string query = "") =>
+        await (await Client().GetAsync($"/api/v1/portal/requests{query}")).JsonOf();
+
+    private static List<int> Statuses(JsonElement log) =>
+        log.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("status_code").GetInt32()).ToList();
+
+    [Fact]
+    public async Task Requests_NewestFirst_FilteredByRangeKeyAndErrors()
+    {
+        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        await RequestsAsync((key.Id, Get, 500, Now.AddDays(-1)));
+        await RequestsAsync((key.Id, Create, 202, Now.AddHours(-3)));
+        await RequestsAsync((key.Id, Get, 404, Now.AddHours(-2)));
+        await RequestsAsync((null, Get, 200, Now.AddHours(-1)));
+
+        var log = await LogAsync();
+
+        Assert.Equal([200, 404, 202], Statuses(log));
+        var items = log.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(("Khóa cũ (cấu hình)", "may-chu"), (items[0].Text("key_name"), items[1].Text("key_name")));
+        Assert.Equal(Get, items[1].Text("endpoint"));
+        Assert.Equal(Now.AddHours(-2), items[1].GetProperty("created_at").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, log.GetProperty("next").ValueKind);
+        Assert.Equal([404], Statuses(await LogAsync("?errors_only=true")));
+        Assert.Equal([404, 202], Statuses(await LogAsync($"?key_id={key.Id}")));
+        Assert.Equal([200], Statuses(await LogAsync("?key_id=legacy")));
+        Assert.Equal([200, 404, 202, 500], Statuses(await LogAsync("?range=7d")));
+    }
+
+    [Fact]
+    public async Task Requests_PagesWithoutGapsOrRepeats()
+    {
+        await RequestsAsync([.. Enumerable.Range(0, 25).Select(i => ((Guid?)null, Get, 200, Now.AddMinutes(i - 60)))]);
+
+        var first = await LogAsync();
+        var second = await LogAsync($"?before={first.GetProperty("next").GetInt64()}");
+
+        static IEnumerable<long> Ids(JsonElement log) => log.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt64());
+        Assert.Equal((20, 5), (Ids(first).Count(), Ids(second).Count()));
+        Assert.Equal(25, Ids(first).Concat(Ids(second)).Distinct().Count());
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("next").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("?range=1y")]
+    [InlineData("?key_id=abc")]
+    public async Task Requests_BadFilter_IsBadRequest(string query)
+    {
+        await (await Client().GetAsync("/api/v1/portal/requests" + query)).AssertError(HttpStatusCode.BadRequest, "bad_request");
+    }
 }

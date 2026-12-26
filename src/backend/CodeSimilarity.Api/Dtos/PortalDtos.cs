@@ -56,6 +56,18 @@ public record UsageBucketDto(
     [property: JsonPropertyName("by_key")] Dictionary<string, int> ByKey,
     [property: JsonPropertyName("by_endpoint")] Dictionary<string, int> ByEndpoint);
 
+// GET /api/v1/portal/requests: từng lượt gọi, mới nhất trước. next: truyền lại vào before để lấy trang sau, null = hết
+public record RequestLogResponse(
+    [property: JsonPropertyName("items")] List<RequestLogDto> Items,
+    [property: JsonPropertyName("next")] long? Next);
+
+public record RequestLogDto(
+    [property: JsonPropertyName("id")] long Id,
+    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
+    [property: JsonPropertyName("key_name")] string KeyName,
+    [property: JsonPropertyName("endpoint")] string Endpoint,
+    [property: JsonPropertyName("status_code")] int StatusCode);
+
 // succeeded = mã 2xx, failed = còn lại
 public record EndpointUsageDto(
     [property: JsonPropertyName("endpoint")] string Endpoint,

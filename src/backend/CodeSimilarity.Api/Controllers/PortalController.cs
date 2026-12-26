@@ -79,11 +79,22 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
     public async Task<IActionResult> Usage([FromQuery] string range = "today", [FromQuery(Name = "project_id")] Guid? projectId = null,
         [FromQuery(Name = "key_id")] string? keyId = null, CancellationToken ct = default)
     {
+        return BadFilter(range, keyId) ?? Ok(await UsageReport.BuildAsync(db, range, projectId, keyId, time.GetUtcNow(), ct));
+    }
+
+    // Nhật ký từng lượt gọi, cùng bộ lọc với usage; before: next của trang trước
+    [HttpGet("requests")]
+    public async Task<IActionResult> Requests([FromQuery] string range = "today", [FromQuery(Name = "key_id")] string? keyId = null,
+        [FromQuery(Name = "errors_only")] bool errorsOnly = false, [FromQuery] long? before = null, CancellationToken ct = default) =>
+        BadFilter(range, keyId) ?? Ok(await UsageReport.LogAsync(db, range, keyId, errorsOnly, before, time.GetUtcNow(), ct));
+
+    private IActionResult? BadFilter(string range, string? keyId)
+    {
         if (!UsageReport.IsRange(range))
             return BadRequest(new ErrorResponse("bad_request", "range chỉ nhận today, 7d hoặc 30d."));
         if (keyId != null && keyId != ApiKeys.LegacyId && !Guid.TryParse(keyId, out _))
             return BadRequest(new ErrorResponse("bad_request", "key_id không hợp lệ."));
-        return Ok(await UsageReport.BuildAsync(db, range, projectId, keyId, time.GetUtcNow(), ct));
+        return null;
     }
 
     private Task<ApiKey?> ActiveKeyAsync(Guid id, CancellationToken ct) =>
