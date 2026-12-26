@@ -48,18 +48,29 @@ public static class UsageReport
         }
 
         var requests = await requestQuery.Select(r => new { r.ApiKeyId, r.Endpoint, r.StatusCode, r.CreatedAt }).ToListAsync(ct);
-        var scans = await scanQuery.Select(s => new { s.ApiKeyId, s.Status, s.PipelineConfig, Submissions = s.Submissions.Count })
+        var scans = await scanQuery.Select(s => new { s.ApiKeyId, s.Status, s.CreatedAt, s.PipelineConfig, Submissions = s.Submissions.Count })
             .ToListAsync(ct);
 
         var series = Enumerable.Range(0, hourly ? 24 : days)
-            .Select(i => new UsageBucketDto((hourly ? today.AddHours(i) : from.AddDays(i)).ToString("yyyy-MM-dd'T'HH:mm:sszzz"), [], []))
+            .Select(i => new UsageBucketDto((hourly ? today.AddHours(i) : from.AddDays(i)).ToString("yyyy-MM-dd'T'HH:mm:sszzz"), [], [], []))
             .ToList();
+        UsageBucketDto BucketAt(DateTimeOffset at)
+        {
+            var local = at.ToOffset(Vietnam);
+            return series[hourly ? (int)(local - today).TotalHours : (local.Date - from.Date).Days];
+        }
         foreach (var r in requests)
         {
-            var local = r.CreatedAt.ToOffset(Vietnam);
-            var bucket = series[hourly ? (int)(local - today).TotalHours : (local.Date - from.Date).Days];
+            var bucket = BucketAt(r.CreatedAt);
             Increment(bucket.ByKey, KeyOf(r.ApiKeyId));
             Increment(bucket.ByEndpoint, r.Endpoint);
+        }
+        foreach (var s in scans)
+        {
+            var used = AiTokens(s.PipelineConfig) ?? 0;
+            if (used == 0) continue;
+            var tokens = BucketAt(s.CreatedAt).TokensByKey;
+            tokens[KeyOf(s.ApiKeyId)] = tokens.GetValueOrDefault(KeyOf(s.ApiKeyId)) + used;
         }
 
         var endpoints = requests.GroupBy(r => r.Endpoint)
@@ -69,7 +80,7 @@ public static class UsageReport
 
         var totals = new UsageTotals(requests.Count,
             scans.Where(s => s.Status == Models.ScanStatus.Done).Sum(s => s.Submissions),
-            scans.Sum(s => AiTokens(s.PipelineConfig)));
+            scans.Sum(s => AiTokens(s.PipelineConfig) ?? 0));
 
         var usedIds = requests.Select(r => r.ApiKeyId).Concat(scans.Select(s => s.ApiKeyId)).Distinct().ToList();
         var realIds = usedIds.OfType<Guid>().ToList();
@@ -96,11 +107,16 @@ public static class UsageReport
         if (before != null) query = query.Where(r => r.Id < before);
 
         // Lấy dư một dòng để biết còn trang sau không
-        var items = await query.OrderByDescending(r => r.Id).Take(LogPageSize + 1)
-            .Select(r => new RequestLogDto(r.Id, r.CreatedAt,
-                db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault() ?? ApiKeys.LegacyName,
-                r.Endpoint, r.StatusCode))
+        var rows = await query.OrderByDescending(r => r.Id).Take(LogPageSize + 1)
+            .Select(r => new
+            {
+                r.Id, r.CreatedAt, r.Endpoint, r.StatusCode,
+                KeyName = db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault(),
+                PipelineConfig = db.Scans.Where(s => s.Id == r.ScanId).Select(s => s.PipelineConfig).FirstOrDefault(),
+            })
             .ToListAsync(ct);
+        var items = rows.Select(r => new RequestLogDto(r.Id, r.CreatedAt, r.KeyName ?? ApiKeys.LegacyName,
+            r.Endpoint, r.StatusCode, AiTokens(r.PipelineConfig))).ToList();
         var more = items.Count > LogPageSize;
         if (more) items.RemoveAt(LogPageSize);
         return new RequestLogResponse(items, more ? items[^1].Id : null);
@@ -119,18 +135,18 @@ public static class UsageReport
     private static void Increment(Dictionary<string, int> counts, string key) =>
         counts[key] = counts.GetValueOrDefault(key) + 1;
 
-    // pipeline_config.ai_usage do ScanWorker ghi; chưa có (đang xử lý, AI tắt) hoặc hỏng thì tính 0
-    private static long AiTokens(string? pipelineConfig)
+    // pipeline_config.ai_usage do ScanWorker ghi; chưa có (đang xử lý, AI tắt) hoặc hỏng thì null
+    private static long? AiTokens(string? pipelineConfig)
     {
-        if (string.IsNullOrEmpty(pipelineConfig)) return 0;
+        if (string.IsNullOrEmpty(pipelineConfig)) return null;
         try
         {
-            var usage = JsonNode.Parse(pipelineConfig)?["ai_usage"];
-            return (usage?["prompt_tokens"]?.GetValue<long>() ?? 0) + (usage?["completion_tokens"]?.GetValue<long>() ?? 0);
+            if (JsonNode.Parse(pipelineConfig)?["ai_usage"] is not { } usage) return null;
+            return (usage["prompt_tokens"]?.GetValue<long>() ?? 0) + (usage["completion_tokens"]?.GetValue<long>() ?? 0);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
-            return 0;
+            return null;
         }
     }
 }

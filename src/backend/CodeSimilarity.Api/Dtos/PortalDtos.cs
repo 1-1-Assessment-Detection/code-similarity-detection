@@ -50,11 +50,13 @@ public record UsageKeyDto(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("revoked")] bool Revoked);
 
-// start dạng 2026-12-24T06:00:00+07:00; by_key: id khóa -> số request; by_endpoint: endpoint -> số request
+// start dạng 2026-12-24T06:00:00+07:00; by_key: id khóa -> số request; by_endpoint: endpoint -> số request;
+// tokens_by_key: id khóa -> token AI của các lượt quét tạo trong mốc này
 public record UsageBucketDto(
     [property: JsonPropertyName("start")] string Start,
     [property: JsonPropertyName("by_key")] Dictionary<string, int> ByKey,
-    [property: JsonPropertyName("by_endpoint")] Dictionary<string, int> ByEndpoint);
+    [property: JsonPropertyName("by_endpoint")] Dictionary<string, int> ByEndpoint,
+    [property: JsonPropertyName("tokens_by_key")] Dictionary<string, long> TokensByKey);
 
 // GET /api/v1/portal/requests: từng lượt gọi, mới nhất trước. next: truyền lại vào before để lấy trang sau, null = hết
 public record RequestLogResponse(
@@ -66,7 +68,9 @@ public record RequestLogDto(
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("key_name")] string KeyName,
     [property: JsonPropertyName("endpoint")] string Endpoint,
-    [property: JsonPropertyName("status_code")] int StatusCode);
+    [property: JsonPropertyName("status_code")] int StatusCode,
+    // Token AI của lượt quét do lượt gọi này tạo; null = không tạo lượt quét, chưa xong hoặc không đo được
+    [property: JsonPropertyName("ai_tokens")] long? AiTokens);
 
 // succeeded = mã 2xx, failed = còn lại
 public record EndpointUsageDto(

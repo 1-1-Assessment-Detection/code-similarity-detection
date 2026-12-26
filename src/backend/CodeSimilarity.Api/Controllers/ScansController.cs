@@ -63,6 +63,7 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
 
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
+        HttpContext.Items[ApiRequestLogFilter.ScanIdItem] = scan.Id;
         queue.Enqueue(scan.Id);
 
         return Accepted(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Processing));

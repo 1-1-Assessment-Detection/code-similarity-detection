@@ -99,6 +99,22 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task Buckets_HaveAiTokensPerKey()
+    {
+        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(100, 20), Now.AddHours(-1));   // 11:00 VN
+        await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(5, 0), Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Done, 1, Tokens(7, 0), Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Processing, 1, null, Now.AddHours(-2));
+
+        var series = (await UsageAsync()).GetProperty("series").EnumerateArray().ToList();
+
+        var at11 = series[11].GetProperty("tokens_by_key");
+        Assert.Equal((125L, 7L), (at11.GetProperty(key.Id.ToString()).GetInt64(), at11.GetProperty("legacy").GetInt64()));
+        Assert.Empty(series[10].GetProperty("tokens_by_key").EnumerateObject());
+    }
+
+    [Fact]
     public async Task SevenDays_HasDailyBuckets()
     {
         await RequestsAsync((null, Get, 200, new DateTimeOffset(2026, 12, 17, 18, 0, 0, TimeSpan.Zero)),  // 01:00 VN ngày 18
@@ -195,6 +211,28 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal((20, 5), (Ids(first).Count(), Ids(second).Count()));
         Assert.Equal(25, Ids(first).Concat(Ids(second)).Distinct().Count());
         Assert.Equal(JsonValueKind.Null, second.GetProperty("next").ValueKind);
+    }
+
+    [Fact]
+    public async Task Requests_ShowAiTokensOfTheScanTheyCreated()
+    {
+        async Task CallAsync(ScanStatus? status, string? config)
+        {
+            Scan? scan = status == null ? null : Data.Scan(status.Value);
+            if (scan != null) { scan.PipelineConfig = config; await Db.SaveAsync(scan); }
+            await using var ctx = Db.Context();
+            ctx.ApiRequests.Add(new ApiRequest { Method = "POST", Endpoint = Create, StatusCode = 202, ScanId = scan?.Id, CreatedAt = Now.AddHours(-1) });
+            await ctx.SaveChangesAsync();
+        }
+        await CallAsync(ScanStatus.Done, Tokens(100, 20));
+        await CallAsync(ScanStatus.Processing, null);     // chưa xong: chưa biết
+        await CallAsync(ScanStatus.Done, Tokens(0, 0));   // xong, không cần gọi AI
+        await CallAsync(null, null);                      // không tạo lượt quét
+
+        var tokens = (await LogAsync()).GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty("ai_tokens") is { ValueKind: JsonValueKind.Number } n ? n.GetInt64() : (long?)null).ToList();
+
+        Assert.Equal([null, 0L, null, 120L], tokens);
     }
 
     [Theory]

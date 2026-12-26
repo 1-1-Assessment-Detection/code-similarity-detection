@@ -32,5 +32,6 @@ public class ApiRequest
     public string Method { get; set; } = "";
     public string Endpoint { get; set; } = "";        // vd "GET /api/v1/similarity/scans/{scanId}"
     public int StatusCode { get; set; }
+    public Guid? ScanId { get; set; }                 // lượt quét do lượt gọi này tạo; null = không tạo lượt quét
     public DateTimeOffset CreatedAt { get; set; }
 }
