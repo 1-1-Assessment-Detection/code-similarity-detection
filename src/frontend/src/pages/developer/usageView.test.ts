@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Usage } from './portalApi.ts'
-import { assignColors, columnsOf, csvOf, formatDate, shortId } from './usageView.ts'
+import { assignColors, columnsOf, csvOf, formatDate, formatTime, statusText, shortId } from './usageView.ts'
 
 const usage = (bucket: 'hour' | 'day', series: Usage['series']): Usage => ({
   range: bucket === 'hour' ? 'today' : '7d', bucket,
@@ -49,4 +49,9 @@ test('mã theo dõi rút gọn và ngày theo giờ Việt Nam', () => {
   assert.equal(shortId('05c55d20aaaaaaaaaaaaaaaa7e858e93'), '05c55d20…7e858e93')
   assert.equal(formatDate('2026-12-23T18:00:00Z'), '2026-12-24')
   assert.equal(formatDate(null), '—')
+})
+
+test('nhật ký: giờ Việt Nam và nghĩa của mã trả về', () => {
+  assert.equal(formatTime('2026-12-23T18:05:03.12Z'), '24/12 01:05:03')
+  assert.deepEqual([202, 404, 204, 418].map(statusText), ['Đã tiếp nhận', 'Không tìm thấy lượt quét', 'Thành công', 'Lỗi'])
 })

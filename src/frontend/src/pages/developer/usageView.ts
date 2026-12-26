@@ -60,3 +60,15 @@ export function formatDate(iso: string | null): string {
   if (!iso) return '—'
   return new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
+
+// Giờ Việt Nam cho nhật ký, dạng "24/12 09:05:03"
+export function formatTime(iso: string): string {
+  const s = new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toISOString()
+  return `${s.slice(8, 10)}/${s.slice(5, 7)} ${s.slice(11, 19)}`
+}
+
+const statusTexts: Record<number, string> = {
+  200: 'Thành công', 202: 'Đã tiếp nhận', 400: 'Dữ liệu sai', 404: 'Không tìm thấy lượt quét',
+  413: 'Quá 20 MB', 415: 'Sai kiểu nội dung', 500: 'Lỗi máy chủ',
+}
+export const statusText = (code: number) => statusTexts[code] ?? (code >= 200 && code < 300 ? 'Thành công' : 'Lỗi')

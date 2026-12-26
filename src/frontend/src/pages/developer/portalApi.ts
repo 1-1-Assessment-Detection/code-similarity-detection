@@ -30,8 +30,18 @@ export interface Usage {
   endpoints: { endpoint: string; requests: number; succeeded: number; failed: number }[]
 }
 
+export interface RequestLog {
+  items: { id: number; created_at: string; key_name: string; endpoint: string; status_code: number }[]
+  next: number | null       // truyền vào before để lấy trang sau
+}
+
+// Mất kết nối thì trình duyệt chỉ báo "Failed to fetch"; đổi thành câu dễ hiểu
+const request = (url: string, init?: RequestInit) => fetch(url, init).catch(() => {
+  throw new Error('Không kết nối được máy chủ')
+})
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
+  const res = await request(BASE + path, {
     ...init,
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
   })
@@ -67,9 +77,16 @@ export function getUsage(q: { range: Range; projectId?: string; keyId?: string }
   return call<Usage>('/usage?' + params)
 }
 
+export function getRequests(q: { range: Range; keyId: string; errorsOnly: boolean; before?: number }) {
+  const params = new URLSearchParams({ range: q.range, errors_only: String(q.errorsOnly) })
+  if (q.keyId) params.set('key_id', q.keyId)
+  if (q.before) params.set('before', String(q.before))
+  return call<RequestLog>('/requests?' + params)
+}
+
 // Tài liệu OpenAPI chỉ gồm các endpoint /scans, backend tự sinh từ code
 export async function getDocs(): Promise<OpenApiDoc> {
-  const res = await fetch('/api/v1/docs/scans.json')
+  const res = await request('/api/v1/docs/scans.json')
   if (!res.ok) throw new Error(`Lỗi ${res.status}, thử lại sau.`)
   return res.json()
 }
