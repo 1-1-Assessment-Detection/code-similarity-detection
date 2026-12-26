@@ -4,6 +4,7 @@ import close from '../../assets/developer/close.svg'
 import down from '../../assets/developer/down.svg'
 import type { Range } from './portalApi'
 import { dismissToast, getToasts, onToasts, toast } from './toast'
+import { matches } from './usageView'
 
 export function PageHead({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
@@ -48,6 +49,12 @@ export function Dropdown({ label, value, options, onChange }: {
   onChange: (value: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  // Danh sách dài thì có ô gõ để tìm
+  const [search, setSearch] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const shown = options.filter((o) => matches(o.label, search))
+  useEffect(() => { if (open) input.current?.focus() }, [open])
+  const pick = (next: string) => { onChange(next); setOpen(false) }
   return (
     <div className="dev-dropdown"
       // Bấm ra ngoài hoặc Tab đi chỗ khác thì đóng
@@ -55,18 +62,26 @@ export function Dropdown({ label, value, options, onChange }: {
       onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
       <button type="button" className="dev-pill" aria-expanded={open}
         // Safari không tự focus nút khi bấm, thiếu focus thì không bắt được lúc bấm ra ngoài
-        onClick={(e) => { e.currentTarget.focus(); setOpen(!open) }}>
+        onClick={(e) => { e.currentTarget.focus(); setSearch(''); setOpen(!open) }}>
         <span>{label}</span>
         <strong>{options.find((o) => o.value === value)?.label}</strong>
         <img src={down} alt="" />
       </button>
       {/* Luôn có sẵn, CSS ẩn/hiện để lúc đóng cũng có hiệu ứng */}
       <ul className="dev-menu" data-open={open || undefined}>
-        {options.map((o) => (
+        {options.length > 8 && (
+          <li className="dev-menu-search">
+            <input ref={input} type="search" value={search} placeholder="Tìm theo tên" aria-label={`Tìm ${label.toLowerCase()}`}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && search.trim() && shown[0]) pick(shown[0].value) }} />
+          </li>
+        )}
+        {shown.length === 0 && <li className="dev-menu-none">Không tìm thấy</li>}
+        {shown.map((o) => (
           <li key={o.value}>
             <button type="button" aria-pressed={o.value === value}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => { onChange(o.value); setOpen(false) }}>
+              onClick={() => pick(o.value)}>
               {o.label}
               {o.value === value && <img src={check} alt="" />}
             </button>

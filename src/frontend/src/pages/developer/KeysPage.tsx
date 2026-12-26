@@ -3,12 +3,14 @@ import copy from '../../assets/developer/copy-light.svg'
 import pencil from '../../assets/developer/pencil.svg'
 import trash from '../../assets/developer/trash.svg'
 import { createKey, listKeys, listProjects, renameKey, revokeKey, type ApiKey } from './portalApi'
-import { formatDate, shortId } from './usageView'
+import { formatDate, matches, shortId } from './usageView'
 import { toast } from './toast'
 import { CopyButton, Dialog, PageHead } from './ui'
 
 // Khóa tạo ở đây thuộc dự án này; giao diện chưa có chỗ chọn dự án
 const projectName = 'Nhóm 1.2'
+// Số khóa hiện lúc đầu và thêm sau mỗi lần bấm "Xem thêm"
+const pageSize = 10
 
 type Modal =
   | { type: 'create' }
@@ -19,6 +21,9 @@ type Modal =
 export default function KeysPage() {
   const [keys, setKeys] = useState<ApiKey[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(pageSize)
+  const found = keys?.filter((k) => matches(k.name, search)) ?? []
   const [modal, setModal] = useState<Modal | null>(null)
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -62,6 +67,13 @@ export default function KeysPage() {
         description="Khóa dùng để xác thực yêu cầu qua header X-API-Key và chỉ hiển thị đầy đủ một lần khi tạo. Không chia sẻ khóa hoặc đặt khóa trong mã chạy ở trình duyệt."
         action={<button type="button" className="dev-btn primary" onClick={() => setModal({ type: 'create' })}>Tạo khóa mới</button>} />
 
+      {!!keys?.length && (
+        <div className="dev-toolbar">
+          <input type="search" className="dev-search" value={search} placeholder="Tìm khóa theo tên" aria-label="Tìm khóa theo tên"
+            onChange={(e) => { setSearch(e.target.value); setLimit(pageSize) }} />
+          <span className="dev-count">{search.trim() ? `${found.length} / ${keys.length} khóa` : `${keys.length} khóa`}</span>
+        </div>
+      )}
       <div className="dev-card dev-table dev-keys">
         <table>
           <thead>
@@ -74,7 +86,7 @@ export default function KeysPage() {
             </tr>
           </thead>
           <tbody>
-            {keys?.map((k) => (
+            {found.slice(0, limit).map((k) => (
               <tr key={k.id}>
                 <td className="dev-name">{k.name}<small className="dev-mono" title="Mã theo dõi">{shortId(k.public_id)}</small></td>
                 <td className="dev-mono" data-label="Khóa">{k.masked_key}</td>
@@ -92,8 +104,12 @@ export default function KeysPage() {
             ))}
             {!keys && <tr><td colSpan={5} className="dev-empty">{failed ? 'Không tải được danh sách khóa.' : 'Đang tải…'}</td></tr>}
             {keys?.length === 0 && <tr><td colSpan={5} className="dev-empty">Chưa có khóa nào.</td></tr>}
+            {!!keys?.length && !found.length && <tr><td colSpan={5} className="dev-empty">Không có khóa nào khớp "{search.trim()}".</td></tr>}
           </tbody>
         </table>
+        {found.length > limit && (
+          <button type="button" className="dev-more" onClick={() => setLimit(limit + pageSize)}>Xem thêm ({found.length - limit} khóa)</button>
+        )}
       </div>
 
       {modal?.type === 'create' && (

@@ -4,6 +4,8 @@ import { toast } from './toast'
 import { Dropdown, Method, PageHead, RangeSwitch, Switch } from './ui'
 import { formatTime, statusText } from './usageView'
 
+const number = new Intl.NumberFormat('vi-VN')
+
 type Show = 'all' | 'errors'
 
 // Khóa cấu hình cũ không nằm trong danh sách khóa của máy chủ
@@ -55,7 +57,7 @@ export default function LogsPage() {
 
   return (
     <>
-      <PageHead title="Logs" description="Từng lượt gọi API, mới nhất ở trên. Giờ hiển thị theo GMT+7. Lượt gọi sai khóa không được ghi lại."
+      <PageHead title="Logs" description="Từng lượt gọi API, mới nhất ở trên. Giờ hiển thị theo GMT+7. Token AI hiện ở lượt tạo quét, sau khi quét xong."
         action={<button type="button" className="dev-btn" onClick={() => setReload(reload + 1)}>Làm mới</button>} />
       <div className="dev-toolbar">
         <RangeSwitch value={range} onChange={setRange} />
@@ -68,15 +70,16 @@ export default function LogsPage() {
           <thead>
             <tr>
               <th style={{ width: '16%' }}>Thời điểm</th>
-              <th style={{ width: '39%' }}>Endpoint</th>
-              <th style={{ width: '21%' }}>Khóa</th>
+              <th style={{ width: '36%' }}>Endpoint</th>
+              <th style={{ width: '17%' }}>Khóa</th>
               <th>Kết quả</th>
+              <th style={{ width: '11%' }}>Token AI</th>
             </tr>
           </thead>
           <tbody>
-            {!log && <tr><td colSpan={4} className="dev-empty">{failed ? 'Không tải được nhật ký' : 'Đang tải…'}</td></tr>}
+            {!log && <tr><td colSpan={5} className="dev-empty">{failed ? 'Không tải được nhật ký' : 'Đang tải…'}</td></tr>}
             {log?.items.length === 0 && (
-              <tr><td colSpan={4} className="dev-empty">{show === 'errors' ? 'Không có lượt gọi lỗi' : 'Chưa có lượt gọi nào'} trong khoảng này</td></tr>
+              <tr><td colSpan={5} className="dev-empty">{show === 'errors' ? 'Không có lượt gọi lỗi' : 'Chưa có lượt gọi nào'} trong khoảng này</td></tr>
             )}
             {log?.items.map((r) => {
               const [method, path] = r.endpoint.split(' ')
@@ -87,6 +90,7 @@ export default function LogsPage() {
                   <td className="dev-mono"><Method name={method} />{path}</td>
                   <td>{r.key_name}</td>
                   <td><span className="dev-status" data-ok={ok}><b className="dev-mono">{r.status_code}</b>{statusText(r.status_code)}</span></td>
+                  <td data-label="Token AI">{r.ai_tokens === null ? '—' : number.format(r.ai_tokens)}</td>
                 </tr>
               )
             })}

@@ -26,12 +26,12 @@ export interface Usage {
   bucket: 'hour' | 'day'
   totals: { requests: number; submissions_processed: number; ai_tokens: number }
   keys: { id: string; name: string; revoked: boolean }[]      // id "legacy" = khóa cấu hình cũ
-  series: { start: string; by_key: Record<string, number>; by_endpoint: Record<string, number> }[]
+  series: { start: string; by_key: Record<string, number>; by_endpoint: Record<string, number>; tokens_by_key: Record<string, number> }[]
   endpoints: { endpoint: string; requests: number; succeeded: number; failed: number }[]
 }
 
 export interface RequestLog {
-  items: { id: number; created_at: string; key_name: string; endpoint: string; status_code: number }[]
+  items: { id: number; created_at: string; key_name: string; endpoint: string; status_code: number; ai_tokens: number | null }[]
   next: number | null       // truyền vào before để lấy trang sau
 }
 
