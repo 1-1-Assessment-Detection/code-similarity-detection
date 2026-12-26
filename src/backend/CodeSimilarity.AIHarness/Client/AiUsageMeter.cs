@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace CodeSimilarity.AIHarness;
@@ -6,12 +7,12 @@ namespace CodeSimilarity.AIHarness;
 /// <param name="RequestCount">Số lượt gửi request đến DeepSeek, tính cả lượt lỗi.</param>
 /// <param name="DurationMs">Tổng thời gian của từng request cộng lại (các request chạy song song vẫn cộng đủ).</param>
 public sealed record AiUsageSummary(
-    [property: JsonPropertyName("request_count")] int RequestCount,
-    [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
-    [property: JsonPropertyName("completion_tokens")] int CompletionTokens,
-    [property: JsonPropertyName("duration_ms")] long DurationMs)
+    [property: JsonPropertyName("request_count"), Description("Số lần gọi AI")] int RequestCount,
+    [property: JsonPropertyName("prompt_tokens"), Description("Token gửi lên AI")] int PromptTokens,
+    [property: JsonPropertyName("completion_tokens"), Description("Token AI trả về")] int CompletionTokens,
+    [property: JsonPropertyName("duration_ms"), Description("Tổng thời gian gọi AI (mili giây)")] long DurationMs)
 {
-    [JsonPropertyName("total_tokens")] public int TotalTokens => PromptTokens + CompletionTokens;
+    [JsonPropertyName("total_tokens"), Description("Tổng token: gửi lên cộng trả về")] public int TotalTokens => PromptTokens + CompletionTokens;
 }
 
 /// <summary>
