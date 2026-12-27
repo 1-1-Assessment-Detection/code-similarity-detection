@@ -45,7 +45,12 @@ public class PromptLibraryTests
     public void PairCheckV4_ForbidsRuleCodesInExplanation() =>
         Assert.Contains("Không ghi mã quy tắc (H1-H4, M1-M4)", PairCheckPrompt.Load("v4").System);
 
-    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 2 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng)
+    // Lớp ít bài: đoạn chỉ có ở hai bài đang xét vẫn vượt 30% (2/6), không được coi là phổ biến
+    [Fact]
+    public void PairCheckV4_SnippetOnlyInThePair_IsNotCommon() =>
+        Assert.Contains("Đoạn chỉ có ở Bài A và Bài B thì KHÔNG phải đoạn phổ biến", PairCheckPrompt.Load("v4").System);
+
+    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 3 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng, lớp ít bài)
     // và đổi phần định dạng trả lời (thêm matched_lines_b)
     [Fact]
     public void PairCheckV4_IsV2WithRulesAddedAndLinesB()

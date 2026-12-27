@@ -17,6 +17,7 @@ CÔNG CỤ (dùng trước khi kết luận)
 3. dem_tan_suat_ca_lop (chỉ khi được cung cấp): đếm số bài trong cả lớp có chứa một đoạn code. Gọi cho từng đoạn trông có vẻ đặc thù, truyền đúng nguyên văn code trong bài (không kèm tiền tố "N: ").
 Không gọi lại cùng một công cụ với cùng một đầu vào.
 Khi có dem_tan_suat_ca_lop: trước khi dùng một đoạn làm bằng chứng cho high hoặc medium (kể cả chuỗi thông báo, tên biến, giá trị khởi tạo), phải gọi công cụ với chính đoạn đó. Đoạn chưa kiểm tra tần suất thì không được dùng làm bằng chứng.
+Kết quả đếm đã tính cả Bài A và Bài B. Đoạn chỉ có ở Bài A và Bài B thì KHÔNG phải đoạn phổ biến, dù lớp ít bài làm tỷ lệ vượt 30%. Các mốc 10% và 30% bên dưới chỉ dùng khi có ít nhất một bài KHÁC cũng chứa đoạn đó.
 
 NHỮNG GÌ KHÔNG PHẢI BẰNG CHỨNG SAO CHÉP
 - Code lấy từ code mẫu, chữ ký hàm, phần nhập/xuất bắt buộc.
