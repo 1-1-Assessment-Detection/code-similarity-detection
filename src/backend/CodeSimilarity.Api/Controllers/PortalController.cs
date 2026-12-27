@@ -16,6 +16,8 @@ namespace CodeSimilarity.Api.Controllers;
 public class PortalController(AppDbContext db, TimeProvider time) : ControllerBase
 {
     private const int MaxNameLength = 100;
+    // Số khóa còn hiệu lực tối đa của một dự án (giao diện có hằng số cùng tên trong KeysPage.tsx)
+    private const int MaxActiveKeys = 10;
 
     [HttpGet("projects")]
     public async Task<IActionResult> Projects(CancellationToken ct) =>
@@ -37,8 +39,12 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
     public async Task<IActionResult> Create([FromBody] CreateKeyRequest request, CancellationToken ct)
     {
         if (CleanName(request.Name) is not { } name) return BadName();
-        var project = await db.ApiProjects.FindAsync([request.ProjectId], ct);
+        // Khóa dòng dự án tới khi lưu xong, để nhiều yêu cầu cùng lúc không vượt giới hạn
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var project = (await db.ApiProjects.FromSql($"SELECT * FROM api_projects WHERE id = {request.ProjectId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
         if (project == null) return BadRequest(new ErrorResponse("bad_request", "Dự án không tồn tại."));
+        if (await db.ApiKeys.CountAsync(k => k.ProjectId == project.Id && k.RevokedAt == null, ct) >= MaxActiveKeys)
+            return Conflict(new ErrorResponse("key_limit_reached", $"Đã đủ {MaxActiveKeys} khóa đang dùng. Hãy thu hồi bớt khóa để tạo khóa mới."));
 
         var made = ApiKeys.Generate();
         var key = new ApiKey
@@ -49,6 +55,7 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
         };
         db.ApiKeys.Add(key);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return StatusCode(StatusCodes.Status201Created, new CreatedKeyResponse(ToDto(key), made.Secret));
     }
 

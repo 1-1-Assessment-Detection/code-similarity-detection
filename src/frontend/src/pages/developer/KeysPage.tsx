@@ -11,6 +11,8 @@ import { CopyButton, Dialog, PageHead } from './ui'
 const projectName = 'Nhóm 1.2'
 // Số khóa hiện lúc đầu và thêm sau mỗi lần bấm "Xem thêm"
 const pageSize = 10
+// Khớp MaxActiveKeys trong PortalController.cs; máy chủ là nơi chặn thật
+const maxActiveKeys = 10
 
 type Modal =
   | { type: 'create' }
@@ -24,6 +26,8 @@ export default function KeysPage() {
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(pageSize)
   const found = keys?.filter((k) => matches(k.name, search)) ?? []
+  const active = keys?.filter((k) => k.project.name === projectName).length ?? 0
+  const full = active >= maxActiveKeys
   const [modal, setModal] = useState<Modal | null>(null)
   const [busy, setBusy] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -65,13 +69,16 @@ export default function KeysPage() {
     <>
       <PageHead title="Khóa API"
         description="Khóa dùng để xác thực yêu cầu qua header X-API-Key và chỉ hiển thị đầy đủ một lần khi tạo. Không chia sẻ khóa hoặc đặt khóa trong mã chạy ở trình duyệt."
-        action={<button type="button" className="dev-btn primary" onClick={() => setModal({ type: 'create' })}>Tạo khóa mới</button>} />
+        action={<button type="button" className="dev-btn primary" disabled={full} title={full ? 'Thu hồi bớt khóa để tạo khóa mới' : undefined}
+          onClick={() => setModal({ type: 'create' })}>Tạo khóa mới</button>} />
 
       {!!keys?.length && (
         <div className="dev-toolbar">
           <input type="search" className="dev-search" value={search} placeholder="Tìm khóa theo tên" aria-label="Tìm khóa theo tên"
             onChange={(e) => { setSearch(e.target.value); setLimit(pageSize) }} />
-          <span className="dev-count">{search.trim() ? `${found.length} / ${keys.length} khóa` : `${keys.length} khóa`}</span>
+          <span className="dev-count">
+            {search.trim() ? `Tìm thấy ${found.length} khóa` : `Đang dùng ${active}/${maxActiveKeys} khóa${full ? '. Thu hồi bớt khóa để tạo khóa mới.' : ''}`}
+          </span>
         </div>
       )}
       <div className="dev-card dev-table dev-keys">
