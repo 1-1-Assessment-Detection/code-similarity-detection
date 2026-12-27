@@ -40,6 +40,11 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV4_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v4").HasLinesB);
 
+    // Lời giải thích hiện cho giảng viên và Nhóm 1.2, họ không biết các mã H1-H4, M1-M4 của prompt
+    [Fact]
+    public void PairCheckV4_ForbidsRuleCodesInExplanation() =>
+        Assert.Contains("Không ghi mã quy tắc (H1-H4, M1-M4)", PairCheckPrompt.Load("v4").System);
+
     // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 2 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng)
     // và đổi phần định dạng trả lời (thêm matched_lines_b)
     [Fact]
