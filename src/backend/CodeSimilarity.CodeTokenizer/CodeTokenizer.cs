@@ -3,7 +3,15 @@ using TreeSitter;
 namespace CodeSimilarity.CodeTokenizer;
 
 // Start và Count tính theo token. Text giữ nguyên tên thư viện và alias.
-public sealed record TokenizedSource(List<Token> Tokens, List<(int Start, int Count, string Text)> Imports);
+public sealed record TokenizedSource(List<Token> Tokens, List<(int Start, int Count, string Text)> Imports)
+{
+    public List<SyntaxBoundary> Boundaries { get; } = [];
+    public bool HasSyntaxError { get; internal set; }
+}
+
+// Các chỉ số tính cả token cuối. Chỉ giữ con trực tiếp để phân biệt lệnh mẫu với lệnh trong if/for.
+public sealed record SyntaxBoundary(string Type, int Start, int End, SyntaxBody? Body = null);
+public sealed record SyntaxBody(int OpenBrace, int CloseBrace, List<SyntaxBoundary> Members);
 
 /// <summary>
 /// Tách nội dung 1 file bài nộp thành danh sách token bằng Tree-sitter.
@@ -18,34 +26,81 @@ public static class CodeTokenizer
 
     public static TokenizedSource TokenizeWithImports(string sourceCode, string language)
     {
-        var imports = new List<(int, int, string)>();
-        var tokens = Tokenize(sourceCode, language, imports);
-        return new(tokens, imports);
+        var source = new TokenizedSource([], []);
+        Tokenize(sourceCode, language, source);
+        return source;
     }
 
-    private static List<Token> Tokenize(string sourceCode, string language, List<(int, int, string)>? imports)
+    private static List<Token> Tokenize(string sourceCode, string language, TokenizedSource? source)
     {
         using var tsLanguage = LoadLanguage(language);
         using var parser = new Parser(tsLanguage);
         using var tree = parser.Parse(sourceCode);
 
         if (tree?.RootNode is not { } root) return [];
-        if (imports == null || ToGrammarName(language) is not ("Cpp" or "Python")) return NodeTokens(root);
+        if (source == null) return NodeTokens(root);
+        var tokens = source.Tokens;
+        var grammar = ToGrammarName(language);
+        if (grammar is not ("Cpp" or "Python"))
+        {
+            Collect(root, tokens);
+            return tokens;
+        }
 
-        // Lấy biên khai báo ngay khi duyệt cây, chỉ xét con trực tiếp của gốc.
-        var tokens = new List<Token>();
+        source.HasSyntaxError = grammar == "Cpp" && root.HasError;
         foreach (var child in root.Children)
         {
             var start = tokens.Count;
-            Collect(child, tokens);
+            if (grammar == "Cpp" && !source.HasSyntaxError)
+                CollectBoundary(child, tokens, source.Boundaries);
+            else
+                Collect(child, tokens);
             if (child.Type is not ("preproc_include" or "import_statement" or "import_from_statement")
                 || child.HasError || tokens.Count == start) continue;
 
             // So khớp cả câu lệnh, bỏ qua khoảng cách giữa các token.
             var text = string.Join(" ", tokens.Skip(start).Select(t => t.Text));
-            imports.Add((start, tokens.Count - start, text));
+            source.Imports.Add((start, tokens.Count - start, text));
         }
         return tokens;
+    }
+
+    private static void CollectBoundary(Node node, List<Token> tokens, List<SyntaxBoundary> siblings)
+    {
+        var start = tokens.Count;
+        SyntaxBody? body = null;
+        if (node.Type is "function_definition" or "class_specifier" or "struct_specifier" &&
+            node.GetChildForField("body") is { } block &&
+            block.Children is [ { Type: "{" }, .., { Type: "}" } ] children)
+        {
+            foreach (var child in node.Children)
+            {
+                if (child.Id != block.Id)
+                {
+                    Collect(child, tokens);
+                    continue;
+                }
+
+                var open = tokens.Count;
+                AddLeaf(children[0], tokens);
+                var members = new List<SyntaxBoundary>();
+                for (var i = 1; i < children.Count - 1; i++)
+                    CollectBoundary(children[i], tokens, members);
+                body = new SyntaxBody(open, tokens.Count, members);
+                AddLeaf(children[^1], tokens);
+            }
+        }
+        else
+            Collect(node, tokens);
+
+        if (tokens.Count == start) return;
+        // Tree-sitter đặt dấu ; sau class/struct và dấu : sau public/private ở cùng cấp.
+        if (siblings.Count > 0 &&
+            (node.Type == ";" && siblings[^1].Type is "class_specifier" or "struct_specifier" ||
+             node.Type == ":" && siblings[^1].Type == "access_specifier"))
+            siblings[^1] = siblings[^1] with { End = tokens.Count - 1 };
+        else
+            siblings.Add(new SyntaxBoundary(node.Type, start, tokens.Count - 1, body));
     }
 
     /// <summary>

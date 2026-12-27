@@ -32,6 +32,20 @@ internal static class Sources
 public class AnalysisPipelineTests
 {
     [Fact]
+    public async Task CppFrames_ScanAndDisplayKeepOnlyInsertedStatements()
+    {
+        const string template = "class A { public: void f(int a) {} void g(int b) {} };";
+        const string code = "class A { public: void f(int a) {\r\n    a++; // }\r\n} void g(int b) { b--; } };";
+        var scan = await AnalysisPipeline.RunAsync([new("a", code), new("b", template)], template, "cpp");
+        Assert.Equal("a: chỉ có 6/8 token, bỏ qua Winnowing.", Assert.Single(scan.Warnings));
+        Assert.Equal("b", Assert.Single(scan.Skipped).Name);
+        var display = AnalysisPipeline.CleanForDisplay(code, template, "cpp");
+        Assert.Equal(code.Length, display.Length);
+        Assert.Equal(["", "a++;", "b--;"], display.Split("\r\n").Select(line => line.Trim()));
+        Assert.Equal(code.IndexOf("b--;"), display.IndexOf("b--;"));
+    }
+
+    [Fact]
     public async Task RenamedBodies_AfterSameTemplate_AreGroupedWithoutTemplateLines()
     {
         const string template = "import heapq\nfrom collections import deque, Counter, defaultdict\n";
