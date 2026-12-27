@@ -66,6 +66,20 @@ services:
       - caddy_data:/data
     mem_limit: 128m
 
+  # Cloudflare Tunnel: đưa subdomain của bạn vào backend mà không cần mở cổng ra ngoài.
+  # Chỉ chạy khi đặt COMPOSE_PROFILES=tunnel trong .env (cần CLOUDFLARE_TUNNEL_TOKEN).
+  # Trong Cloudflare Zero Trust, đặt Public hostname trỏ tới http://api:8080
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - api
+    mem_limit: 128m
+
   # Tự kéo image mới của api từ GHCR rồi khởi động lại container (không cần mở cổng ra ngoài)
   watchtower:
     # Bản fork còn được bảo trì, tương thích Docker 29 (containrrr/watchtower đã ngừng cập nhật từ 2024)
