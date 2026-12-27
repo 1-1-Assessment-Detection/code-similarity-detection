@@ -1,0 +1,86 @@
+# Chạy backend + PostgreSQL + Caddy (HTTPS tự động) trên một VM.
+# Dùng: cd deploy && cp .env.example .env (điền giá trị) && docker login ghcr.io && docker compose up -d
+# Cập nhật: đẩy code backend lên main, Actions build image, Watchtower trên VM tự kéo bản mới (~5 phút)
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: code_similarity
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Chỉ chạy tự động ở lần đầu, khi thư mục dữ liệu còn trống
+      - ../docs/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d code_similarity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    # Không mở cổng 5432 ra ngoài, chỉ backend trong mạng compose truy cập được
+
+  api:
+    # Image do GitHub Actions build (xem .github/workflows/backend-image.yml)
+    image: ghcr.io/1-1-assessment-detection/code-similarity-detection-api:latest
+    restart: unless-stopped
+    labels:
+      # Chỉ container có nhãn này mới được Watchtower tự cập nhật
+      com.centurylinklabs.watchtower.enable: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=code_similarity;Username=postgres;Password=${DB_PASSWORD}
+      CSD-API-KEY__Key: ${CSD_API_KEY:?Thiếu CSD_API_KEY trong .env}
+      AIProvider__ApiKey: ${AI_API_KEY:-}
+      AIProvider__BaseUrl: ${AI_BASE_URL:-https://9router-dev.up.railway.app/v1}
+      AIProvider__Model: ${AI_MODEL:-cds-combo}
+      ReportBaseUrl: ${REPORT_BASE_URL:-}
+      Mailjet__ApiKey: ${MAILJET_API_KEY:-}
+      Mailjet__SecretKey: ${MAILJET_SECRET_KEY:-}
+      Mailjet__FromEmail: ${MAILJET_FROM_EMAIL:-}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      R2__AccountId: ${R2_ACCOUNT_ID:-}
+      R2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}
+      R2__SecretAccessKey: ${R2_SECRET_ACCESS_KEY:-}
+      R2__Bucket: ${R2_BUCKET:-}
+    mem_limit: 2g
+    # Chỉ Caddy truy cập được (cổng 8080 nội bộ), không mở ra ngoài
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Thiếu DOMAIN trong .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    mem_limit: 128m
+
+  # Tự kéo image mới của api từ GHCR rồi khởi động lại container (không cần mở cổng ra ngoài)
+  watchtower:
+    # Bản fork còn được bảo trì, tương thích Docker 29 (containrrr/watchtower đã ngừng cập nhật từ 2024)
+    image: nickfedor/watchtower:1.26.0
+    restart: unless-stopped
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_POLL_INTERVAL: "300"
+      WATCHTOWER_CLEANUP: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Thông tin đăng nhập GHCR (tạo bằng `docker login ghcr.io` trên VM)
+      - ${DOCKER_CONFIG_FILE:-/home/azureuser/.docker/config.json}:/config.json:ro
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  caddy_data:
