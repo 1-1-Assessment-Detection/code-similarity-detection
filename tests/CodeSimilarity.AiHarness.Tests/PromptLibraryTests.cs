@@ -70,10 +70,29 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV2_DoesNotAskForLinesB() => Assert.False(PairCheckPrompt.Load("v2").HasLinesB);
 
-    [Fact]
-    public void PairCheckV1_IsKeptForHistory()
+    [Theory]
+    [InlineData("v1", false)]
+    [InlineData("v2", false)]
+    [InlineData("v3", true)]
+    [InlineData("v4", true)]
+    public void EveryPairCheckVersion_Loads(string version, bool hasLinesB)
     {
-        Assert.Contains("risk_level", PromptLibrary.Load("PairCheck/v1/system.txt"));
+        var prompt = PairCheckPrompt.Load(version);
+
+        Assert.Contains("risk_level", prompt.System);
+        Assert.Contains("{CODE_A}", prompt.User);
+        Assert.Contains("{CODE_B}", prompt.User);
+        Assert.Equal(hasLinesB, prompt.HasLinesB);
+    }
+
+    // v1 là bản thô để so sánh trong thực nghiệm: không thẻ bảo vệ, không nhắc công cụ
+    [Fact]
+    public void PairCheckV1_IsRaw_WithoutNonceOrTools()
+    {
+        var v1 = PairCheckPrompt.Load("v1");
+
+        Assert.DoesNotContain("{NONCE}", v1.System + v1.User);
+        Assert.DoesNotContain("công cụ", v1.System + v1.User);
     }
 
     [Fact]
