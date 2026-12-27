@@ -213,6 +213,59 @@ public class AiPairCheckerTests
         Assert.Equal(3, fake.Requests[0].RootElement.GetProperty("tools").GetArrayLength());
     }
 
+    private const string Low = """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
+
+    private static ScanSessionContext ClassOfThree() => new("scan", "problem_1", SourceLanguage.Cpp, null,
+        [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;"), new SessionSubmission("C.cpp", "int c;")]);
+
+    [Fact]
+    public async Task HighWithoutCountingFrequency_IsSentBackOnce()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid)
+            .CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(Low);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
+
+        Assert.Equal("low", run.Result.RiskLevel);
+        Assert.Equal(2, run.Attempts.Count);
+        Assert.Contains(ClassFrequencyTool.ToolName, run.Attempts[0].ValidationError);
+        Assert.Contains(ClassFrequencyTool.ToolName, Last(Messages(fake, 1)).GetProperty("content").GetString());
+    }
+
+    [Fact]
+    public async Task HighWithoutCountingFrequency_AiStillRefuses_KeepsAnswer()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid).Reply(Valid);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal("high", run.Result.RiskLevel);
+        Assert.Equal(2, fake.Requests.Count);
+    }
+
+    [Fact]
+    public async Task HighWithoutCountingFrequency_AiFailsAfterwards_KeepsFirstAnswer()
+    {
+        var fake = new FakeDeepSeek().Reply(Valid).Fail(HttpStatusCode.TooManyRequests);
+
+        var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
+
+        Assert.True(run.Result.Success);
+        Assert.Equal("high", run.Result.RiskLevel);
+        Assert.Equal(2, run.Attempts.Count);
+    }
+
+    [Fact]
+    public async Task FrequencyAlreadyCounted_OrLow_IsNotSentBack()
+    {
+        var counted = new FakeDeepSeek().CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(Valid);
+        var low = new FakeDeepSeek().Reply(Low);
+
+        Assert.Single((await new AiPairChecker(counted.CreateClient()).RunAsync(Request(), ClassOfThree())).Attempts);
+        Assert.Single((await new AiPairChecker(low.CreateClient()).RunAsync(Request(), ClassOfThree())).Attempts);
+    }
+
     [Fact]
     public async Task HttpError_FailsWithErrorAndLog()
     {
