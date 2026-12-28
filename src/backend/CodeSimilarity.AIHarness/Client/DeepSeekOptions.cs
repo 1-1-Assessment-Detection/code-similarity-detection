@@ -25,8 +25,15 @@ public class DeepSeekOptions
     /// <summary>Mức suy luận của AI: "low", "medium" hoặc "high". null thì không gửi, model dùng mức mặc định của nó.</summary>
     public string? ReasoningEffort { get; set; }
 
-    /// <summary>Số cặp AI chấm cùng lúc trong một lượt quét.</summary>
+    /// <summary>
+    /// Số cặp AI chấm cùng lúc trong một lượt quét, cũng là số lượt gọi AI cùng lúc nhiều nhất của cả hệ thống (xem <see cref="Gate"/>).
+    /// </summary>
     public int Workers { get; set; } = AiPairWorkers.DefaultWorkers;
+
+    private AiCallGate? _gate;
+
+    /// <summary>Cổng chung cho mọi lượt gọi AI dùng cấu hình này; tạo ở lần dùng đầu, sau đó đổi Workers không còn tác dụng.</summary>
+    public AiCallGate Gate => LazyInitializer.EnsureInitialized(ref _gate, () => new AiCallGate(Workers));
 
     /// <summary>Dịch vụ AI báo bận (429, 503) hoặc đứt kết nối thì chờ lần lượt các khoảng này rồi gửi lại; hết danh sách thì báo lỗi.</summary>
     public IReadOnlyList<TimeSpan> BusyRetryDelays { get; set; } =

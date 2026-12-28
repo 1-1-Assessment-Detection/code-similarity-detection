@@ -12,8 +12,8 @@ public sealed record AiPairOutcome(int Index, PairCheckResult? Result, Exception
 /// </summary>
 public static class AiPairWorkers
 {
-    /// <summary>Đã đo 9router với 3, 4, 6, 8 lượt cùng lúc đều không lỗi; chọn 6 để còn chừa chỗ cho việc khác.</summary>
-    public const int DefaultWorkers = 6;
+    /// <summary>Đã đo 9router với 3, 4, 6, 8 lượt cùng lúc đều không lỗi. AI báo bận thì <see cref="AiCallGate"/> tự giảm.</summary>
+    public const int DefaultWorkers = 8;
 
     /// <summary>
     /// Trả từng kết quả ngay khi chấm xong (cặp nào xong trước ra trước), lần lượt từng cái một nên bên gọi ghi DB được an toàn.
@@ -25,6 +25,7 @@ public static class AiPairWorkers
     {
         var finished = Channel.CreateUnbounded<AiPairOutcome>();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        //<summary>Parallel.ForEachAsync là công cụ có sẵn của .NET, tự tạo worker và phát cặp</summary>
         var options = new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = stop.Token };
         var working = Parallel.ForEachAsync(Enumerable.Range(0, requests.Count), options, async (i, ct) =>
         {

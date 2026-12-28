@@ -72,13 +72,35 @@ public class DeepSeekClient
 
         for (var retry = 0; ; retry++)
         {
-            try { return await SendAsync(request, cancellationToken); }
+            try { return await SendInTurnAsync(request, cancellationToken); }
             // StatusCode null = đứt kết nối, chưa nhận được câu trả lời
             catch (HttpRequestException ex) when (retry < _options.BusyRetryDelays.Count
                 && ex.StatusCode is null or HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
             {
                 await Task.Delay(_options.BusyRetryDelays[retry], cancellationToken);
             }
+        }
+    }
+
+    // Chỉ giữ chỗ trong lúc gửi; đang chờ để gửi lại thì nhường chỗ cho lượt khác
+    private async Task<ChatCompletion> SendInTurnAsync(ChatRequest request, CancellationToken cancellationToken)
+    {
+        var round = await _options.Gate.EnterAsync(cancellationToken);
+        var outcome = AiCallOutcome.OtherError;
+        try
+        {
+            var completion = await SendAsync(request, cancellationToken);
+            outcome = AiCallOutcome.Ok;
+            return completion;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+        {
+            outcome = AiCallOutcome.Busy;
+            throw;
+        }
+        finally
+        {
+            _options.Gate.Exit(round, outcome);
         }
     }
 
