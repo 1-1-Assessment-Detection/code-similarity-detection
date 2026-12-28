@@ -10,6 +10,9 @@ namespace CodeSimilarity.Api.Filters;
 // Đặt sau ApiKeyFilter: khóa sai (401) không vào tới đây nên không ghi. Ghi lỗi thì request vẫn bình thường, chỉ log cảnh báo.
 public class ApiRequestLogFilter(IServiceScopeFactory scopes, TimeProvider time, ILogger<ApiRequestLogFilter> logger) : IAsyncResourceFilter
 {
+    /// <summary>Action đặt id lượt quét vừa tạo vào HttpContext.Items với tên này.</summary>
+    public const string ScanIdItem = "CreatedScanId";
+
     public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
     {
         var http = context.HttpContext;
@@ -27,6 +30,7 @@ public class ApiRequestLogFilter(IServiceScopeFactory scopes, TimeProvider time,
                 db.ApiRequests.Add(new ApiRequest
                 {
                     ApiKeyId = keyId, Method = method, Endpoint = endpoint, StatusCode = http.Response.StatusCode, CreatedAt = now,
+                    ScanId = http.Items[ScanIdItem] as Guid?,
                 });
                 await db.SaveChangesAsync();
                 if (keyId != null)

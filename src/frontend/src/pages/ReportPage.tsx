@@ -51,8 +51,8 @@ export default function ReportPage({ scanId, submissionId, onFull }: Props) {
       </div>
 
       <div className="rp-compare">
-        <Pane label="BÀI NỘP" item={me} other={other} lines={compare?.a.segments} code={compare?.a.code} />
-        {other && <Pane label="BÀI ĐƯỢC ĐỐI CHIẾU" item={other} other={me} lines={compare?.b.segments} code={compare?.b.code} />}
+        <Pane label="BÀI NỘP" item={me} other={other} lines={linesOf(compare?.a)} code={compare?.a.code} />
+        {other && <Pane label="BÀI ĐƯỢC ĐỐI CHIẾU" item={other} other={me} lines={linesOf(compare?.b)} code={compare?.b.code} />}
       </div>
       {!other && <p className="meta">Bài này không có đoạn trùng với bài nào khác.</p>}
 
@@ -66,6 +66,10 @@ export default function ReportPage({ scanId, submissionId, onFull }: Props) {
 }
 
 const fmtPct = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+
+// Ưu tiên dòng AI chỉ ra cho khớp với lời giải thích; AI chưa chấm thì dùng đoạn trùng của thuật toán
+const linesOf = (file?: CompareResult['a']): [number, number][] =>
+  file?.ai_lines?.map((r) => [r.from_line, r.to_line]) ?? lineRanges(file?.segments ?? [])
 
 // Đoạn kết thúc ở cột 0 thì dòng cuối thực ra là dòng trước đó
 function lineRanges(spans: Span[]): [number, number][] {
@@ -81,10 +85,9 @@ function Card({ k, v, small, color, bg }: { k: string; v: string; small?: boolea
   )
 }
 
-function Pane({ label, item, other, lines, code }: {
-  label: string; item: ReportItem; other?: ReportItem; lines?: Span[]; code?: string
+function Pane({ label, item, other, lines: ranges, code }: {
+  label: string; item: ReportItem; other?: ReportItem; lines: [number, number][]; code?: string
 }) {
-  const ranges = lineRanges(lines ?? [])
   const hit = (n: number) => ranges.some(([a, b]) => n >= a && n <= b)
   return (
     <div className="rp-box">

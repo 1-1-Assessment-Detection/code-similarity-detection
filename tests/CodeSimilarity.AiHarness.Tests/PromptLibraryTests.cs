@@ -40,7 +40,17 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV4_AsksForLinesB() => Assert.True(PairCheckPrompt.Load("v4").HasLinesB);
 
-    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 2 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng)
+    // Lời giải thích hiện cho giảng viên và Nhóm 1.2, họ không biết các mã H1-H4, M1-M4 của prompt
+    [Fact]
+    public void PairCheckV4_ForbidsRuleCodesInExplanation() =>
+        Assert.Contains("Không ghi mã quy tắc (H1-H4, M1-M4)", PairCheckPrompt.Load("v4").System);
+
+    // Lớp ít bài: đoạn chỉ có ở hai bài đang xét vẫn vượt 30% (2/6), không được coi là phổ biến
+    [Fact]
+    public void PairCheckV4_SnippetOnlyInThePair_IsNotCommon() =>
+        Assert.Contains("Đoạn chỉ có ở Bài A và Bài B thì KHÔNG phải đoạn phổ biến", PairCheckPrompt.Load("v4").System);
+
+    // v4 = v2 giữ nguyên mọi dòng luật, chỉ thêm 3 luật (code vô nghĩa, đếm tần suất trước khi lấy làm bằng chứng, lớp ít bài)
     // và đổi phần định dạng trả lời (thêm matched_lines_b)
     [Fact]
     public void PairCheckV4_IsV2WithRulesAddedAndLinesB()
@@ -65,10 +75,29 @@ public class PromptLibraryTests
     [Fact]
     public void PairCheckV2_DoesNotAskForLinesB() => Assert.False(PairCheckPrompt.Load("v2").HasLinesB);
 
-    [Fact]
-    public void PairCheckV1_IsKeptForHistory()
+    [Theory]
+    [InlineData("v1", false)]
+    [InlineData("v2", false)]
+    [InlineData("v3", true)]
+    [InlineData("v4", true)]
+    public void EveryPairCheckVersion_Loads(string version, bool hasLinesB)
     {
-        Assert.Contains("risk_level", PromptLibrary.Load("PairCheck/v1/system.txt"));
+        var prompt = PairCheckPrompt.Load(version);
+
+        Assert.Contains("risk_level", prompt.System);
+        Assert.Contains("{CODE_A}", prompt.User);
+        Assert.Contains("{CODE_B}", prompt.User);
+        Assert.Equal(hasLinesB, prompt.HasLinesB);
+    }
+
+    // v1 là bản thô để so sánh trong thực nghiệm: không thẻ bảo vệ, không nhắc công cụ
+    [Fact]
+    public void PairCheckV1_IsRaw_WithoutNonceOrTools()
+    {
+        var v1 = PairCheckPrompt.Load("v1");
+
+        Assert.DoesNotContain("{NONCE}", v1.System + v1.User);
+        Assert.DoesNotContain("công cụ", v1.System + v1.User);
     }
 
     [Fact]

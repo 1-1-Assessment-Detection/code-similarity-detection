@@ -23,14 +23,3 @@ public class ApiKey
     public DateTimeOffset? LastUsedAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }    // khác null = đã thu hồi
 }
-
-// Bảng api_requests: sổ ghi từng lượt gọi API của Nhóm 1.2
-public class ApiRequest
-{
-    public long Id { get; set; }
-    public Guid? ApiKeyId { get; set; }               // null = khóa cấu hình cũ
-    public string Method { get; set; } = "";
-    public string Endpoint { get; set; } = "";        // vd "GET /api/v1/similarity/scans/{scanId}"
-    public int StatusCode { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}

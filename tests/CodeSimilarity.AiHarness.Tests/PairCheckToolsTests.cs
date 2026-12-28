@@ -68,13 +68,30 @@ public class PairCheckToolsTests
     }
 
     [Fact]
-    public void ClassFrequency_CountsSubmissionsContainingSnippet()
+    public void ClassFrequency_AlsoInOtherSubmissions_ReturnsCountAndRatio()
     {
-        var tools = new PairCheckTools(Request(), Class());
-        var result = Parse(tools.Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"int c = a + b;"}"""));
+        // "a + b" có ở bài A và bài C
+        var result = Parse(new PairCheckTools(Request(), Class()).Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"a + b;"}"""));
 
+        Assert.Equal(1, result.GetProperty("so_bai_khac_chua_doan_nay").GetInt32());
+        Assert.Equal(2, result.GetProperty("so_bai_chua_doan_nay").GetInt32());
         Assert.Equal(4, result.GetProperty("tong_so_bai").GetInt32());
-        Assert.True(result.GetProperty("so_bai_chua_doan_nay").GetInt32() >= 1);
+        Assert.Equal(0.5, result.GetProperty("ty_le").GetDouble());
+    }
+
+    [Fact]
+    public void ClassFrequency_OnlyInThePair_SaysNotCommon_WithoutRatio()
+    {
+        // Lớp 3 bài, đoạn có ở đúng hai bài đang so: 2/3 = 67% nhưng không phải đoạn phổ biến
+        var pair = Request() with { CodeB = CodeA };
+        var session = new ScanSessionContext("scan-1", "problem_1", SourceLanguage.Cpp, null,
+            [new SessionSubmission("A.cpp", CodeA), new SessionSubmission("B.cpp", CodeA), new SessionSubmission("C.cpp", "print(1);")]);
+
+        var result = Parse(new PairCheckTools(pair, session).Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"int c = a + b;"}"""));
+
+        Assert.Equal(0, result.GetProperty("so_bai_khac_chua_doan_nay").GetInt32());
+        Assert.False(result.TryGetProperty("ty_le", out _));
+        Assert.Contains("KHÔNG phải đoạn phổ biến", result.GetProperty("ghi_chu").GetString());
     }
 
     [Theory]

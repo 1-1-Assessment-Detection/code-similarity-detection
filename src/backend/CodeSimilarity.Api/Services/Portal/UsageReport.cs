@@ -14,6 +14,7 @@ namespace CodeSimilarity.Api.Services.Portal;
 public static class UsageReport
 {
     private static readonly TimeSpan Vietnam = TimeSpan.FromHours(7);
+    private const int LogPageSize = 20;
 
     public static bool IsRange(string range) => range is "today" or "7d" or "30d";
 
@@ -22,11 +23,8 @@ public static class UsageReport
         DateTimeOffset nowUtc, CancellationToken ct)
     {
         var hourly = range == "today";
-        var days = range switch { "7d" => 7, "30d" => 30, _ => 1 };
-        var today = new DateTimeOffset(nowUtc.ToOffset(Vietnam).Date, Vietnam);
-        var from = today.AddDays(1 - days);
-        var end = today.AddDays(1);
-        var (fromUtc, endUtc) = (from.ToUniversalTime(), end.ToUniversalTime());
+        var (from, today, days) = Period(range, nowUtc);
+        var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
 
         var legacyOnly = keyId == ApiKeys.LegacyId;
         Guid? oneKey = Guid.TryParse(keyId, out var parsed) ? parsed : null;
@@ -50,18 +48,29 @@ public static class UsageReport
         }
 
         var requests = await requestQuery.Select(r => new { r.ApiKeyId, r.Endpoint, r.StatusCode, r.CreatedAt }).ToListAsync(ct);
-        var scans = await scanQuery.Select(s => new { s.ApiKeyId, s.Status, s.PipelineConfig, Submissions = s.Submissions.Count })
+        var scans = await scanQuery.Select(s => new { s.ApiKeyId, s.Status, s.CreatedAt, s.PipelineConfig, Submissions = s.Submissions.Count })
             .ToListAsync(ct);
 
         var series = Enumerable.Range(0, hourly ? 24 : days)
-            .Select(i => new UsageBucketDto((hourly ? today.AddHours(i) : from.AddDays(i)).ToString("yyyy-MM-dd'T'HH:mm:sszzz"), [], []))
+            .Select(i => new UsageBucketDto((hourly ? today.AddHours(i) : from.AddDays(i)).ToString("yyyy-MM-dd'T'HH:mm:sszzz"), [], [], []))
             .ToList();
+        UsageBucketDto BucketAt(DateTimeOffset at)
+        {
+            var local = at.ToOffset(Vietnam);
+            return series[hourly ? (int)(local - today).TotalHours : (local.Date - from.Date).Days];
+        }
         foreach (var r in requests)
         {
-            var local = r.CreatedAt.ToOffset(Vietnam);
-            var bucket = series[hourly ? (int)(local - today).TotalHours : (local.Date - from.Date).Days];
+            var bucket = BucketAt(r.CreatedAt);
             Increment(bucket.ByKey, KeyOf(r.ApiKeyId));
             Increment(bucket.ByEndpoint, r.Endpoint);
+        }
+        foreach (var s in scans)
+        {
+            var used = AiTokens(s.PipelineConfig) ?? 0;
+            if (used == 0) continue;
+            var tokens = BucketAt(s.CreatedAt).TokensByKey;
+            tokens[KeyOf(s.ApiKeyId)] = tokens.GetValueOrDefault(KeyOf(s.ApiKeyId)) + used;
         }
 
         var endpoints = requests.GroupBy(r => r.Endpoint)
@@ -71,7 +80,7 @@ public static class UsageReport
 
         var totals = new UsageTotals(requests.Count,
             scans.Where(s => s.Status == Models.ScanStatus.Done).Sum(s => s.Submissions),
-            scans.Sum(s => AiTokens(s.PipelineConfig)));
+            scans.Sum(s => AiTokens(s.PipelineConfig) ?? 0));
 
         var usedIds = requests.Select(r => r.ApiKeyId).Concat(scans.Select(s => s.ApiKeyId)).Distinct().ToList();
         var realIds = usedIds.OfType<Guid>().ToList();
@@ -84,23 +93,60 @@ public static class UsageReport
         return new UsageResponse(range, hourly ? "hour" : "day", totals, keys, series, endpoints);
     }
 
+    /// <summary>Nhật ký từng lượt gọi, mới nhất trước, mỗi lần một trang.</summary>
+    /// <param name="before">Chỉ lấy các lượt có id nhỏ hơn (next của trang trước); null = trang đầu.</param>
+    public static async Task<RequestLogResponse> LogAsync(AppDbContext db, string range, string? keyId, bool errorsOnly,
+        long? before, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var (from, today, _) = Period(range, nowUtc);
+        var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
+        var query = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc);
+        if (keyId == ApiKeys.LegacyId) query = query.Where(r => r.ApiKeyId == null);
+        else if (Guid.TryParse(keyId, out var key)) query = query.Where(r => r.ApiKeyId == key);
+        if (errorsOnly) query = query.Where(r => r.StatusCode < 200 || r.StatusCode >= 300);
+        if (before != null) query = query.Where(r => r.Id < before);
+
+        // Lấy dư một dòng để biết còn trang sau không
+        var rows = await query.OrderByDescending(r => r.Id).Take(LogPageSize + 1)
+            .Select(r => new
+            {
+                r.Id, r.CreatedAt, r.Endpoint, r.StatusCode,
+                KeyName = db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault(),
+                PipelineConfig = db.Scans.Where(s => s.Id == r.ScanId).Select(s => s.PipelineConfig).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        var items = rows.Select(r => new RequestLogDto(r.Id, r.CreatedAt, r.KeyName ?? ApiKeys.LegacyName,
+            r.Endpoint, r.StatusCode, AiTokens(r.PipelineConfig))).ToList();
+        var more = items.Count > LogPageSize;
+        if (more) items.RemoveAt(LogPageSize);
+        return new RequestLogResponse(items, more ? items[^1].Id : null);
+    }
+
+    // Ngày đầu của khoảng và hôm nay (00:00 giờ Việt Nam)
+    private static (DateTimeOffset From, DateTimeOffset Today, int Days) Period(string range, DateTimeOffset nowUtc)
+    {
+        var days = range switch { "7d" => 7, "30d" => 30, _ => 1 };
+        var today = new DateTimeOffset(nowUtc.ToOffset(Vietnam).Date, Vietnam);
+        return (today.AddDays(1 - days), today, days);
+    }
+
     private static string KeyOf(Guid? id) => id?.ToString() ?? ApiKeys.LegacyId;
 
     private static void Increment(Dictionary<string, int> counts, string key) =>
         counts[key] = counts.GetValueOrDefault(key) + 1;
 
-    // pipeline_config.ai_usage do ScanWorker ghi; chưa có (đang xử lý, AI tắt) hoặc hỏng thì tính 0
-    private static long AiTokens(string? pipelineConfig)
+    // pipeline_config.ai_usage do ScanWorker ghi; chưa có (đang xử lý, AI tắt) hoặc hỏng thì null
+    private static long? AiTokens(string? pipelineConfig)
     {
-        if (string.IsNullOrEmpty(pipelineConfig)) return 0;
+        if (string.IsNullOrEmpty(pipelineConfig)) return null;
         try
         {
-            var usage = JsonNode.Parse(pipelineConfig)?["ai_usage"];
-            return (usage?["prompt_tokens"]?.GetValue<long>() ?? 0) + (usage?["completion_tokens"]?.GetValue<long>() ?? 0);
+            if (JsonNode.Parse(pipelineConfig)?["ai_usage"] is not { } usage) return null;
+            return (usage["prompt_tokens"]?.GetValue<long>() ?? 0) + (usage["completion_tokens"]?.GetValue<long>() ?? 0);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
-            return 0;
+            return null;
         }
     }
 }

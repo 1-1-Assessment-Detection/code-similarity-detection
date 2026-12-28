@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CodeSimilarity.AIHarness.Models;
+using CodeSimilarity.AIHarness.Tools;
 
 namespace CodeSimilarity.AIHarness;
 
@@ -49,6 +50,10 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
         Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, matched_lines_b, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}; matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến {LINES_B}.
         """;
 
+    private const string CountFirstMessage =
+        $"Bạn chấm medium hoặc high nhưng chưa gọi {ClassFrequencyTool.ToolName} lần nào. Hãy gọi công cụ này cho các đoạn bạn dùng làm bằng chứng, "
+        + "đồng thời xem lại các đoạn đó có phải thuật toán kinh điển hoặc cách viết quen thuộc không, rồi kết luận lại. Bằng chứng vẫn đứng vững thì giữ nguyên mức.";
+
     private const string FinalAnswerMessage =
         "Bạn đã dùng hết số lượt gọi công cụ cho phép. Không gọi thêm công cụ nào nữa. Hãy trả lời ngay, chỉ gồm đối tượng JSON.";
 
@@ -87,6 +92,11 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
         };
 
         var log = new List<AiAttemptLog>();
+        // Câu trả lời đúng định dạng nhưng bị trả lại một lần vì chưa đếm tần suất; dùng lại nếu các lần sau hỏng
+        PairCheckResult? uncounted = null;
+        // Lớp chỉ có hai bài đang so thì đếm không thêm thông tin gì
+        var counted = false;
+        var canCount = classContext?.Submissions.Count > 2;
         for (var attemptNo = 1; attemptNo <= MaxAttempts; attemptNo++)
         {
             var watch = Stopwatch.StartNew();
@@ -134,21 +144,28 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
                 var error = $"Gọi AI thất bại: {ex.Message}";
                 log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, error,
                     promptTokens, completionTokens, watch.ElapsedMilliseconds, cacheHitTokens));
-                return new PairCheckRun(Failed(attemptNo, error), log);
+                return new PairCheckRun(KeepOrFail(uncounted, attemptNo, error), log);
             }
 
             var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB);
+            var parsed = errors.Count == 0 ? Parse(raw, request, attemptNo) : null;
+            counted |= toolLog.Any(t => t.Name == ClassFrequencyTool.ToolName && !t.Result.StartsWith("LỖI"));
+            if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts)
+            {
+                uncounted = parsed;
+                errors = [CountFirstMessage];
+            }
             var errorText = errors.Count == 0 ? null : string.Join("\n", errors.Select(e => "- " + e));
             log.Add(new AiAttemptLog(attemptNo, _prompt.Version, toolLog, raw, errorText,
                 promptTokens, completionTokens, watch.ElapsedMilliseconds, cacheHitTokens));
 
-            if (errorText == null) return new PairCheckRun(Parse(raw, request, attemptNo), log);
+            if (errorText == null) return new PairCheckRun(parsed!, log);
 
             values["ERRORS"] = errorText;
             messages.Add(ChatMessage.User(Fill(_prompt.HasLinesB ? RetryMessageWithLinesB : RetryMessage, values)));
         }
 
-        return new PairCheckRun(Failed(MaxAttempts,
+        return new PairCheckRun(KeepOrFail(uncounted, MaxAttempts,
             $"Câu trả lời của AI không qua Self-check sau {MaxAttempts} lần: {log[^1].ValidationError}"), log);
     }
 
@@ -166,6 +183,9 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
     private static List<LineRange> Ranges(JsonElement lines) => lines.EnumerateArray()
         .Select(m => new LineRange(m.GetProperty("from_line").GetInt32(), m.GetProperty("to_line").GetInt32()))
         .ToList();
+
+    private PairCheckResult KeepOrFail(PairCheckResult? kept, int attempts, string error) =>
+        kept is null ? Failed(attempts, error) : kept with { Attempts = attempts };
 
     private PairCheckResult Failed(int attempts, string error) =>
         new(false, "", [], [], "", _prompt.Version, attempts, error);

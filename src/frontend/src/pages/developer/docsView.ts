@@ -20,7 +20,7 @@ export interface OpenApiDoc {
   components?: { schemas?: Record<string, Schema> }
 }
 
-export interface Field { name: string; required: boolean; meaning: string }
+export interface Field { name: string; type: string; required: boolean; meaning: string }
 export interface Endpoint {
   method: string
   path: string
@@ -33,6 +33,13 @@ export interface Endpoint {
 
 const json = (content?: Content) => content?.['application/json']
 
+// Backend ghi số là ["integer", "string"] (nhận cả số viết dạng chuỗi) nên xét số trước chuỗi
+function typeOf(schema: Schema): string {
+  const types = [schema.type].flat()
+  if (schema.items) return 'array'
+  return ['integer', 'number', 'boolean', 'string'].find((t) => types.includes(t)) ?? 'object'
+}
+
 // Trải phẳng trường lồng nhau: submissions[].student_id
 export function fieldsOf(doc: OpenApiDoc, schema?: Schema, prefix = ''): Field[] {
   const target = schema?.$ref ? doc.components?.schemas?.[schema.$ref.split('/').pop()!] : schema
@@ -44,7 +51,7 @@ export function fieldsOf(doc: OpenApiDoc, schema?: Schema, prefix = ''): Field[]
     const name = prefix + key + (actual.items ? '[]' : '')
     // Trường cho phép null thì không bắt buộc gửi
     const required = !nullable && !!target?.required?.includes(key)
-    return [{ name, required, meaning }, ...fieldsOf(doc, actual.items ?? actual, name + '.')]
+    return [{ name, type: typeOf(actual) + (nullable ? ' | null' : ''), required, meaning }, ...fieldsOf(doc, actual.items ?? actual, name + '.')]
   })
 }
 
@@ -84,4 +91,32 @@ function curlOf(method: string, path: string, body: unknown) {
   ]
   if (body !== undefined) lines.push('-H "Content-Type: application/json"', `-d '${JSON.stringify(body, null, 2)}'`)
   return lines.join(' \\\n  ')
+}
+
+// Các dòng (từ 0) của trường trong ví dụ JSON, để tô sáng khi rê chuột vào trường. Mảng/đối tượng thì lấy cả khối.
+export function linesOfField(text: string, field: string): number[] {
+  const key = `"${field.split('.').pop()!.replace('[]', '')}":`
+  const lines = text.split('\n')
+  const indent = (line: string) => line.length - line.trimStart().length
+  return lines.flatMap((line, i) => {
+    if (!line.trimStart().startsWith(key)) return []
+    if (!/[[{]$/.test(line)) return [i]
+    const end = lines.findIndex((l, j) => j > i && indent(l) === indent(line) && /^[\]}]/.test(l.trimStart()))
+    return Array.from({ length: (end < 0 ? i : end) - i + 1 }, (_, n) => i + n)
+  })
+}
+
+export interface CodeToken { text: string; kind?: 'key' | 'string' | 'value' }
+
+// Tách một dòng ví dụ để tô màu tên trường, chuỗi, số/true/false/null
+export function tokensOf(line: string): CodeToken[] {
+  const tokens: CodeToken[] = []
+  let at = 0
+  for (const m of line.matchAll(/("(?:\\.|[^"\\])*")(?=(\s*:)?)|(?<=[\s[:])(?:-?\d+(?:\.\d+)?|true|false|null)(?=[\s,\]}]|$)/g)) {
+    if (m.index > at) tokens.push({ text: line.slice(at, m.index) })
+    tokens.push({ text: m[0], kind: m[1] ? (m[2] ? 'key' : 'string') : 'value' })
+    at = m.index + m[0].length
+  }
+  if (at < line.length) tokens.push({ text: line.slice(at) })
+  return tokens
 }
