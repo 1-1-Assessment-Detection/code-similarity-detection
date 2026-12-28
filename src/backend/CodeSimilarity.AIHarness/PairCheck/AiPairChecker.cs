@@ -150,7 +150,8 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
             var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB);
             var parsed = errors.Count == 0 ? Parse(raw, request, attemptNo) : null;
             counted |= toolLog.Any(t => t.Name == ClassFrequencyTool.ToolName && !t.Result.StartsWith("LỖI"));
-            if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts)
+            if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts
+                && !(parsed.RiskLevel == "high" && CoversHalf(parsed.MatchedLinesA, linesA)))
             {
                 uncounted = parsed;
                 errors = [CountFirstMessage];
@@ -199,6 +200,14 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
     {
         var lines = LineBreak.Split(code);
         return lines.Length > 1 && lines[^1].Length == 0 ? lines[..^1] : lines;
+    }
+
+    // Bằng chứng phủ từ nửa bài A trở lên (theo số dòng có code; dòng trống và dòng chỉ có dấu ngoặc không tính).
+    // Prompt quy định chép phần lớn bài là high dù đoạn đó phổ biến trong lớp, nên không cần trả lại để đếm tần suất.
+    private static bool CoversHalf(IReadOnlyList<LineRange> ranges, string[] lines)
+    {
+        var code = Enumerable.Range(1, lines.Length).Where(n => lines[n - 1].Trim().Length > 1).ToList();
+        return code.Count > 0 && code.Count(n => ranges.Any(r => r.FromLine <= n && n <= r.ToLine)) * 2 >= code.Count;
     }
 
     private static string Numbered(string[] lines) =>
