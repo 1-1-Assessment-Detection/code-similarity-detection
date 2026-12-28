@@ -30,9 +30,9 @@ flowchart TD
 3. Tại gốc repo, chạy API bằng project cụ thể. Solution hiện tham chiếu thêm hai project Console/ConsoleTest thiếu trong checkout này.
 
 ```bash
-dotnet restore src/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
-dotnet build src/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj --no-restore
-dotnet run --project src/backend/CodeSimilarity.Api --launch-profile http
+dotnet restore backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj
+dotnet build backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj --no-restore
+dotnet run --project backend/CodeSimilarity.Api --launch-profile http
 ```
 
 4. Trong terminal khác, vào `src/frontend`, sao chép `.env.example` thành `.env` khi chưa có file local. Đặt `BACKEND_URL=http://localhost:5164` và `CSD_API_KEY` đúng với API. Hai biến này được dùng bởi dev proxy. Đưa web tĩnh lên một host cần reverse proxy/BFF phía server để thay vai trò này.
@@ -60,7 +60,7 @@ curl --fail-with-body --silent --show-error \
 | Bước | Hành động | Bằng chứng / điều kiện qua |
 |---|---|---|
 | Pull request | Frontend chạy npm ci, lint, build. Backend restore/build project API. Chạy bộ test đã có và smoke HTTP với PostgreSQL tạm có schema version hóa | Log theo commit, kết quả ca ZIP/JSON, không dùng khóa thật hay dữ liệu sinh viên |
-| Đóng gói | Lưu `src/frontend/dist` và kết quả `dotnet publish src/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj -c Release -o out/api`. Gắn SHA/version, lưu checksum và danh mục cấu hình yêu cầu | Có thể lấy lại đúng artifact của cả FE/BE và version schema |
+| Đóng gói | Lưu `src/frontend/dist` và kết quả `dotnet publish backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj -c Release -o out/api`. Gắn SHA/version, lưu checksum và danh mục cấu hình yêu cầu | Có thể lấy lại đúng artifact của cả FE/BE và version schema |
 | Staging | Áp migration đã rà soát vào DB staging. Triển khai artifact, cấu hình proxy, chạy smoke và UAT trong [bảng QA](07-qa-uat.md) | Không phát hành luồng tích hợp khi phiên JSON còn kẹt hoặc deep link chưa hoạt động |
 | Production | Người phụ trách duyệt bản đã chạy staging. Kiểm tra bản sao lưu, tương thích schema và dung lượng. Triển khai đúng artifact, chuyển lưu lượng có kiểm soát | Ghi giờ, người thực hiện, phiên bản cũ/mới, tỷ lệ 5xx, độ trễ và mã phiên smoke |
 | Sau phát hành | Kiểm tra truy vấn đọc, ZIP nhỏ, quyền truy cập. Khi worker sẵn sàng, thêm một phiên API đi tới trạng thái kết thúc | Nếu ca trọng yếu thất bại, ngưng chuyển traffic và chuyển sang quy trình rollback |

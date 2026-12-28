@@ -99,6 +99,22 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task Buckets_HaveAiTokensPerKey()
+    {
+        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(100, 20), Now.AddHours(-1));   // 11:00 VN
+        await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(5, 0), Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Done, 1, Tokens(7, 0), Now.AddHours(-1));
+        await ScanAsync(null, ScanStatus.Processing, 1, null, Now.AddHours(-2));
+
+        var series = (await UsageAsync()).GetProperty("series").EnumerateArray().ToList();
+
+        var at11 = series[11].GetProperty("tokens_by_key");
+        Assert.Equal((125L, 7L), (at11.GetProperty(key.Id.ToString()).GetInt64(), at11.GetProperty("legacy").GetInt64()));
+        Assert.Empty(series[10].GetProperty("tokens_by_key").EnumerateObject());
+    }
+
+    [Fact]
     public async Task SevenDays_HasDailyBuckets()
     {
         await RequestsAsync((null, Get, 200, new DateTimeOffset(2026, 12, 17, 18, 0, 0, TimeSpan.Zero)),  // 01:00 VN ngày 18
@@ -152,5 +168,78 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     public async Task UnknownRange_IsBadRequest()
     {
         await (await Client().GetAsync("/api/v1/portal/usage?range=1y")).AssertError(HttpStatusCode.BadRequest, "bad_request");
+    }
+
+    private async Task<JsonElement> LogAsync(string query = "") =>
+        await (await Client().GetAsync($"/api/v1/portal/requests{query}")).JsonOf();
+
+    private static List<int> Statuses(JsonElement log) =>
+        log.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("status_code").GetInt32()).ToList();
+
+    [Fact]
+    public async Task Requests_NewestFirst_FilteredByRangeKeyAndErrors()
+    {
+        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        await RequestsAsync((key.Id, Get, 500, Now.AddDays(-1)));
+        await RequestsAsync((key.Id, Create, 202, Now.AddHours(-3)));
+        await RequestsAsync((key.Id, Get, 404, Now.AddHours(-2)));
+        await RequestsAsync((null, Get, 200, Now.AddHours(-1)));
+
+        var log = await LogAsync();
+
+        Assert.Equal([200, 404, 202], Statuses(log));
+        var items = log.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(("Khóa cũ (cấu hình)", "may-chu"), (items[0].Text("key_name"), items[1].Text("key_name")));
+        Assert.Equal(Get, items[1].Text("endpoint"));
+        Assert.Equal(Now.AddHours(-2), items[1].GetProperty("created_at").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, log.GetProperty("next").ValueKind);
+        Assert.Equal([404], Statuses(await LogAsync("?errors_only=true")));
+        Assert.Equal([404, 202], Statuses(await LogAsync($"?key_id={key.Id}")));
+        Assert.Equal([200], Statuses(await LogAsync("?key_id=legacy")));
+        Assert.Equal([200, 404, 202, 500], Statuses(await LogAsync("?range=7d")));
+    }
+
+    [Fact]
+    public async Task Requests_PagesWithoutGapsOrRepeats()
+    {
+        await RequestsAsync([.. Enumerable.Range(0, 25).Select(i => ((Guid?)null, Get, 200, Now.AddMinutes(i - 60)))]);
+
+        var first = await LogAsync();
+        var second = await LogAsync($"?before={first.GetProperty("next").GetInt64()}");
+
+        static IEnumerable<long> Ids(JsonElement log) => log.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetInt64());
+        Assert.Equal((20, 5), (Ids(first).Count(), Ids(second).Count()));
+        Assert.Equal(25, Ids(first).Concat(Ids(second)).Distinct().Count());
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("next").ValueKind);
+    }
+
+    [Fact]
+    public async Task Requests_ShowAiTokensOfTheScanTheyCreated()
+    {
+        async Task CallAsync(ScanStatus? status, string? config)
+        {
+            Scan? scan = status == null ? null : Data.Scan(status.Value);
+            if (scan != null) { scan.PipelineConfig = config; await Db.SaveAsync(scan); }
+            await using var ctx = Db.Context();
+            ctx.ApiRequests.Add(new ApiRequest { Method = "POST", Endpoint = Create, StatusCode = 202, ScanId = scan?.Id, CreatedAt = Now.AddHours(-1) });
+            await ctx.SaveChangesAsync();
+        }
+        await CallAsync(ScanStatus.Done, Tokens(100, 20));
+        await CallAsync(ScanStatus.Processing, null);     // chưa xong: chưa biết
+        await CallAsync(ScanStatus.Done, Tokens(0, 0));   // xong, không cần gọi AI
+        await CallAsync(null, null);                      // không tạo lượt quét
+
+        var tokens = (await LogAsync()).GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty("ai_tokens") is { ValueKind: JsonValueKind.Number } n ? n.GetInt64() : (long?)null).ToList();
+
+        Assert.Equal([null, 0L, null, 120L], tokens);
+    }
+
+    [Theory]
+    [InlineData("?range=1y")]
+    [InlineData("?key_id=abc")]
+    public async Task Requests_BadFilter_IsBadRequest(string query)
+    {
+        await (await Client().GetAsync("/api/v1/portal/requests" + query)).AssertError(HttpStatusCode.BadRequest, "bad_request");
     }
 }

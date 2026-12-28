@@ -278,14 +278,15 @@ public class UploadReadTests(PostgresFixture pg) : UploadTestBase(pg)
     }
 
     [Fact]
-    public async Task UnknownOrApiScan_Returns404()
+    public async Task UnknownScan_Returns404_ButApiScanOpens()
     {
         var api = Data.Scan(ScanStatus.Done);
         await Db.SaveAsync(api);
         var client = Factory().Client();
 
         await (await client.GetAsync($"{Data.Base}/analyze/scan_khong_co")).AssertError(HttpStatusCode.NotFound, "not_found");
-        await (await client.GetAsync($"{Data.Base}/analyze/{api.PublicId}")).AssertError(HttpStatusCode.NotFound, "not_found");
+        // Nút "Xem báo cáo đầy đủ" trong báo cáo gửi Nhóm 1.2 mở chính lượt quét này
+        Assert.Equal(api.PublicId, (await (await client.GetAsync($"{Data.Base}/analyze/{api.PublicId}")).JsonOf()).Text("scan_id"));
     }
 }
 

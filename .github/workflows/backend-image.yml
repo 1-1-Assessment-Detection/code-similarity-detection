@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/backend/**"
+      - "backend/**"
       - ".github/workflows/backend-image.yml"
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: src/backend
+          context: backend
           push: true
           tags: |
             ${{ env.IMAGE }}:latest

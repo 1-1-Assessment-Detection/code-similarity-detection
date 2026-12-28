@@ -72,6 +72,34 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal(0, await ctx.ApiKeys.CountAsync());
     }
 
+    // Tối đa 10 khóa còn hiệu lực mỗi dự án; khóa đã thu hồi và khóa của dự án khác không tính
+    [Fact]
+    public async Task Create_StopsAtLimit_UntilAKeyIsRevoked()
+    {
+        var client = Factory().Client(null);
+        var nhom = await ProjectIdAsync("Nhóm 1.2");
+        var first = (await CreateAsync(client, "k1", nhom)).GetProperty("key").Text("id");
+        for (var i = 2; i <= 10; i++) await CreateAsync(client, $"k{i}", nhom);
+
+        await (await client.PostAsJsonAsync($"{Portal}/keys", new { name = "k11", project_id = nhom }))
+            .AssertError(HttpStatusCode.Conflict, "key_limit_reached");
+        await CreateAsync(client, "khac", await ProjectIdAsync("Dự án mặc định"));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Portal}/keys/{first}")).StatusCode);
+        await CreateAsync(client, "k11", nhom);
+    }
+
+    [Fact]
+    public async Task Create_ParallelRequests_DoNotExceedLimit()
+    {
+        var client = Factory().Client(null);
+        var nhom = await ProjectIdAsync("Nhóm 1.2");
+        var replies = await Task.WhenAll(Enumerable.Range(1, 15)
+            .Select(i => client.PostAsJsonAsync($"{Portal}/keys", new { name = $"k{i}", project_id = nhom })));
+        Assert.Equal(10, replies.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(5, replies.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+    }
+
     [Fact]
     public async Task List_FiltersByProject_AndHidesRevoked()
     {

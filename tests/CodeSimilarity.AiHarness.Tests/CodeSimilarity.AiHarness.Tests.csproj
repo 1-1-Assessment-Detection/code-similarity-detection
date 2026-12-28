@@ -15,8 +15,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <ProjectReference Include="../../src/backend/CodeSimilarity.AIHarness/CodeSimilarity.AIHarness.csproj" />
-    <ProjectReference Include="../../src/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
+    <ProjectReference Include="../../backend/CodeSimilarity.AIHarness/CodeSimilarity.AIHarness.csproj" />
+    <ProjectReference Include="../../backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
   </ItemGroup>
 
 </Project>

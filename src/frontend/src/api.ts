@@ -64,8 +64,9 @@ export interface CompareResult {
   similarity: number
   a_in_b: number
   b_in_a: number
-  a: { name: string; code: string; segments: Span[] }
-  b: { name: string; code: string; segments: Span[] }
+  // ai_lines: các dòng AI chỉ ra; null nếu cặp chưa được AI chấm
+  a: { name: string; code: string; segments: Span[]; ai_lines: LineRange[] | null }
+  b: { name: string; code: string; segments: Span[]; ai_lines: LineRange[] | null }
 }
 
 export class ApiError extends Error {

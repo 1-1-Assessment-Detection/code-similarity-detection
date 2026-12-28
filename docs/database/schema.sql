@@ -83,7 +83,7 @@ CREATE UNIQUE INDEX "IX_scans_public_id" ON public.scans USING btree (public_id)
 CREATE INDEX "IX_scans_status" ON public.scans USING btree (status);
 CREATE UNIQUE INDEX "IX_submissions_scan_id_external_id" ON public.submissions USING btree (scan_id, external_id);
 
--- Đăng ký / đăng nhập (xem src/backend/db/001_auth.sql)
+-- Đăng ký / đăng nhập (xem backend/db/001_auth.sql)
 
 CREATE TABLE users (
     id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -143,3 +143,7 @@ CREATE INDEX ix_api_requests_api_key_id_created_at ON api_requests (api_key_id, 
 
 -- Khóa đã tạo lượt quét. NULL = khóa cấu hình cũ hoặc web giảng viên.
 ALTER TABLE scans ADD COLUMN api_key_id uuid NULL REFERENCES api_keys (id);
+
+-- Lượt quét do lượt gọi POST tạo ra, để trang Logs hiện số token AI. NULL = lượt gọi không tạo lượt quét.
+ALTER TABLE api_requests ADD COLUMN scan_id uuid NULL REFERENCES scans (id) ON DELETE SET NULL;
+CREATE INDEX ix_api_requests_scan_id ON api_requests (scan_id);
