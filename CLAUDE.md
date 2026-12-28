@@ -17,6 +17,7 @@
 <!-- Mỗi thư mục chính chứa gì -->
 - docs/: chứa các tài liệu đặc tả về dự án, db,...
 - docs/api: chứa hợp đồng api thống nhất với nhóm 1.2 và cả của backend của hệ thống này 'có thể thay đổi'
+- assets/logo: logo và biểu tượng dùng chung của dự án, luôn lấy logo từ đây (xem README trong thư mục).
 - src/: chứa mã nguồn của dự án.
 - src/frontend: chứa mã nguồn của FE.
 - src/backend: chứa mã nguồn của BE.
