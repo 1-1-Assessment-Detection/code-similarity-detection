@@ -21,7 +21,7 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // File cấu hình nằm ở src/backend (thư mục cha của project này)
+        // File cấu hình nằm ở backend/ (thư mục cha của project này)
         var configDir = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, ".."));
         builder.Configuration.AddJsonFile(Path.Combine(configDir, "appsettings.json"), optional: true, reloadOnChange: true);
         builder.Configuration.AddJsonFile(Path.Combine(configDir, $"appsettings.{builder.Environment.EnvironmentName}.json"), optional: true, reloadOnChange: true);

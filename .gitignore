@@ -53,7 +53,7 @@ dist/
 .neon
 
 # Project console dùng để test cục bộ
-src/backend/CodeSimilarity.ConsoleTest/
+backend/CodeSimilarity.ConsoleTest/
 
 # Cấu hình editor Zed (cục bộ)
 .zed/

@@ -8,9 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Chỉ biên dịch hai service cần đo để không phải khôi phục các gói PostgreSQL của API. -->
-    <Compile Include="../../src/backend/CodeSimilarity.Api/Services/AnalysisPipeline.cs" />
-    <Compile Include="../../src/backend/CodeSimilarity.Api/Services/PairSelector.cs" />
-    <ProjectReference Include="../../src/backend/CodeSimilarity.AIHarness/CodeSimilarity.AIHarness.csproj" />
-    <ProjectReference Include="../../src/backend/CodeSimilarity.Helper/CodeSimilarity.Helper.csproj" />
+    <Compile Include="../../backend/CodeSimilarity.Api/Services/AnalysisPipeline.cs" />
+    <Compile Include="../../backend/CodeSimilarity.Api/Services/PairSelector.cs" />
+    <ProjectReference Include="../../backend/CodeSimilarity.AIHarness/CodeSimilarity.AIHarness.csproj" />
+    <ProjectReference Include="../../backend/CodeSimilarity.Helper/CodeSimilarity.Helper.csproj" />
   </ItemGroup>
 </Project>
