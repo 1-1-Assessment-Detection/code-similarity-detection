@@ -65,7 +65,9 @@ public record AnalysisListResponse(
 public record CompareFileDto(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("code")] string Code,
-    [property: JsonPropertyName("segments")] List<SpanDto> Segments);
+    [property: JsonPropertyName("segments")] List<SpanDto> Segments,
+    // Các dòng AI chỉ ra; null nếu cặp chưa được AI chấm
+    [property: JsonPropertyName("ai_lines")] List<LineRangeDto>? AiLines);
 
 public record CompareResponse(
     [property: JsonPropertyName("similarity")] double Similarity,

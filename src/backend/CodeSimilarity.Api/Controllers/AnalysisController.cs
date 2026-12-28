@@ -141,12 +141,12 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         }
     }
 
-    // GET /{scanId}: mở lại một phiên đã quét
+    // GET /{scanId}: mở lại một phiên đã quét, kể cả lượt quét của Nhóm 1.2 (nút "Xem báo cáo đầy đủ")
     [HttpGet("{scanId}")]
     public async Task<IActionResult> Get(string scanId, [FromQuery(Name = "min_similarity")] double? minSimilarity, CancellationToken ct)
     {
         var scan = await VisibleScans()
-            .FirstOrDefaultAsync(s => s.PublicId == scanId && s.Source == ScanSource.Upload, ct);
+            .FirstOrDefaultAsync(s => s.PublicId == scanId, ct);
         if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
 
         // Không tải source_code về, response không cần
@@ -195,8 +195,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         var same = pair.SubmissionAId == fa.Id;
         return Ok(new CompareResponse((double)pair.Layer1Score,
             same ? seg.AInB : seg.BInA, same ? seg.BInA : seg.AInB,
-            new CompareFileDto(fa.ExternalId, Display(fa.ExternalId, fa.SourceCode), same ? seg.A : seg.B),
-            new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A)));
+            new CompareFileDto(fa.ExternalId, Display(fa.ExternalId, fa.SourceCode), same ? seg.A : seg.B, same ? seg.AiA : seg.AiB),
+            new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A, same ? seg.AiB : seg.AiA)));
     }
 
     // GET: lịch sử quét của người đang đăng nhập, mới nhất trước
@@ -303,6 +303,13 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             scan.TemplateCode, language, classSubmissions);
     }
 
+    // Lưu các dòng AI chỉ ra cạnh tọa độ Lớp 1; a, b theo thứ tự A/B của cặp trong DB
+    internal static void SetAiLines(PairMatch match, IEnumerable<LineRange> a, IEnumerable<LineRange> b)
+    {
+        static List<LineRangeDto> Lines(IEnumerable<LineRange> lines) => lines.Select(r => new LineRangeDto(r.FromLine, r.ToLine)).ToList();
+        match.Segments = JsonSerializer.Serialize(ReadSegments(match.Segments) with { AiA = Lines(a), AiB = Lines(b) });
+    }
+
     // Phiên quét cũ có thể lưu theo định dạng khác: đọc không được thì coi như không có tọa độ, không để API lỗi 500
     private static SegmentsJson ReadSegments(string json)
     {
@@ -320,12 +327,14 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
 
     private static CodeSpan ToSpan(SpanDto s) => new(s.StartLine, s.StartColumn, s.EndLine, s.EndColumn);
 
-    // Định dạng lưu trong cột jsonb
+    // Định dạng lưu trong cột jsonb. ai_a, ai_b chỉ có khi AI đã chấm xong cặp
     private record SegmentsJson(
         [property: JsonPropertyName("a_in_b")] double AInB,
         [property: JsonPropertyName("b_in_a")] double BInA,
         [property: JsonPropertyName("a")] List<SpanDto> A,
-        [property: JsonPropertyName("b")] List<SpanDto> B);
+        [property: JsonPropertyName("b")] List<SpanDto> B,
+        [property: JsonPropertyName("ai_a"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<LineRangeDto>? AiA = null,
+        [property: JsonPropertyName("ai_b"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<LineRangeDto>? AiB = null);
 
     private record ConfigJson(
         [property: JsonPropertyName("k")] int K,

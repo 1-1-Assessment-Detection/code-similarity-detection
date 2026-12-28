@@ -54,6 +54,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Id).UseIdentityAlwaysColumn();
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.HasOne<ApiKey>().WithMany().HasForeignKey(x => x.ApiKeyId);
+            e.HasOne<Scan>().WithMany().HasForeignKey(x => x.ScanId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<User>(e =>

@@ -1,0 +1,6 @@
+BÀI A có {LINES_A} dòng (to_line <= {LINES_A}).
+=== BÀI A ===
+{CODE_A}
+
+=== BÀI B ===
+{CODE_B}
