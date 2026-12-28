@@ -34,7 +34,9 @@ public class ApiRequestLogTests(PostgresFixture pg) : ApiTestBase(pg)
         var rows = await ctx.ApiRequests.OrderBy(r => r.Id).ToListAsync();
         Assert.Equal([(key.Id, "POST", Create, 202), (key.Id, "GET", Get, 200)],
             rows.Select(r => (r.ApiKeyId!.Value, r.Method, r.Endpoint, r.StatusCode)));
-        Assert.Equal(key.Id, (await ctx.Scans.SingleAsync()).ApiKeyId);
+        var scan = await ctx.Scans.SingleAsync();
+        Assert.Equal(key.Id, scan.ApiKeyId);
+        Assert.Equal([scan.Id, null], rows.Select(r => r.ScanId));   // chỉ POST gắn với lượt quét
         await Data.WaitUntilAsync(async () =>
         {
             await using var c = Db.Context();

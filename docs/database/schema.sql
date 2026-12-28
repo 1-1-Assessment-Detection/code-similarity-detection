@@ -143,3 +143,7 @@ CREATE INDEX ix_api_requests_api_key_id_created_at ON api_requests (api_key_id, 
 
 -- Khóa đã tạo lượt quét. NULL = khóa cấu hình cũ hoặc web giảng viên.
 ALTER TABLE scans ADD COLUMN api_key_id uuid NULL REFERENCES api_keys (id);
+
+-- Lượt quét do lượt gọi POST tạo ra, để trang Logs hiện số token AI. NULL = lượt gọi không tạo lượt quét.
+ALTER TABLE api_requests ADD COLUMN scan_id uuid NULL REFERENCES scans (id) ON DELETE SET NULL;
+CREATE INDEX ix_api_requests_scan_id ON api_requests (scan_id);

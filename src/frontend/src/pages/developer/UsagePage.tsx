@@ -1,30 +1,31 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { getUsage, listKeys, type Range, type Usage } from './portalApi'
-import { assignColors, columnsOf, csvOf, type Mode } from './usageView'
-import { Dropdown, PageHead } from './ui'
+import { assignColors, columnsOf, csvOf, roundMax, topOf, type Column } from './usageView'
+import { toast } from './toast'
+import { Dropdown, Method, PageHead, RangeSwitch, Switch } from './ui'
 
 const number = new Intl.NumberFormat('vi-VN')
-const ranges: { value: Range; label: string }[] = [
-  { value: 'today', label: 'Hôm nay' },
-  { value: '7d', label: '7 ngày' },
-  { value: '30d', label: '30 ngày' },
-]
-// Hai màu đầu theo Figma; màu gắn theo từng khóa để lọc không làm khóa đổi màu
-const colors = ['#00c853', '#9699a5', '#4c8dff', '#e0a800', '#c58af9']
+// Nhãn trục gọn: 100K, 1.2M
+const compact = new Intl.NumberFormat('en', { notation: 'compact' })
+const legendLimit = 6
+const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 })
+// Màu gắn theo từng khóa để lọc không làm khóa đổi màu
+// Màu cuối (xám) dùng chung cho các khóa vượt quá số màu
+const colors = ['#34c47c', '#4f8ff0', '#e6b93a', '#e8709f', '#2fbccb', '#9a86ee', '#9ccc4a', '#f0797a', '#1f8f86', '#6f7fc4', '#85858b']
 const types = [
-  { id: 'get', label: 'Lấy kết quả (GET)', color: colors[0] },
-  { id: 'post', label: 'Tạo lượt quét (POST)', color: colors[1] },
+  { id: 'get', label: 'GET scan result', color: colors[0] },
+  { id: 'post', label: 'POST create scan', color: colors[1] },
 ]
 
-export default function UsagePage({ onDocs }: { onDocs: () => void }) {
+export default function UsagePage() {
   const [range, setRange] = useState<Range>('today')
   const [keyId, setKeyId] = useState('')
-  const [mode, setMode] = useState<Mode>('key')
+  const [mode, setMode] = useState<'key' | 'type'>('key')
   // Số liệu kèm bộ lọc đã tạo ra nó: đổi bộ lọc thì chờ số mới, không hiện số của bộ lọc cũ
   const [loaded, setLoaded] = useState<{ query: string; data: Usage } | null>(null)
   const query = `${range}|${keyId}`
   const usage = loaded?.query === query ? loaded.data : null
-  const [error, setError] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
   // Khóa đang dùng được (cũ trước) + khóa đã thu hồi / khóa cấu hình có phát sinh trong khoảng
   const [activeKeys, setActiveKeys] = useState<{ id: string; name: string }[]>([])
   const [seenKeys, setSeenKeys] = useState<Usage['keys']>([])
@@ -36,7 +37,7 @@ export default function UsagePage({ onDocs }: { onDocs: () => void }) {
       const oldestFirst = [...ks].reverse()
       setColorOrder(oldestFirst.map((k) => k.id))
       setActiveKeys(oldestFirst.filter((k) => !k.revoked_at))
-    }, (e: Error) => setError(e.message))
+    }, (e: Error) => toast(e.message, 'error'))
   }, [])
 
   useEffect(() => {
@@ -44,9 +45,9 @@ export default function UsagePage({ onDocs }: { onDocs: () => void }) {
     getUsage({ range, keyId: keyId || undefined }).then((u) => {
       if (stale) return
       setLoaded({ query: `${range}|${keyId}`, data: u })
-      setError('')
+      setLoadFailed(false)
       if (!keyId) setSeenKeys(u.keys)
-    }, (e: Error) => { if (!stale) setError(e.message) })
+    }, (e: Error) => { if (!stale) { setLoadFailed(true); toast(e.message, 'error') } })
     return () => { stale = true }
   }, [range, keyId])
 
@@ -60,18 +61,18 @@ export default function UsagePage({ onDocs }: { onDocs: () => void }) {
   const nameOf = (id: string) => keyOptions.find((k) => k.id === id)?.name ?? usage?.keys.find((k) => k.id === id)?.name ?? id
 
   const columns = usage ? columnsOf(usage, mode) : []
-  const shownKeys = usage ? usage.keys.map((k) => k.id).filter((id) => columns.some((c) => c.values[id])) : []
-  const keyColors = assignColors(shownKeys, [...colorOrder, ...keyOptions.map((k) => k.id)], colors)
-  const series = mode === 'key'
-    ? shownKeys.map((id) => ({ id, label: nameOf(id), color: keyColors[id] }))
-    : types
-  const peak = Math.max(0, ...columns.map((c) => c.total))
-  const max = Math.max(40, Math.ceil(peak / 20) * 20)
-  const unit = usage?.bucket === 'day' ? 'ngày' : 'giờ'
-  // Nhãn trục x: đầu, giữa, cuối (theo giờ giữ 00, 08, 15, 23 như thiết kế)
-  const tickAt = (i: number) => usage?.bucket === 'hour'
-    ? [0, 8, 15, 23].includes(i)
-    : i === 0 || i === columns.length - 1 || i === Math.floor((columns.length - 1) / 2)
+  const tokenColumns = usage ? columnsOf(usage, 'token') : []
+  const keysIn = (cols: Column[]) => usage ? usage.keys.map((k) => k.id).filter((id) => cols.some((c) => c.values[id])) : []
+  const requestKeys = keysIn(mode === 'key' ? columns : [])
+  const tokenKeys = keysIn(tokenColumns)
+  // Hai biểu đồ dùng chung màu cho cùng một khóa
+  const keyColors = assignColors([...new Set([...tokenKeys, ...requestKeys])], [...colorOrder, ...keyOptions.map((k) => k.id)], colors)
+  // Khóa có màu riêng đứng trước, các khóa dùng chung màu xám đứng sau
+  const shared = colors[colors.length - 1]
+  const seriesOf = (ids: string[]) => ids.map((id) => ({ id, label: nameOf(id), color: keyColors[id] }))
+    .sort((a, b) => Number(a.color === shared) - Number(b.color === shared))
+  const waiting = usage ? undefined : loadFailed ? 'Không tải được số liệu' : 'Đang tải…'
+  const chart = { bucket: usage?.bucket, query, waiting }
 
   const exportCsv = () => {
     if (!usage) return
@@ -84,95 +85,178 @@ export default function UsagePage({ onDocs }: { onDocs: () => void }) {
     URL.revokeObjectURL(link.href)
   }
 
+  // Các ô số giữ giá trị cũ trong lúc chờ rồi chạy sang số mới; tải lỗi thì hiện gạch ngang
+  const stats = usage ?? (loadFailed ? undefined : loaded?.data)
+  const failed = stats?.endpoints.reduce((n, e) => n + e.failed, 0)
+
   return (
     <>
-      <PageHead title="Usage"
-        description="Theo dõi yêu cầu và mức sử dụng API. Giờ hiển thị theo GMT+7, dữ liệu có thể trễ tối đa 5 phút."
-        action={<button type="button" className="dev-btn" onClick={onDocs}>Xem tài liệu API</button>} />
+      <PageHead title="Mức sử dụng"
+        description="Số API request, bài nộp và AI token đã dùng. Giờ hiển thị theo GMT+7."
+        action={<button type="button" className="dev-btn" onClick={exportCsv} disabled={!usage}>Xuất CSV</button>} />
 
       <div className="dev-toolbar">
-        <Dropdown label="Thời gian" value={range} onChange={(v) => setRange(v as Range)} options={ranges} />
-        <Dropdown label="Khóa API" value={keyId} onChange={setKeyId}
+        <RangeSwitch value={range} onChange={setRange} />
+        <Dropdown label="API key" value={keyId} onChange={setKeyId}
           options={[{ value: '', label: 'Tất cả' }, ...keyOptions.map((k) => ({ value: k.id, label: k.name }))]} />
-        <button type="button" className="dev-clear" onClick={() => { setRange('today'); setKeyId('') }}>Xóa bộ lọc</button>
-        <button type="button" className="dev-btn primary dev-end" onClick={exportCsv} disabled={!usage}>Xuất CSV</button>
+        {(range !== 'today' || keyId) && (
+          <button type="button" className="dev-clear" onClick={() => { setRange('today'); setKeyId('') }}>Xóa bộ lọc</button>
+        )}
       </div>
 
-      {error && <p className="dev-error" role="alert">{error}</p>}
+      <dl className="dev-stats">
+        <Stat label="AI tokens" value={stats?.totals.ai_tokens} main />
+        <Stat label="API requests" value={stats?.totals.requests} />
+        <Stat label="Failed requests" value={failed} bad={!!failed}
+          note={stats && failed ? `${percent.format(failed / stats.totals.requests)} error rate` : undefined} />
+        <Stat label="Submissions processed" value={stats?.totals.submissions_processed} />
+      </dl>
 
-      <div className="dev-stats">
-        <Stat label="Yêu cầu API" value={usage?.totals.requests} unit="yêu cầu" />
-        <Stat label="Bài nộp đã xử lý" value={usage?.totals.submissions_processed} unit="bài" />
-        <Stat label="Token AI" value={usage?.totals.ai_tokens} unit="token" />
+      <div className="dev-charts">
+        <Chart {...chart} title="AI tokens" total={stats?.totals.ai_tokens} measure="tokens" columns={tokenColumns} series={seriesOf(tokenKeys)}
+          maxOf={roundMax} empty="Chưa có AI token nào trong khoảng này" />
+        <Chart {...chart} title="API requests" total={stats?.totals.requests} measure="requests" columns={columns} series={mode === 'key' ? seriesOf(requestKeys) : types}
+          maxOf={(peak) => Math.max(10, Math.ceil(peak / 10) * 10)} empty="Chưa có request nào trong khoảng này"
+          action={<Switch label="Cách chia cột" value={mode} onChange={setMode}
+            options={[{ value: 'key', label: 'By key' }, { value: 'type', label: 'By endpoint' }]} />} />
       </div>
 
-      <section className="dev-card dev-chart">
-        <div className="dev-chart-head">
-          <h2>Yêu cầu API theo {unit} · {usage ? number.format(usage.totals.requests) : '—'}</h2>
-          <div className="dev-switch" role="group" aria-label="Cách chia cột">
-            <button type="button" aria-pressed={mode === 'type'} onClick={() => setMode('type')}>Theo loại</button>
-            <button type="button" aria-pressed={mode === 'key'} onClick={() => setMode('key')}>Theo khóa</button>
-          </div>
+      <section className="dev-group">
+        <h2>Requests by endpoint</h2>
+        <div className="dev-card dev-table dev-endpoints">
+          <table>
+            <thead>
+              <tr><th style={{ width: '55%' }}>Endpoint</th><th>Requests</th><th>Succeeded</th><th>Failed</th></tr>
+            </thead>
+            <tbody>
+              {!usage && <tr><td colSpan={4} className="dev-empty">{loadFailed ? 'Không tải được số liệu' : 'Đang tải…'}</td></tr>}
+              {usage?.endpoints.length === 0 && <tr><td colSpan={4} className="dev-empty">Chưa có request nào trong khoảng này</td></tr>}
+              {usage?.endpoints.map((e) => {
+                const [method, path] = e.endpoint.split(' ')
+                return (
+                  <tr key={e.endpoint}>
+                    <td className="dev-mono"><Method name={method} />{path}</td>
+                    <td data-label="Requests">{number.format(e.requests)}</td>
+                    <td data-label="Succeeded">{number.format(e.succeeded)}</td>
+                    <td data-label="Failed" className={e.failed ? 'dev-bad' : undefined}>{number.format(e.failed)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
-        <div className="dev-plot">
-          {[max, max / 2, 0].map((tick, i) => (
-            <div key={tick} className="dev-grid" style={{ top: 11 + i * 100 }}><span>{tick}</span></div>
-          ))}
-          <div className="dev-bars">
-            {columns.map((c, i) => (
-              <div key={c.start} className="dev-hour">
-                <div className="dev-stack">
-                  {series.map((s) => (
-                    <div key={s.id} style={{ height: ((c.values[s.id] ?? 0) / max) * 200, background: s.color }} />
-                  ))}
-                </div>
-                {c.total > 0 && (
-                  <div className="dev-tip">
-                    <strong>{c.label} · {c.total} yêu cầu</strong>
-                    {series.map((s) => <span key={s.id}>{s.label}: {c.values[s.id] ?? 0}</span>)}
-                  </div>
-                )}
-                {tickAt(i) && <span className="dev-x">{c.label}</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-        <ul className="dev-legend">
-          {usage && series.length > 0 && peak > 0 && series.map((s) => <li key={s.id}><i style={{ background: s.color }} />{s.label}</li>)}
-          {!usage && !error && <li>Đang tải…</li>}
-          {usage && peak === 0 && <li>Chưa có yêu cầu nào trong khoảng này.</li>}
-        </ul>
       </section>
-
-      <h2 className="dev-section">Theo endpoint</h2>
-      <div className="dev-card dev-table">
-        <table>
-          <thead>
-            <tr><th style={{ width: '50%' }}>Endpoint</th><th>Yêu cầu</th><th>Thành công</th><th>Lỗi</th></tr>
-          </thead>
-          <tbody>
-            {!usage && <tr><td colSpan={4} className="dev-empty">{error ? 'Không tải được số liệu.' : 'Đang tải…'}</td></tr>}
-            {usage?.endpoints.length === 0 && <tr><td colSpan={4} className="dev-empty">Chưa có yêu cầu nào trong khoảng này.</td></tr>}
-            {usage?.endpoints.map((e) => (
-              <tr key={e.endpoint}>
-                <td className="dev-mono">{e.endpoint}</td>
-                <td>{number.format(e.requests)}</td>
-                <td>{number.format(e.succeeded)}</td>
-                <td>{number.format(e.failed)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </>
   )
 }
 
-function Stat({ label, value, unit }: { label: string; value: number | undefined; unit: string }) {
+// Biểu đồ cột chồng theo thời gian
+function Chart({ title, total, measure, columns, series, maxOf, empty, waiting, bucket, query, action }: {
+  title: string
+  total?: number                        // tổng của cả khoảng, hiện cạnh tiêu đề
+  measure: string                       // đơn vị trong chú thích khi rê chuột
+  columns: Column[]
+  series: { id: string; label: string; color: string }[]
+  maxOf: (peak: number) => number       // đỉnh trục y theo cột cao nhất
+  empty: string
+  waiting?: string                      // chưa có số liệu: đang tải hoặc lỗi
+  bucket?: Usage['bucket']
+  query: string
+  action?: ReactNode
+}) {
+  // Chuỗi số liệu đang rê chuột ở chú thích: các chuỗi khác mờ đi
+  const [hot, setHot] = useState<string | null>(null)
+  // Nhiều khóa thì chú thích chỉ hiện 6 khóa đầu, bấm để xem hết
+  const [allShown, setAllShown] = useState(false)
+  const legend = allShown || series.length <= legendLimit ? series : series.slice(0, legendLimit)
+  const peak = Math.max(0, ...columns.map((c) => c.total))
+  const max = maxOf(peak)
+  const shown = useCount(total)
+  // Nhãn trục x: đầu, giữa, cuối (theo giờ giữ 00, 08, 15, 23 như thiết kế)
+  const tickAt = (i: number) => bucket === 'hour'
+    ? [0, 8, 15, 23].includes(i)
+    : i === 0 || i === columns.length - 1 || i === Math.floor((columns.length - 1) / 2)
   return (
-    <div className="dev-card dev-stat">
-      <span>{label}</span>
-      <p><strong>{value === undefined ? '—' : number.format(value)}</strong> <small>{unit}</small></p>
+    <section className="dev-card dev-chart">
+      <div className="dev-chart-head">
+        <h2>{title}<span>{total === undefined ? '—' : number.format(shown)}</span></h2>
+        {action}
+      </div>
+      <div className="dev-plot">
+        {[max, max / 2, 0].map((tick, i) => (
+          <div key={i} className="dev-grid" style={{ top: `${i * 50}%` }}><span>{compact.format(tick)}</span></div>
+        ))}
+        {/* key: đổi bộ lọc thì cột mọc lại từ đáy */}
+        <div key={query} className="dev-bars" style={{ '--count': columns.length } as CSSProperties}>
+          {columns.map((c, i) => {
+            const tip = topOf(series, c.values, 6)
+            return <div key={c.start} className="dev-hour" style={{ '--index': i } as CSSProperties}>
+              <div className="dev-stack">
+                {series.map((s) => (
+                  <div key={s.id} data-dim={(hot !== null && hot !== s.id) || undefined}
+                    style={{ height: `${((c.values[s.id] ?? 0) / max) * 100}%`, background: s.color }} />
+                ))}
+              </div>
+              {c.total > 0 && (
+                <div className="dev-tip">
+                  <strong>{c.label}<b>{number.format(c.total)} {measure}</b></strong>
+                  {tip.rows.map((s) => (
+                    <span key={s.id}><i style={{ background: s.color }} /><em>{s.label}</em><b>{number.format(s.value)}</b></span>
+                  ))}
+                  {tip.rest.count > 0 && <span>và {tip.rest.count} khóa khác<b>{number.format(tip.rest.value)}</b></span>}
+                </div>
+              )}
+              {tickAt(i) && <span className="dev-x">{c.label}</span>}
+            </div>
+          })}
+        </div>
+      </div>
+      <ul className="dev-legend">
+        {!waiting && peak > 0 && legend.map((s) => (
+          <li key={s.id} onPointerEnter={() => setHot(s.id)} onPointerLeave={() => setHot(null)}>
+            <i style={{ background: s.color }} />{s.label}
+          </li>
+        ))}
+        {!waiting && peak > 0 && series.length > legendLimit && (
+          <li><button type="button" className="dev-clear" onClick={() => setAllShown(!allShown)}>{allShown ? 'Thu gọn' : `Xem thêm ${series.length - legendLimit} khóa`}</button></li>
+        )}
+        {(waiting || peak === 0) && <li>{waiting ?? empty}</li>}
+      </ul>
+    </section>
+  )
+}
+
+// Số chạy dần từ giá trị đang hiện tới giá trị mới
+function useCount(target = 0) {
+  const [shown, setShown] = useState(0)
+  const current = useRef(0)
+  useEffect(() => {
+    const from = current.current
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350
+    const start = performance.now()
+    let frame = requestAnimationFrame(function step(now) {
+      const t = duration ? Math.min(1, Math.max(0, now - start) / duration) : 1
+      current.current = Math.round(from + (target - from) * (1 - (1 - t) ** 3))
+      setShown(current.current)
+      if (t < 1) frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target])
+  return shown
+}
+
+function Stat({ label, value, note, bad = false, main = false }: {
+  label: string
+  value: number | undefined
+  note?: string
+  bad?: boolean
+  main?: boolean      // số chính của trang, hiện to hơn
+}) {
+  const shown = useCount(value)
+  return (
+    <div className={main ? 'dev-card dev-stat-main' : 'dev-card'}>
+      <dt>{label}</dt>
+      <dd className={bad ? 'dev-bad' : undefined}>{value === undefined ? '—' : number.format(shown)}{note && <small>{note}</small>}</dd>
     </div>
   )
 }

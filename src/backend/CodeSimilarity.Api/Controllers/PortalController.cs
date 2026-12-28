@@ -16,6 +16,8 @@ namespace CodeSimilarity.Api.Controllers;
 public class PortalController(AppDbContext db, TimeProvider time) : ControllerBase
 {
     private const int MaxNameLength = 100;
+    // Số khóa còn hiệu lực tối đa của một dự án (giao diện có hằng số cùng tên trong KeysPage.tsx)
+    private const int MaxActiveKeys = 10;
 
     [HttpGet("projects")]
     public async Task<IActionResult> Projects(CancellationToken ct) =>
@@ -37,8 +39,12 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
     public async Task<IActionResult> Create([FromBody] CreateKeyRequest request, CancellationToken ct)
     {
         if (CleanName(request.Name) is not { } name) return BadName();
-        var project = await db.ApiProjects.FindAsync([request.ProjectId], ct);
+        // Khóa dòng dự án tới khi lưu xong, để nhiều yêu cầu cùng lúc không vượt giới hạn
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var project = (await db.ApiProjects.FromSql($"SELECT * FROM api_projects WHERE id = {request.ProjectId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
         if (project == null) return BadRequest(new ErrorResponse("bad_request", "Dự án không tồn tại."));
+        if (await db.ApiKeys.CountAsync(k => k.ProjectId == project.Id && k.RevokedAt == null, ct) >= MaxActiveKeys)
+            return Conflict(new ErrorResponse("key_limit_reached", $"Đã đủ {MaxActiveKeys} khóa đang dùng. Hãy thu hồi bớt khóa để tạo khóa mới."));
 
         var made = ApiKeys.Generate();
         var key = new ApiKey
@@ -49,6 +55,7 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
         };
         db.ApiKeys.Add(key);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return StatusCode(StatusCodes.Status201Created, new CreatedKeyResponse(ToDto(key), made.Secret));
     }
 
@@ -79,11 +86,22 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
     public async Task<IActionResult> Usage([FromQuery] string range = "today", [FromQuery(Name = "project_id")] Guid? projectId = null,
         [FromQuery(Name = "key_id")] string? keyId = null, CancellationToken ct = default)
     {
+        return BadFilter(range, keyId) ?? Ok(await UsageReport.BuildAsync(db, range, projectId, keyId, time.GetUtcNow(), ct));
+    }
+
+    // Nhật ký từng lượt gọi, cùng bộ lọc với usage; before: next của trang trước
+    [HttpGet("requests")]
+    public async Task<IActionResult> Requests([FromQuery] string range = "today", [FromQuery(Name = "key_id")] string? keyId = null,
+        [FromQuery(Name = "errors_only")] bool errorsOnly = false, [FromQuery] long? before = null, CancellationToken ct = default) =>
+        BadFilter(range, keyId) ?? Ok(await UsageReport.LogAsync(db, range, keyId, errorsOnly, before, time.GetUtcNow(), ct));
+
+    private IActionResult? BadFilter(string range, string? keyId)
+    {
         if (!UsageReport.IsRange(range))
             return BadRequest(new ErrorResponse("bad_request", "range chỉ nhận today, 7d hoặc 30d."));
         if (keyId != null && keyId != ApiKeys.LegacyId && !Guid.TryParse(keyId, out _))
             return BadRequest(new ErrorResponse("bad_request", "key_id không hợp lệ."));
-        return Ok(await UsageReport.BuildAsync(db, range, projectId, keyId, time.GetUtcNow(), ct));
+        return null;
     }
 
     private Task<ApiKey?> ActiveKeyAsync(Guid id, CancellationToken ct) =>

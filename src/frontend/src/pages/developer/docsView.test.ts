@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { endpointsOf, errorsOf, type OpenApiDoc } from './docsView.ts'
+import { endpointsOf, errorsOf, fieldsOf, type OpenApiDoc, linesOfField, tokensOf } from './docsView.ts'
 
 const doc: OpenApiDoc = {
   paths: {
@@ -33,11 +33,11 @@ const doc: OpenApiDoc = {
 
 test('trải phẳng trường lồng nhau, trường cho phép null là không bắt buộc', () => {
   assert.deepEqual(endpointsOf(doc)[0].requestFields, [
-    { name: 'language', required: true, meaning: 'Ngôn ngữ' },
-    { name: 'template_code', required: false, meaning: 'Khung' },
-    { name: 'items[]', required: true, meaning: 'Bài nộp' },
-    { name: 'items[].id', required: true, meaning: 'Mã' },
-    { name: 'usage', required: false, meaning: 'Mức dùng' },
+    { name: 'language', type: 'string', required: true, meaning: 'Ngôn ngữ' },
+    { name: 'template_code', type: 'string | null', required: false, meaning: 'Khung' },
+    { name: 'items[]', type: 'array', required: true, meaning: 'Bài nộp' },
+    { name: 'items[].id', type: 'string', required: true, meaning: 'Mã' },
+    { name: 'usage', type: 'object | null', required: false, meaning: 'Mức dùng' },
   ])
 })
 
@@ -51,4 +51,37 @@ test('ví dụ curl có body khi POST và điền mã lượt quét khi GET', ()
 
 test('mã lỗi gộp không trùng và tăng dần', () => {
   assert.deepEqual(errorsOf(doc).map(([code]) => code), ['400', '401', '404'])
+})
+
+test('trường có kiểu dữ liệu dễ đọc', () => {
+  const fields = fieldsOf(doc, {
+    properties: {
+      ma: { type: 'string', description: 'x' },
+      diem: { type: ['number', 'string'], description: 'x' },       // .NET ghi số kèm string
+      dem: { type: ['integer', 'string'], description: 'x' },
+      bai: { type: ['null', 'string'], description: 'x' },
+      ds: { type: ['null', 'array'], description: 'x', items: { type: 'string' } },
+      usage: { oneOf: [{ type: 'null' }, { description: 'x', $ref: '#/components/schemas/Usage' }] },
+    },
+  })
+  assert.deepEqual(fields.map((f) => f.type), ['string', 'number', 'integer', 'string | null', 'array | null', 'object | null'])
+})
+
+test('linesOfField: tìm mọi dòng chứa trường, trường mảng thì lấy cả khối', () => {
+  const text = JSON.stringify({ scan_id: 's', results: [{ submission_id: 'a', matched_with_submission_id: 'b' }, { submission_id: 'c' }], tags: [] }, null, 2)
+  assert.deepEqual(linesOfField(text, 'scan_id'), [1])
+  assert.deepEqual(linesOfField(text, 'results[]'), [2, 3, 4, 5, 6, 7, 8, 9, 10])
+  assert.deepEqual(linesOfField(text, 'results[].submission_id'), [4, 8])
+  assert.deepEqual(linesOfField(text, 'tags[]'), [11])
+  assert.deepEqual(linesOfField(text, 'khong_co'), [])
+})
+
+test('tokensOf: tách tên trường, chuỗi, số và giữ nguyên nội dung dòng', () => {
+  const line = '  "max_similarity": 86.5, "a": "x: \\"1\\"", "b": null'
+  const tokens = tokensOf(line)
+  assert.equal(tokens.map((t) => t.text).join(''), line)
+  assert.deepEqual(tokens.filter((t) => t.kind).map((t) => [t.kind, t.text]), [
+    ['key', '"max_similarity"'], ['value', '86.5'], ['key', '"a"'], ['string', '"x: \\"1\\""'], ['key', '"b"'], ['value', 'null'],
+  ])
+  assert.deepEqual(tokensOf('curl -X GET https://api.example.com/api/v1').filter((t) => t.kind), [])
 })

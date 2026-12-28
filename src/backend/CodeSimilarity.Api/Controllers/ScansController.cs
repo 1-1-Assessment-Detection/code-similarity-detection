@@ -63,6 +63,7 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
 
         db.Scans.Add(scan);
         await db.SaveChangesAsync(ct);
+        HttpContext.Items[ApiRequestLogFilter.ScanIdItem] = scan.Id;
         queue.Enqueue(scan.Id);
 
         return Accepted(new ScanResponse(scan.PublicId, Dtos.ScanStatus.Processing));
@@ -161,13 +162,14 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
     private static int CountLines(string code) => code.Split('\n').Length;
 
     // Segments (jsonb) do AnalysisController lưu: {"a":[{start_line,..}],"b":[...]}, a/b theo thứ tự A/B của cặp trong DB.
-    // Đổi tọa độ thành khoảng dòng; đoạn kết thúc ở cột 0 thì dòng cuối là dòng trước đó.
+    // AI đã chấm thì lấy các dòng AI chỉ ra (ai_a, ai_b); chưa có thì đổi tọa độ Lớp 1 thành khoảng dòng: đoạn kết thúc ở cột 0 thì dòng cuối là dòng trước đó.
     private static List<LineRangeDto> ReadLines(string segmentsJson, bool isA)
     {
         SegmentsJson? segments;
         try { segments = JsonSerializer.Deserialize<SegmentsJson>(segmentsJson); }
         catch (JsonException) { segments = null; }
 
+        if ((isA ? segments?.AiA : segments?.AiB) is { } aiLines) return aiLines;
         return (isA ? segments?.A : segments?.B)?
             .Select(s => new LineRangeDto(s.StartLine, s.EndColumn == 0 && s.EndLine > s.StartLine ? s.EndLine - 1 : s.EndLine))
             .ToList() ?? [];
@@ -175,5 +177,7 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
 
     private record SegmentsJson(
         [property: JsonPropertyName("a")] List<SpanDto> A,
-        [property: JsonPropertyName("b")] List<SpanDto> B);
+        [property: JsonPropertyName("b")] List<SpanDto> B,
+        [property: JsonPropertyName("ai_a")] List<LineRangeDto>? AiA = null,
+        [property: JsonPropertyName("ai_b")] List<LineRangeDto>? AiB = null);
 }

@@ -107,7 +107,13 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         foreach (var request in output.AiCandidates)
         {
             var match = pairs.First(x => (x.Pair.NameA == request.NameA && x.Pair.NameB == request.NameB)).Match;
-            await CheckPairAsync(db, checker, request, match, ct);
+            // DB có thể đảo A/B của cặp: hỏi AI theo đúng thứ tự trong DB để câu trả lời khớp với cặp đã lưu
+            var ordered = subs[request.NameA].Id == match.SubmissionAId ? request : request with
+            {
+                NameA = request.NameB, NameB = request.NameA, CodeA = request.CodeB, CodeB = request.CodeA,
+                SegmentsA = request.SegmentsB, SegmentsB = request.SegmentsA,
+            };
+            await CheckPairAsync(db, checker, ordered, match, ct);
         }
         db.PairMatches.AddRange(pairs.Select(x => x.Match));
 
@@ -157,6 +163,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             match.AiStatus = AiStatus.Done;
             match.RiskLevel = Enum.TryParse<Models.RiskLevel>(result.RiskLevel, true, out var risk) ? risk : match.RiskLevel;
             match.AiExplanation = result.Explanation;
+            AnalysisController.SetAiLines(match, result.MatchedLinesA, result.MatchedLinesB);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

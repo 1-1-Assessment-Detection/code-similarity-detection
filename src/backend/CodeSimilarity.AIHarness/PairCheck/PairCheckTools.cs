@@ -123,8 +123,20 @@ public sealed class PairCheckTools
 
         _frequencyIndex ??= new ClassFrequencyTool().Prepare(_class);
         var result = _frequencyIndex.Count(snippetElement.GetString());
+        var others = result.MatchedSubmissionIds.Count(id => id != _request.NameA && id != _request.NameB);
+
+        // Đoạn chỉ có ở hai bài đang so: không đưa tỷ lệ, vì lớp ít bài thì 2 bài đã vượt mốc 30% và AI tưởng là phổ biến
+        if (result.Status == FrequencyQueryStatus.Matched && others == 0)
+            return JsonSerializer.Serialize(new
+            {
+                so_bai_khac_chua_doan_nay = 0,
+                ghi_chu = "Ngoài Bài A và Bài B, không bài nào khác trong lớp có đoạn này: KHÔNG phải đoạn phổ biến. "
+                    + "Hiếm chưa đủ là bằng chứng: đoạn ngắn thông dụng hoặc thuật toán kinh điển vẫn không tính.",
+            }, Json);
+
         return JsonSerializer.Serialize(new
         {
+            so_bai_khac_chua_doan_nay = others,
             so_bai_chua_doan_nay = result.MatchingSubmissionCount,
             tong_so_bai = result.TotalSubmissionCount,
             ty_le = Math.Round(result.FrequencyRatio, 3),

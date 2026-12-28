@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -190,6 +191,101 @@ public class GetScanTests(PostgresFixture pg) : ApiTestBase(pg)
 
         await (await client.GetAsync($"{Data.Base}/scans/scan_khong_co")).AssertError(HttpStatusCode.NotFound, "not_found");
         await (await client.GetAsync($"{Data.Base}/scans/{upload.PublicId}")).AssertError(HttpStatusCode.NotFound, "not_found");
+    }
+}
+
+/// <summary>S04: dòng trùng do AI chỉ ra và việc mở lượt quét của Nhóm 1.2 trên web giảng viên.</summary>
+public class AiLinesTests(PostgresFixture pg) : ApiTestBase(pg)
+{
+    // Mỗi bài một khoảng dòng riêng, để phát hiện lấy nhầm bài
+    private static LineRange AiLine(string name) => name == "a" ? new(2, 3) : new(5, 6);
+
+    private static (int, int)[] Ranges(JsonElement lines) => lines.EnumerateArray()
+        .Select(r => (r.GetProperty("from_line").GetInt32(), r.GetProperty("to_line").GetInt32())).ToArray();
+
+    // DB xếp hai bài theo id, nên thử cả hai chiều
+    private async Task<Scan> RunAsync(bool swapped, bool success = true)
+    {
+        Guid low = Guid.Parse("00000000-0000-0000-0000-000000000001"), high = Guid.Parse("f0000000-0000-0000-0000-000000000001");
+        var scan = Data.Scan();
+        scan.AddSubmission("a", Data.Sum, swapped ? high : low);
+        scan.AddSubmission("b", Data.SumPlus, swapped ? low : high);
+        await Db.SaveAsync(scan);
+        var checker = new StubChecker((r, _) =>
+        {
+            LineRange la = AiLine(r.NameA), lb = AiLine(r.NameB);
+            var raw = JsonSerializer.Serialize(new
+            {
+                risk_level = "high",
+                matched_lines = new[] { new { from_line = la.FromLine, to_line = la.ToLine } },
+                matched_lines_b = new[] { new { from_line = lb.FromLine, to_line = lb.ToLine } },
+                ai_explanation = "AI nói",
+            });
+            return Task.FromResult(new PairCheckResult(success, "high", [la], [lb], "AI nói", "v4", 1,
+                AttemptLogs: [new AiAttemptLog(1, "v4", [], raw, null, 1, 1, 1)]));
+        });
+        await using var worker = new WorkerHarness(Db, checker, WorkerData.SelectAll);
+        await worker.StartAsync();
+        await worker.WaitForAsync(scan.Id, ScanStatus.Done);
+        return scan;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetScan_ReturnsAiLines_OfTheRightSubmission(bool swapped)
+    {
+        var scan = await RunAsync(swapped);
+
+        var json = await (await Factory().Client().GetAsync($"{Data.Base}/scans/{scan.PublicId}")).JsonOf();
+
+        var results = json.GetProperty("results").EnumerateArray().ToDictionary(r => r.Text("submission_id"));
+        Assert.Equal([(2, 3)], Ranges(results["a"].GetProperty("matched_lines")));
+        Assert.Equal([(5, 6)], Ranges(results["b"].GetProperty("matched_lines")));
+    }
+
+    [Fact]
+    public async Task AiFailure_KeepsLayer1Lines()
+    {
+        var scan = await RunAsync(swapped: false, success: false);
+
+        var json = await (await Factory().Client().GetAsync($"{Data.Base}/scans/{scan.PublicId}")).JsonOf();
+
+        Assert.All(json.GetProperty("results").EnumerateArray(), r =>
+        {
+            var lines = Ranges(r.GetProperty("matched_lines"));
+            Assert.NotEmpty(lines);
+            Assert.DoesNotContain((AiLine(r.Text("submission_id")).FromLine, AiLine(r.Text("submission_id")).ToLine), lines);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FullReport_OpensApiScan_AndRawAiAnswerMatchesPairOrder(bool swapped)
+    {
+        var scan = await RunAsync(swapped);
+
+        var json = await (await Factory().Client().GetAsync($"{Data.Base}/analyze/{scan.PublicId}?min_similarity=0")).JsonOf();
+
+        var pair = Assert.Single(json.GetProperty("pairs").EnumerateArray());
+        using var raw = JsonDocument.Parse(pair.Text("ai_explanation"));
+        LineRange a = AiLine(pair.Text("submission_a")), b = AiLine(pair.Text("submission_b"));
+        Assert.Equal([(a.FromLine, a.ToLine)], Ranges(raw.RootElement.GetProperty("matched_lines")));
+        Assert.Equal([(b.FromLine, b.ToLine)], Ranges(raw.RootElement.GetProperty("matched_lines_b")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Compare_ReturnsAiLines_InRequestedOrder(bool swapped)
+    {
+        var scan = await RunAsync(swapped);
+
+        var json = await (await Factory().Client().GetAsync($"{Data.Base}/analyze/{scan.PublicId}/compare?a=a&b=b")).JsonOf();
+
+        Assert.Equal([(2, 3)], Ranges(json.GetProperty("a").GetProperty("ai_lines")));
+        Assert.Equal([(5, 6)], Ranges(json.GetProperty("b").GetProperty("ai_lines")));
     }
 }
 
