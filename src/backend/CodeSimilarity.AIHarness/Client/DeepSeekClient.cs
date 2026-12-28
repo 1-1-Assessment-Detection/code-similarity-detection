@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -63,11 +64,26 @@ public class DeepSeekClient
         {
             Model = _options.Model,
             Temperature = _options.Temperature,
+            ReasoningEffort = _options.ReasoningEffort,
             Messages = messages,
             Tools = tools is { Count: > 0 } ? tools : null,
             ResponseFormat = jsonOutput ? new ResponseFormat("json_object") : null
         };
 
+        for (var retry = 0; ; retry++)
+        {
+            try { return await SendAsync(request, cancellationToken); }
+            // StatusCode null = đứt kết nối, chưa nhận được câu trả lời
+            catch (HttpRequestException ex) when (retry < _options.BusyRetryDelays.Count
+                && ex.StatusCode is null or HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+            {
+                await Task.Delay(_options.BusyRetryDelays[retry], cancellationToken);
+            }
+        }
+    }
+
+    private async Task<ChatCompletion> SendAsync(ChatRequest request, CancellationToken cancellationToken)
+    {
         // Mọi lời gọi AI đều đi qua đây, nên đo ở đây là đủ (request lỗi hoặc hết giờ vẫn được tính)
         var watch = Stopwatch.StartNew();
         Usage? usage = null;
@@ -77,7 +93,7 @@ public class DeepSeekClient
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}");
+                throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}", null, response.StatusCode);
             }
 
             var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
@@ -99,6 +115,10 @@ public class DeepSeekClient
         [JsonPropertyName("model")] public string Model { get; set; } = "";
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
         [JsonPropertyName("messages")] public IReadOnlyList<ChatMessage> Messages { get; set; } = [];
+
+        [JsonPropertyName("reasoning_effort")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ReasoningEffort { get; set; }
 
         // Chờ một khối JSON; 9router mặc định trả từng mẩu nếu không ghi rõ
         [JsonPropertyName("stream")] public bool Stream => false;

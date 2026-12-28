@@ -66,4 +66,49 @@ public class DeepSeekOptionsTests
 
         Assert.Equal(0.5, options.Temperature);
     }
+
+    [Theory]
+    [InlineData(null, AiPairWorkers.DefaultWorkers)]
+    [InlineData("3", 3)]
+    public void Workers_FromConfiguration_OrDefault(string? configured, int expected)
+    {
+        var options = DeepSeekOptions.FromConfiguration(Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Workers", configured!)))!;
+
+        Assert.Equal(expected, options.Workers);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("low", "low")]
+    [InlineData("medium", "medium")]
+    [InlineData("HIGH", "high")]
+    public void ReasoningEffort_FromConfiguration_OrNotSet(string? configured, string? expected)
+    {
+        var options = DeepSeekOptions.FromConfiguration(
+            Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("ReasoningEffort", configured!)))!;
+
+        Assert.Equal(expected, options.ReasoningEffort);
+    }
+
+    // Gõ sai thì báo ngay lúc khởi động, không để từng cặp chấm lỗi
+    [Fact]
+    public void InvalidReasoningEffort_Throws()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => DeepSeekOptions.FromConfiguration(
+            Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("ReasoningEffort", "hgih"))));
+
+        Assert.Contains("AIProvider:ReasoningEffort", error.Message);
+        Assert.Contains("hgih", error.Message);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("sáu")]
+    public void InvalidWorkers_Throws(string configured)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => DeepSeekOptions.FromConfiguration(
+            Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Workers", configured))));
+
+        Assert.Contains("AIProvider:Workers", error.Message);
+    }
 }

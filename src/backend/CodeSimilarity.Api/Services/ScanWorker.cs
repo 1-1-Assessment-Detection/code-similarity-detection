@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
@@ -103,8 +104,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         }
 
         // Cặp vùng xám: nhờ AI xem lại, AI lỗi thì giữ kết quả theo điểm
-        var checker = sp.GetRequiredService<IPairChecker>();
-        foreach (var request in output.AiCandidates)
+        var toCheck = output.AiCandidates.Select(request =>
         {
             var match = pairs.First(x => (x.Pair.NameA == request.NameA && x.Pair.NameB == request.NameB)).Match;
             // DB có thể đảo A/B của cặp: hỏi AI theo đúng thứ tự trong DB để câu trả lời khớp với cặp đã lưu
@@ -113,8 +113,9 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
                 NameA = request.NameB, NameB = request.NameA, CodeA = request.CodeB, CodeB = request.CodeA,
                 SegmentsA = request.SegmentsB, SegmentsB = request.SegmentsA,
             };
-            await CheckPairAsync(db, checker, ordered, match, ct);
-        }
+            return (Request: ordered, Match: match);
+        }).ToList();
+        await foreach (var _ in CheckPairsAsync(sp, db, toCheck, ct)) { }
         db.PairMatches.AddRange(pairs.Select(x => x.Match));
 
         scan.PipelineConfig = JsonSerializer.Serialize(new
@@ -133,41 +134,47 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
     {
         var pending = await db.PairMatches.Where(p => p.ScanId == scan.Id && p.AiStatus == AiStatus.Pending)
             .OrderByDescending(p => p.Layer1Score).ToListAsync(ct);
-        var checker = sp.GetRequiredService<IPairChecker>();
         var subs = scan.Submissions.ToDictionary(s => s.Id);
         // Code gốc cả lớp, tạo một lần cho cả lượt quét, để AI đếm một đoạn code có ở bao nhiêu bài
         var classSubmissions = scan.Submissions.Select(s => new SessionSubmission(s.ExternalId, s.SourceCode)).ToList();
-        foreach (var match in pending)
+        var toCheck = pending.Select(match => (Request: AnalysisController.ToCheckRequest(scan, match,
+            subs[match.SubmissionAId], subs[match.SubmissionBId], classSubmissions), Match: match)).ToList();
+
+        // Đo chung cả lượt: các cặp chấm cùng lúc nên số liệu lưu sau mỗi cặp gồm cả phần đã gọi của cặp đang chấm
+        using var aiMeter = AiUsageMeter.Start();
+        var configBefore = scan.PipelineConfig;
+        await foreach (var match in CheckPairsAsync(sp, db, toCheck, ct))
         {
-            using var aiMeter = AiUsageMeter.Start();
-            var request = AnalysisController.ToCheckRequest(scan, match, subs[match.SubmissionAId], subs[match.SubmissionBId],
-                classSubmissions);
-            await CheckPairAsync(db, checker, request, match, ct);
             match.UpdatedAt = DateTimeOffset.UtcNow;
-            scan.PipelineConfig = AddAiUsage(scan.PipelineConfig, aiMeter.Summary);
+            scan.PipelineConfig = AddAiUsage(configBefore, aiMeter.Summary);
             await db.SaveChangesAsync(ct);
         }
     }
 
-    // Nhờ AI chấm một cặp; AI lỗi thì cặp đó mang trạng thái failed và giữ nguyên kết quả đang có
-    private async Task CheckPairAsync(AppDbContext db, IPairChecker checker, PairCheckRequest request, PairMatch match,
-        CancellationToken ct)
+    // Giao cả danh sách cho các worker AI chấm cùng lúc; kết quả ghi vào từng cặp lần lượt vì DbContext không dùng song song được.
+    // AI lỗi thì cặp đó mang trạng thái failed và giữ nguyên kết quả đang có.
+    private async IAsyncEnumerable<PairMatch> CheckPairsAsync(IServiceProvider sp, AppDbContext db,
+        IReadOnlyList<(PairCheckRequest Request, PairMatch Match)> pairs, [EnumeratorCancellation] CancellationToken ct)
     {
-        match.AiStatus = AiStatus.Failed;
-        try
+        var workers = sp.GetService<DeepSeekOptions>()?.Workers ?? AiPairWorkers.DefaultWorkers;
+        var outcomes = AiPairWorkers.CheckAllAsync(sp.GetRequiredService<IPairChecker>(),
+            pairs.Select(p => p.Request).ToList(), workers, ct);
+        await foreach (var (index, result, error) in outcomes)
         {
-            var result = await checker.CheckAsync(request, ct);
+            var (request, match) = pairs[index];
+            match.AiStatus = result?.Success == true ? AiStatus.Done : AiStatus.Failed;
+            if (error != null)
+                logger.LogWarning("AI kiểm tra cặp {A}/{B} lỗi: {Message}", request.NameA, request.NameB, error.Message);
+
             // Lưu cả lượt thất bại, để còn biết AI trả gì và tốn bao nhiêu token
-            db.AiAttempts.AddRange((result.AttemptLogs ?? []).Select(log => ToAttempt(log, match.Id)));
-            if (!result.Success) return;
-            match.AiStatus = AiStatus.Done;
-            match.RiskLevel = Enum.TryParse<Models.RiskLevel>(result.RiskLevel, true, out var risk) ? risk : match.RiskLevel;
-            match.AiExplanation = result.Explanation;
-            AnalysisController.SetAiLines(match, result.MatchedLinesA, result.MatchedLinesB);
-        }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
-        {
-            logger.LogWarning("AI kiểm tra cặp {A}/{B} lỗi: {Message}", request.NameA, request.NameB, ex.Message);
+            db.AiAttempts.AddRange((result?.AttemptLogs ?? []).Select(log => ToAttempt(log, match.Id)));
+            if (result?.Success == true)
+            {
+                match.RiskLevel = Enum.TryParse<Models.RiskLevel>(result.RiskLevel, true, out var risk) ? risk : match.RiskLevel;
+                match.AiExplanation = result.Explanation;
+                AnalysisController.SetAiLines(match, result.MatchedLinesA, result.MatchedLinesB);
+            }
+            yield return match;
         }
     }
 

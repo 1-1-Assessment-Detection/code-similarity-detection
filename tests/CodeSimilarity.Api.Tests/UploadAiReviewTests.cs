@@ -61,6 +61,58 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal(2, await ctx.AiAttempts.CountAsync());
     }
 
+    // Một cặp chấm lâu không chặn các cặp khác: cặp xong hiện ngay, cặp chưa xong vẫn là "pending"
+    [Fact]
+    public async Task FinishedPairs_AreSavedWhileASlowPairIsStillRunning()
+    {
+        var slow = new TaskCompletionSource();
+        var arrived = 0;
+        var checker = new StubChecker(async (_, ct) =>
+        {
+            if (Interlocked.Increment(ref arrived) == 1) await slow.Task.WaitAsync(ct);
+            return new PairCheckResult(true, "low", [], [], "AI nói", "v4", 1);
+        });
+        var client = AiFactory(checker, runWorker: true).Client();
+        var zip = Data.Zip(("a.py", Data.Sum), ("b.py", Data.SumPlus), ("c.py", Data.SumPlus + "\nprint(1, 2, 3)\n"));
+        var created = await (await client.PostAsync($"{Data.Base}/analyze", Data.Upload(zip))).JsonOf();
+        Assert.Equal(3, created.GetProperty("ai_pending").GetInt32());
+
+        JsonElement result = default;
+        try
+        {
+            await Data.WaitUntilAsync(async () =>
+            {
+                result = await (await client.GetAsync($"{Data.Base}/analyze/{created.Text("scan_id")}")).JsonOf();
+                return result.GetProperty("ai_pending").GetInt32() == 1;
+            }, "hai cặp nhanh đã lưu", seconds: 10);
+        }
+        finally { slow.SetResult(); }
+
+        Assert.Equal(["done", "done", "pending"], result.GetProperty("pairs").EnumerateArray().Select(p => p.Text("ai_status")).Order());
+        await WaitForAiAsync(client, created.Text("scan_id"));
+    }
+
+    [Fact]
+    public async Task AiUsageOfAllParallelPairs_IsAddedToTheScan()
+    {
+        var ai = new StubAi(_ => Task.FromResult(StubAi.Content(
+            """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Hai bài chỉ giống ở phần quen thuộc."}""")));
+        var client = Factory(runWorker: true, aiKey: "test-ai-key", services: s =>
+        {
+            s.AddHttpClient<DeepSeekClient>().ConfigurePrimaryHttpMessageHandler(() => ai);
+            s.AddSingleton(WorkerData.SelectAll);
+        }).Client();
+        var zip = Data.Zip(("a.py", Data.Sum), ("b.py", Data.SumPlus), ("c.py", Data.SumPlus + "\nprint(1, 2, 3)\n"));
+
+        var created = await (await client.PostAsync($"{Data.Base}/analyze", Data.Upload(zip))).JsonOf();
+        await WaitForAiAsync(client, created.Text("scan_id"));
+        // API đọc phiên quét trước, các cặp sau: đọc lại một lần để chắc chắn thấy số liệu sau cặp cuối
+        var result = await (await client.GetAsync($"{Data.Base}/analyze/{created.Text("scan_id")}")).JsonOf();
+
+        Assert.True(ai.Calls >= 3);
+        Assert.Equal(ai.Calls, result.GetProperty("ai_usage").GetProperty("request_count").GetInt32());
+    }
+
     [Fact]
     public async Task AiError_MarksPairFailed_AndKeepsScanDone()
     {

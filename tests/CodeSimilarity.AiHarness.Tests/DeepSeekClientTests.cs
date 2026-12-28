@@ -82,6 +82,65 @@ public class DeepSeekClientTests
         await Assert.ThrowsAsync<HttpRequestException>(() => fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]));
     }
 
+    // Nhiều worker cùng gọi: 9router báo bận thì chờ rồi gửi lại, không bỏ luôn cặp đang chấm
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.TooManyRequests)]
+    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable)]
+    public async Task CompleteAsync_WhenBusy_WaitsAndSendsAgain(System.Net.HttpStatusCode busy)
+    {
+        var fake = new FakeDeepSeek { BusyRetryDelays = [TimeSpan.Zero, TimeSpan.Zero] }.Fail(busy).Fail(busy).Reply("ok");
+        using var meter = AiUsageMeter.Start();
+
+        var completion = await fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.Equal("ok", completion.Message.Content);
+        Assert.Equal(3, meter.Summary.RequestCount);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_WhenConnectionDrops_WaitsAndSendsAgain()
+    {
+        var fake = new FakeDeepSeek { BusyRetryDelays = [TimeSpan.Zero, TimeSpan.Zero] }.Disconnect().DisconnectWhileReplying().Reply("ok");
+        using var meter = AiUsageMeter.Start();
+
+        var completion = await fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.Equal("ok", completion.Message.Content);
+        Assert.Equal(3, meter.Summary.RequestCount);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_StillDisconnectedAfterAllRetries_Throws()
+    {
+        var fake = new FakeDeepSeek { BusyRetryDelays = [TimeSpan.Zero] }.Disconnect().Disconnect();
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]));
+
+        Assert.Equal(2, fake.Requests.Count);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_StillBusyAfterAllRetries_Throws()
+    {
+        var fake = new FakeDeepSeek { BusyRetryDelays = [TimeSpan.Zero] }
+            .Fail(System.Net.HttpStatusCode.TooManyRequests).Fail(System.Net.HttpStatusCode.TooManyRequests);
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]));
+
+        Assert.Contains("429", error.Message);
+        Assert.Equal(2, fake.Requests.Count);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_OtherErrors_AreNotSentAgain()
+    {
+        var fake = new FakeDeepSeek { BusyRetryDelays = [TimeSpan.Zero] }.Fail(System.Net.HttpStatusCode.Unauthorized).Reply("ok");
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]));
+
+        Assert.Single(fake.Requests);
+    }
+
     // 9router (và các dịch vụ chuẩn OpenAI khác) nhận ở "<địa chỉ>/v1/chat/completions"
     [Theory]
     [InlineData(null, "https://ai.test/v1/chat/completions")]
@@ -93,6 +152,25 @@ public class DeepSeekClientTests
         await fake.CreateClient(baseUrl).CompleteAsync([ChatMessage.User("hi")]);
 
         Assert.Equal(expected, fake.Urls.Single().ToString());
+    }
+
+    [Fact]
+    public async Task CompleteAsync_SendsConfiguredReasoningEffort()
+    {
+        var fake = new FakeDeepSeek { ReasoningEffort = "medium" }.Reply("ok");
+        await fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.Equal("medium", fake.Requests.Single().RootElement.GetProperty("reasoning_effort").GetString());
+    }
+
+    // Không cấu hình thì model dùng mức mặc định của nó; gửi giá trị rỗng có thể bị dịch vụ từ chối
+    [Fact]
+    public async Task CompleteAsync_WithoutReasoningEffort_DoesNotSendTheField()
+    {
+        var fake = new FakeDeepSeek().Reply("ok");
+        await fake.CreateClient().CompleteAsync([ChatMessage.User("hi")]);
+
+        Assert.False(fake.Requests.Single().RootElement.TryGetProperty("reasoning_effort", out _));
     }
 
     // 9router mặc định trả từng mẩu nếu không ghi "stream": false, còn client chờ một khối JSON
