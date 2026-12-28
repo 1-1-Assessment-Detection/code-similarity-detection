@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -72,13 +73,16 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         var db = sp.GetRequiredService<AppDbContext>();
 
         var scan = await db.Scans.Include(s => s.Submissions).FirstOrDefaultAsync(s => s.Id == scanId, ct);
-        if (scan == null) return;
+        if (scan == null || (scan.Source != ScanSource.Upload && scan.Status == Models.ScanStatus.Done)) return;
+
+        var watch = Stopwatch.StartNew();
+        logger.LogInformation("Bắt đầu lượt quét {PublicId} ({ScanId}, {Source}): {Submissions} bài",
+            scan.PublicId, scan.Id, scan.Source, scan.Submissions.Count);
         if (scan.Source == ScanSource.Upload)
         {
-            await CheckPendingPairsAsync(sp, db, scan, ct);
+            await CheckPendingPairsAsync(sp, db, scan, watch, ct);
             return;
         }
-        if (scan.Status == Models.ScanStatus.Done) return;
 
         scan.StartedAt = DateTimeOffset.UtcNow;
         var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
@@ -115,7 +119,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             };
             return (Request: ordered, Match: match);
         }).ToList();
-        await foreach (var _ in CheckPairsAsync(sp, db, toCheck, ct)) { }
+        await foreach (var _ in CheckPairsAsync(sp, db, scan, toCheck, ct)) { }
         db.PairMatches.AddRange(pairs.Select(x => x.Match));
 
         scan.PipelineConfig = JsonSerializer.Serialize(new
@@ -127,10 +131,18 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
+        LogFinished(scan, toCheck.Select(p => p.Match), aiMeter.Summary, watch);
+    }
+
+    private void LogFinished(Scan scan, IEnumerable<PairMatch> checkedPairs, AiUsageSummary usage, Stopwatch watch)
+    {
+        var done = checkedPairs.ToLookup(p => p.AiStatus == AiStatus.Done);
+        logger.LogInformation("Xong lượt quét {PublicId}: {Seconds} giây, AI chấm được {Done} cặp, lỗi {Failed} cặp, {Calls} lượt gọi AI, {Tokens} token",
+            scan.PublicId, (int)watch.Elapsed.TotalSeconds, done[true].Count(), done[false].Count(), usage.RequestCount, usage.TotalTokens);
     }
 
     // Lưu sau từng cặp để giao diện thấy kết quả dần, và khởi động lại thì không chấm lại cặp đã xong
-    private async Task CheckPendingPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan, CancellationToken ct)
+    private async Task CheckPendingPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan, Stopwatch watch, CancellationToken ct)
     {
         var pending = await db.PairMatches.Where(p => p.ScanId == scan.Id && p.AiStatus == AiStatus.Pending)
             .OrderByDescending(p => p.Layer1Score).ToListAsync(ct);
@@ -143,17 +155,18 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         // Đo chung cả lượt: các cặp chấm cùng lúc nên số liệu lưu sau mỗi cặp gồm cả phần đã gọi của cặp đang chấm
         using var aiMeter = AiUsageMeter.Start();
         var configBefore = scan.PipelineConfig;
-        await foreach (var match in CheckPairsAsync(sp, db, toCheck, ct))
+        await foreach (var match in CheckPairsAsync(sp, db, scan, toCheck, ct))
         {
             match.UpdatedAt = DateTimeOffset.UtcNow;
             scan.PipelineConfig = AddAiUsage(configBefore, aiMeter.Summary);
             await db.SaveChangesAsync(ct);
         }
+        LogFinished(scan, pending, aiMeter.Summary, watch);
     }
 
     // Giao cả danh sách cho các worker AI chấm cùng lúc; kết quả ghi vào từng cặp lần lượt vì DbContext không dùng song song được.
     // AI lỗi thì cặp đó mang trạng thái failed và giữ nguyên kết quả đang có.
-    private async IAsyncEnumerable<PairMatch> CheckPairsAsync(IServiceProvider sp, AppDbContext db,
+    private async IAsyncEnumerable<PairMatch> CheckPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan,
         IReadOnlyList<(PairCheckRequest Request, PairMatch Match)> pairs, [EnumeratorCancellation] CancellationToken ct)
     {
         var workers = sp.GetService<DeepSeekOptions>()?.Workers ?? AiPairWorkers.DefaultWorkers;
@@ -161,10 +174,11 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             pairs.Select(p => p.Request).ToList(), workers, ct);
         await foreach (var (index, result, error) in outcomes)
         {
-            var (request, match) = pairs[index];
+            var match = pairs[index].Match;
             match.AiStatus = result?.Success == true ? AiStatus.Done : AiStatus.Failed;
-            if (error != null)
-                logger.LogWarning("AI kiểm tra cặp {A}/{B} lỗi: {Message}", request.NameA, request.NameB, error.Message);
+            // Ghi mã cặp thay cho tên bài (thường là mã sinh viên); chi tiết đầy đủ nằm trong bảng ai_attempts
+            if (match.AiStatus == AiStatus.Failed)
+                logger.LogWarning("AI chấm lỗi cặp {PairId} của {PublicId}: {Reason}", match.Id, scan.PublicId, Short(error?.Message ?? result?.Error));
 
             // Lưu cả lượt thất bại, để còn biết AI trả gì và tốn bao nhiêu token
             db.AiAttempts.AddRange((result?.AttemptLogs ?? []).Select(log => ToAttempt(log, match.Id)));
@@ -237,6 +251,13 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
     };
 
     // PostgreSQL không lưu được ký tự NUL; AI trả về ký tự này thì cả scan sẽ không ghi được
+    // Lý do có thể kèm nguyên văn câu trả lời của dịch vụ AI: chỉ giữ một dòng, 300 ký tự
+    private static string? Short(string? text)
+    {
+        var line = text?.ReplaceLineEndings(" ");
+        return line?.Length > 300 ? line[..300] + "..." : line;
+    }
+
     [return: NotNullIfNotNull(nameof(text))]
     private static string? Clean(string? text) => text?.Replace("\0", "");
 

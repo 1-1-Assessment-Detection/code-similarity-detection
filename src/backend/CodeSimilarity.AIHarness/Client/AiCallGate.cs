@@ -23,6 +23,9 @@ public sealed class AiCallGate(int max)
     /// <summary>Số lượt được gọi cùng lúc hiện tại.</summary>
     public int Limit { get { lock (_lock) return _limit; } }
 
+    /// <summary>Gọi khi AI báo bận (kể cả lúc đã ở mức thấp nhất) hoặc khi tăng mức: (mức cũ, mức mới). Dùng để ghi log.</summary>
+    public Action<int, int>? LimitChanged { get; set; }
+
     /// <summary>Chờ tới lượt. Gọi xong phải trả chỗ bằng <see cref="Exit"/> với số vừa nhận được.</summary>
     public async Task<int> EnterAsync(CancellationToken cancellationToken = default)
     {
@@ -43,8 +46,10 @@ public sealed class AiCallGate(int max)
 
     public void Exit(int round, AiCallOutcome outcome)
     {
+        (int From, int To)? change = null;
         lock (_lock)
         {
+            var before = _limit;
             _running--;
             // Lượt gọi từ trước lần giảm gần nhất không tính: nhiều lượt cùng bị báo bận chỉ là một lần quá tải
             if (round == _round)
@@ -55,17 +60,20 @@ public sealed class AiCallGate(int max)
                     _limit = Math.Max(1, _limit / 2);
                     _successes = 0;
                     _round++;
+                    change = (before, _limit);
                 }
                 else if (outcome == AiCallOutcome.Ok && _limit < _max && ++_successes >= SuccessesToGrow) 
                 // tăng số chỗ cùng lúc lên 1, nhưng không quá mức tối đa là _max, và phải có SuccessesToGrow lượt thành công liên tiếp
                 {
                     _limit++;
                     _successes = 0;
+                    change = (before, _limit);
                 }
             }
             // Lượt chờ đã bị hủy thì bỏ qua, không tính là đang chạy
             while (_running < _limit && _waiting.TryDequeue(out var turn))
                 if (turn.TrySetResult(_round)) _running++;
         }
+        if (change is { } c) LimitChanged?.Invoke(c.From, c.To);
     }
 }

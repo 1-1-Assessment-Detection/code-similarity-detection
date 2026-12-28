@@ -116,6 +116,20 @@ public class AiCallGateTests
         await next.WaitAsync(Deadline);
     }
 
+    [Fact]
+    public async Task LimitChanged_ReportsEachChange_AndBusyAtTheLowestLimit()
+    {
+        var gate = new AiCallGate(2);
+        var changes = new List<(int From, int To)>();
+        gate.LimitChanged = (from, to) => changes.Add((from, to));
+
+        foreach (var round in await EnterAsync(gate, 2)) gate.Exit(round, AiCallOutcome.Busy);
+        await BusyAsync(gate);
+        await SucceedAsync(gate, AiCallGate.SuccessesToGrow * 2);
+
+        Assert.Equal([(2, 1), (1, 1), (1, 2)], changes);
+    }
+
     private sealed class Server(Func<int, Task<HttpStatusCode>> reply) : HttpMessageHandler
     {
         private int _count, _running;

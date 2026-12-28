@@ -152,8 +152,20 @@ public class Program
         // Kiểm tra kết nối DB lúc khởi động
         CheckDatabase(app);
         CheckStorage(app);
+        LogAiGate(app);
 
         app.Run();
+    }
+
+    // Log từng request HTTP đã tắt trong appsettings, nên AI báo bận phải ghi riêng
+    private static void LogAiGate(WebApplication app)
+    {
+        if (app.Services.GetService<DeepSeekOptions>() is not { } ai) return;
+        ai.Gate.LimitChanged = (from, to) =>
+        {
+            if (to > from) app.Logger.LogInformation("AI đã ổn: số lượt gọi cùng lúc {From} -> {To}", from, to);
+            else app.Logger.LogWarning("AI báo bận: số lượt gọi cùng lúc {From} -> {To}", from, to);
+        };
     }
 
     private static void CheckStorage(WebApplication app)

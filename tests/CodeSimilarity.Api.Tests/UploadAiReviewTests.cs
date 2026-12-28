@@ -127,6 +127,18 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task Upload_LogsStartAndSummary()
+    {
+        var factory = AiFactory(StubChecker.Returns(true), runWorker: true);
+
+        var id = (await UploadAsync(factory.Client())).Text("scan_id");
+
+        await Data.WaitUntilAsync(() => Task.FromResult(factory.Logs.Contains($"Xong lượt quét {id}: ")), "log xong lượt quét");
+        Assert.True(factory.Logs.Contains($"Bắt đầu lượt quét {id} ("));
+        Assert.True(factory.Logs.Contains("AI chấm được 1 cặp, lỗi 0 cặp"));
+    }
+
+    [Fact]
     public async Task PendingPairs_AreCheckedAfterRestart()
     {
         var checker = StubChecker.Returns(true);
