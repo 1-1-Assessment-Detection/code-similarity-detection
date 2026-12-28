@@ -1,0 +1,92 @@
+.container {
+  container: top-bar / inline-size;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  height: var(--size-topbar);
+  padding-inline: var(--space-8);
+  border-bottom: var(--border-thin) solid var(--color-line-base);
+  background: var(--color-board-base);
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.divided {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.divided::after {
+  width: var(--border-thin);
+  height: var(--space-6);
+  background: var(--color-board-line);
+  content: '';
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1h) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-board-text);
+  font: var(--text-label-strong);
+  white-space: nowrap;
+}
+
+.accountActive {
+  background: var(--color-board-raised);
+  color: var(--color-primary-base);
+}
+
+.right .menu {
+  display: none;
+}
+
+/* Dưới mức này thanh đầy đủ không còn đủ chỗ. */
+@container top-bar (width < 768px) {
+  .bar {
+    padding-inline: var(--space-4) var(--space-2);
+  }
+
+  .right {
+    gap: var(--space-2);
+  }
+
+  .wide,
+  .accountName {
+    display: none;
+  }
+
+  .account,
+  .accountActive {
+    padding: 0;
+    border-radius: var(--radius-full);
+    background: none;
+  }
+
+  .right .menu {
+    display: grid;
+  }
+}

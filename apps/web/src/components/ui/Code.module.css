@@ -1,0 +1,55 @@
+/* Các dòng này đặt trên nền tối graphite/base. */
+.line,
+.diff {
+  display: flex;
+  color: var(--color-graphite-ink);
+  font: var(--text-code);
+  white-space: pre;
+}
+
+.line {
+  gap: var(--space-3);
+}
+
+.diff {
+  gap: var(--space-2);
+  padding-inline-end: var(--space-2);
+}
+
+.number {
+  flex-shrink: 0;
+  width: var(--size-control-icon);
+  color: var(--color-graphite-muted);
+  text-align: end;
+  user-select: none;
+}
+
+.code {
+  padding-inline: var(--space-1);
+  font: inherit;
+}
+
+.diffCode {
+  font: inherit;
+}
+
+.sign {
+  flex-shrink: 0;
+  width: var(--space-2h);
+}
+
+.matched {
+  background: var(--color-graphite-match);
+}
+
+.matched .number {
+  color: inherit;
+}
+
+.removed {
+  background: var(--color-graphite-removed);
+}
+
+.added {
+  background: var(--color-graphite-added);
+}

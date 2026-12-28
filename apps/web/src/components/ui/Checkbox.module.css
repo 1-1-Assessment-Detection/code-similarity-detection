@@ -1,0 +1,42 @@
+.row {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control-sm);
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+}
+
+/* Khoảng cách nằm trong nhãn để bấm vào đó cũng chọn được. */
+.row label {
+  flex: 1;
+  padding-inline-start: var(--space-3);
+  cursor: pointer;
+}
+
+.box {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-checkbox);
+  height: var(--size-checkbox);
+  border: var(--border-checkbox) solid var(--color-line-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-primary-on);
+}
+
+.box[data-state='checked'] {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-base);
+}
+
+.box:focus-visible,
+.box[data-force='focus'] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}
+
+/* Ô đã chọn cùng màu với viền focus, nên đẩy viền ra ngoài cho thấy được. */
+.box[data-state='checked']:focus-visible {
+  outline-offset: var(--focus-offset-outside);
+}

@@ -1,0 +1,185 @@
+.card {
+  container: history / inline-size;
+  overflow: hidden;
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+}
+
+.title {
+  padding: var(--space-4);
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+}
+
+.guest {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-subtle);
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.guest a {
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.guest a:hover {
+  text-decoration: underline;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.content > :only-child {
+  min-height: var(--size-history-body);
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.list {
+  overflow-y: auto;
+  max-height: var(--size-history-list);
+}
+
+.list::-webkit-scrollbar {
+  width: var(--space-1h);
+}
+
+.list::-webkit-scrollbar-thumb {
+  border-right: var(--space-half) solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-scrollbar) padding-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .list {
+    scrollbar-color: var(--color-scrollbar) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* Trên điện thoại cả trang cuộn, danh sách không cuộn riêng. */
+@container history (width < 480px) {
+  .list {
+    max-height: none;
+  }
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2h) var(--space-2) var(--space-2h) var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.row:hover,
+.row[data-force='hover'] {
+  background: var(--color-bg-subtle);
+}
+
+.row:hover .name,
+.row[data-force='hover'] .name {
+  color: var(--color-primary-base);
+}
+
+.row:has(.name:focus-visible),
+.row[data-force='focus'] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kéo vùng bấm của tên ra cả dòng. */
+.name::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.name:focus-visible {
+  outline: none;
+}
+
+.time {
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.content > .loading {
+  min-height: var(--size-history-loading);
+}
+
+.skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+.skeleton + .skeleton {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.skeletonText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skeleton span {
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-3);
+}
+
+.boneName {
+  width: var(--size-bone-name);
+  height: var(--space-3h);
+}
+
+.boneTime {
+  width: var(--size-bone-time);
+  height: var(--space-3);
+}
+
+.skeleton .boneChip {
+  width: var(--size-bone-chip);
+  height: var(--space-6);
+  border-radius: var(--radius-control);
+}
+
+.boneAction {
+  width: var(--size-bone-action);
+  height: var(--size-bone-action);
+  margin: calc((var(--size-control-icon) - var(--size-bone-action)) / 2);
+}
