@@ -1,0 +1,12 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS cho tên miền trong biến DOMAIN
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy api:8080 {
+		transport http {
+			response_header_timeout 300s
+		}
+	}
+}
