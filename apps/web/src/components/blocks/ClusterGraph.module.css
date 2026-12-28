@@ -1,0 +1,124 @@
+.graph {
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas {
+  overflow-y: auto;
+  max-height: var(--size-graph);
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.hull {
+  fill: var(--color-bg-subtle);
+  stroke: var(--color-bg-subtle);
+  stroke-linejoin: round;
+}
+
+.critical,
+.high,
+.review,
+.low {
+  stroke: var(--color-risk-review);
+  stroke-width: 2;
+}
+
+.high {
+  stroke: var(--color-risk-high);
+  stroke-width: 3.5;
+}
+
+.critical {
+  stroke: var(--color-risk-critical);
+  stroke-width: 5;
+}
+
+.scoreBox {
+  fill: var(--color-bg-surface);
+  rx: var(--radius-sm);
+}
+
+.score,
+.node text {
+  fill: var(--color-ink-strong);
+  font: var(--text-caption-strong);
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.node circle {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-line-control);
+  stroke-width: 1.5;
+}
+
+.node[role='button'] {
+  cursor: pointer;
+}
+
+.node[role='button']:hover circle {
+  stroke: var(--color-primary-base);
+}
+
+.node:focus-visible {
+  outline: none;
+}
+
+.node:focus-visible circle {
+  stroke: var(--color-primary-base);
+  stroke-width: 4;
+}
+
+.selected circle {
+  fill: var(--color-primary-base);
+  stroke: var(--color-primary-base);
+}
+
+.selected text {
+  fill: var(--color-primary-on);
+}
+
+.node.outside text {
+  fill: var(--color-ink-strong);
+  paint-order: stroke;
+  stroke: var(--color-bg-surface);
+  stroke-width: 4;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-2h) var(--space-6);
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1h) var(--space-3);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-control);
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.pause:hover {
+  background: var(--color-bg-subtle);
+}
+
+.compact {
+  gap: var(--space-3);
+}
+
+.compact .controls {
+  padding: 0;
+  border: 0;
+}

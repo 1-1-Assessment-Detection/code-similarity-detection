@@ -1,0 +1,36 @@
+.slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--space-5);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-line-base);
+}
+
+.range {
+  position: absolute;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary-base);
+}
+
+.thumb {
+  display: block;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-base);
+}
+
+.thumb:hover {
+  background: var(--color-primary-hover);
+}

@@ -1,0 +1,149 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-20);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  align-self: center;
+  width: 100%;
+  max-width: var(--size-auth-form);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-auth);
+  letter-spacing: var(--tracking-display);
+}
+
+/* Chỉ nhận focus để trình đọc màn hình đọc tiêu đề, không bấm được. */
+.title:focus {
+  outline: none;
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body-lg);
+}
+
+.content,
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.compact {
+  gap: var(--space-4);
+}
+
+.footer {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.link {
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* "Quên mật khẩu?" nằm cùng dòng với nhãn của ô mật khẩu. */
+.password {
+  position: relative;
+}
+
+.forgot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font: var(--text-label-strong);
+}
+
+.google {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+}
+
+.or::before,
+.or::after {
+  flex: 1;
+  height: var(--border-thin);
+  background: var(--color-line-base);
+  content: '';
+}
+
+/* Giữ sẵn chỗ để form không nhảy khi nút của Google hiện ra. */
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: var(--size-control);
+  color-scheme: light;
+}
+
+.googleError {
+  color: var(--color-ink-muted);
+  font: var(--text-body);
+  text-align: center;
+}
+
+@media (width < 600px) {
+  .page {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .title {
+    font: var(--text-title-page);
+  }
+}
+
+.sentTo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-subtle);
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.sentTo strong {
+  min-width: 0;
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.notice:empty {
+  position: absolute;
+}

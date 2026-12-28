@@ -1,0 +1,55 @@
+.steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.done,
+.current {
+  color: var(--color-ink-strong);
+}
+
+.current {
+  font: var(--text-label-strong);
+}
+
+.mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-step);
+  height: var(--size-step);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface);
+  font: var(--text-caption-strong);
+}
+
+.done .mark,
+.current .mark {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-base);
+  color: var(--color-primary-on);
+}
+
+.line {
+  flex: 1;
+  height: var(--border-thin);
+  background: var(--color-line-control);
+}
+
+/* Màn rất hẹp: chỉ hiện chữ của bước đang làm. */
+@media (width < 360px) {
+  .step:not(.current) .name {
+    display: none;
+  }
+}

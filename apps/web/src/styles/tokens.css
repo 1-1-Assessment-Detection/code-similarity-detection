@@ -100,6 +100,8 @@
   --space-3h: 14px;
   --space-5: 20px;
   --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
 
   --border-thin: 1px;
   --border-checkbox: 1.5px;
@@ -141,6 +143,27 @@
   --size-bone-chip: 88px;
   --size-bone-action: 18px;
   --size-history-list: 505px;
+  --size-auth-form: 440px;
+  --size-code-cell: 56px;
+  --size-step: 24px;
+  --size-account-info: 720px;
+  --size-account-label: 180px;
+  --size-settings: 360px;
+  --size-search: 360px;
+  --size-detail-aside: 400px;
+  --size-graph-list: 392px;
+  --size-graph: 660px;
+  --size-minimap: 80px;
+  --size-code-line: 22px;
+  --size-heat-cell: 64px;
+  --size-info-min: 232px;
+  --size-info: 248px;
+  --size-stats-min: 252px;
+  --size-stats: 312px;
+  --size-chart-min: 420px;
+  --size-slider: 112px;
+  --size-chart: 126px;
+  --size-chart-tall: 284px;
 
   --shadow-key: 0 3px 0 0 var(--color-key-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);
   --shadow-key-primary: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);

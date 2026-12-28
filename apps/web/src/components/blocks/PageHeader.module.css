@@ -59,6 +59,13 @@
   font: var(--text-body-lg);
 }
 
+@media (width < 768px) {
+  .lg .title {
+    font: var(--text-title-page);
+    letter-spacing: var(--tracking-title);
+  }
+}
+
 .details {
   display: flex;
   flex-wrap: wrap;

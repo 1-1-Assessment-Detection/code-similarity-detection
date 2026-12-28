@@ -31,4 +31,12 @@
   --text-code-lg: 400 0.875rem/1.25rem var(--font-mono);
   --tracking-display: -0.028em;
   --tracking-title-scan: -0.025em;
+
+  /* Tiêu đề các màn tài khoản, Figma cũng chưa có text style */
+  --text-title-auth: 600 2.5rem/2.875rem var(--font-sans);
+
+  /* Báo cáo kết quả, Figma cũng chưa có text style */
+  --text-title-message: 600 1.5rem/1.8125rem var(--font-sans);
+  --text-score: 600 4rem/4.1875rem var(--font-sans);
+  --text-score-lg: 600 6rem/6.25rem var(--font-sans);
 }
