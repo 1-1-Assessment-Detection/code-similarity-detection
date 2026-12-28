@@ -8,7 +8,7 @@ namespace CodeSimilarity.AIHarness;
 /// ApiKey, BaseUrl (vd. https://9router-dev.up.railway.app/v1), Model, Temperature, ReasoningEffort, Workers.
 /// Code không ghi sẵn địa chỉ; không ghi Model thì dùng combo của nhóm trên 9router.
 /// </summary>
-public class DeepSeekOptions
+public class AiProviderOptions
 {
     /// <summary>Combo model của nhóm trên 9router, dùng khi cấu hình không ghi AIProvider:Model.</summary>
     public const string DefaultModel = "cds-combo";
@@ -43,7 +43,7 @@ public class DeepSeekOptions
     /// Đọc section "AIProvider". Trả về null nếu chưa có khóa (không dùng AI).
     /// Có khóa mà thiếu BaseUrl thì báo lỗi ngay, để cấu hình sai lộ ra lúc khởi động.
     /// </summary>
-    public static DeepSeekOptions? FromConfiguration(IConfiguration section)
+    public static AiProviderOptions? FromConfiguration(IConfiguration section)
     {
         // Tên cũ "DEEPSEEK-API-KEY" vẫn đọc được trong lúc chuyển sang "ApiKey"
         var key = Value(section, "ApiKey") ?? Value(section, "DEEPSEEK-API-KEY");
@@ -51,7 +51,7 @@ public class DeepSeekOptions
 
         var baseUrl = Value(section, "BaseUrl")
                       ?? throw new InvalidOperationException("Đã có khóa AI nhưng thiếu AIProvider:BaseUrl trong cấu hình.");
-        var options = new DeepSeekOptions { ApiKey = key, BaseUrl = baseUrl, Model = Value(section, "Model") ?? DefaultModel };
+        var options = new AiProviderOptions { ApiKey = key, BaseUrl = baseUrl, Model = Value(section, "Model") ?? DefaultModel };
 
         if (Value(section, "Temperature") is { } t) options.Temperature = double.Parse(t, CultureInfo.InvariantCulture);
         if (Value(section, "ReasoningEffort") is { } effort)

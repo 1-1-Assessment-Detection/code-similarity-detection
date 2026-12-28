@@ -150,7 +150,7 @@ public class AiCallGateTests
         }
     }
 
-    private static DeepSeekOptions Options(int workers, params TimeSpan[] retryDelays) =>
+    private static AiProviderOptions Options(int workers, params TimeSpan[] retryDelays) =>
         new() { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m", Workers = workers, BusyRetryDelays = retryDelays };
 
     // Tìm code mẫu và chấm cặp dùng hai client khác nhau nhưng chung cấu hình, nên phải chung một giới hạn
@@ -159,7 +159,7 @@ public class AiCallGateTests
     {
         var server = new Server(async _ => { await Task.Delay(30); return HttpStatusCode.OK; });
         var options = Options(workers: 2);
-        var clients = new[] { new DeepSeekClient(new HttpClient(server), options), new DeepSeekClient(new HttpClient(server), options) };
+        var clients = new[] { new AiProviderClient(new HttpClient(server), options), new AiProviderClient(new HttpClient(server), options) };
 
         await Task.WhenAll(Enumerable.Range(0, 8).Select(i => clients[i % 2].ChatAsync("s", "u"))).WaitAsync(Deadline);
 
@@ -172,7 +172,7 @@ public class AiCallGateTests
     public async Task ClientToldBusy_LowersTheLimit(HttpStatusCode busy)
     {
         var options = Options(workers: 8, TimeSpan.Zero);
-        var client = new DeepSeekClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? busy : HttpStatusCode.OK))), options);
+        var client = new AiProviderClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? busy : HttpStatusCode.OK))), options);
 
         await client.ChatAsync("s", "u").WaitAsync(Deadline);
 
@@ -183,7 +183,7 @@ public class AiCallGateTests
     public async Task ClientFailingForAnotherReason_KeepsTheLimit_AndFreesTheSlot()
     {
         var options = Options(workers: 1);
-        var client = new DeepSeekClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? HttpStatusCode.Unauthorized : HttpStatusCode.OK))), options);
+        var client = new AiProviderClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? HttpStatusCode.Unauthorized : HttpStatusCode.OK))), options);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => client.ChatAsync("s", "u").WaitAsync(Deadline));
 
@@ -196,7 +196,7 @@ public class AiCallGateTests
     public async Task WaitingToRetry_DoesNotHoldASlot()
     {
         var options = Options(workers: 1, TimeSpan.FromMinutes(1));
-        var client = new DeepSeekClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK))), options);
+        var client = new AiProviderClient(new HttpClient(new Server(n => Task.FromResult(n == 1 ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK))), options);
         using var stop = new CancellationTokenSource();
         var waiting = client.ChatAsync("s", "u", cancellationToken: stop.Token);
 

@@ -99,7 +99,7 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
             """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Hai bài chỉ giống ở phần quen thuộc."}""")));
         var client = Factory(runWorker: true, aiKey: "test-ai-key", services: s =>
         {
-            s.AddHttpClient<DeepSeekClient>().ConfigurePrimaryHttpMessageHandler(() => ai);
+            s.AddHttpClient<AiProviderClient>().ConfigurePrimaryHttpMessageHandler(() => ai);
             s.AddSingleton(WorkerData.SelectAll);
         }).Client();
         var zip = Data.Zip(("a.py", Data.Sum), ("b.py", Data.SumPlus), ("c.py", Data.SumPlus + "\nprint(1, 2, 3)\n"));

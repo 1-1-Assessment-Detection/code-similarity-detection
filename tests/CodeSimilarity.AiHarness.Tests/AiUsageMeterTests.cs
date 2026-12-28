@@ -8,7 +8,7 @@ public class AiUsageMeterTests
     [Fact]
     public async Task CountsRequestsAndTokens_IncludingFailedRequest()
     {
-        var client = new FakeDeepSeek()
+        var client = new FakeAiProvider()
             .Reply("a", promptTokens: 100, completionTokens: 20)
             .Reply("b", promptTokens: 50, completionTokens: 10)
             .Fail(HttpStatusCode.InternalServerError)
@@ -29,7 +29,7 @@ public class AiUsageMeterTests
     {
         async Task<AiUsageSummary> Scan(int requests)
         {
-            var fake = new FakeDeepSeek();
+            var fake = new FakeAiProvider();
             for (var i = 0; i < requests; i++) fake.Reply("ok");
             var client = fake.CreateClient();
 

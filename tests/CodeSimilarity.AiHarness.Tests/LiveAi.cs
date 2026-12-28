@@ -12,21 +12,21 @@ internal sealed class LiveAi : IDisposable
 {
     private readonly HttpClient _http;
 
-    public DeepSeekOptions Options { get; }
-    public DeepSeekClient Client { get; }
+    public AiProviderOptions Options { get; }
+    public AiProviderClient Client { get; }
 
-    private LiveAi(HttpClient http, DeepSeekOptions options)
+    private LiveAi(HttpClient http, AiProviderOptions options)
     {
         _http = http;
         Options = options;
-        Client = new DeepSeekClient(http, options);
+        Client = new AiProviderClient(http, options);
     }
 
     public static LiveAi Connect(string root, int timeoutSeconds = 180)
     {
         var file = Path.Combine(root, "src", "backend", "appsettings.Development.json");
         var config = new ConfigurationBuilder().AddJsonFile(file, optional: true).AddEnvironmentVariables().Build();
-        var options = DeepSeekOptions.FromConfiguration(config.GetSection("AIProvider"))
+        var options = AiProviderOptions.FromConfiguration(config.GetSection("AIProvider"))
                       ?? throw new InvalidOperationException($"Chưa có AIProvider:ApiKey trong {file} (hoặc biến môi trường AIProvider__ApiKey).");
 
         // Model qua 9router (nhất là bản web) trả lời chậm hơn gọi thẳng nhà cung cấp nên chờ lâu hơn

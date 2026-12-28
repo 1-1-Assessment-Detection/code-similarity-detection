@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 namespace CodeSimilarity.AiHarness.Tests;
 
 // Cấu hình AI chỉ lấy từ bên ngoài (appsettings, biến môi trường), code không ghi sẵn nhà cung cấp nào
-public class DeepSeekOptionsTests
+public class AiProviderOptionsTests
 {
     private static IConfigurationSection Section(params (string Key, string Value)[] values) =>
         new ConfigurationBuilder()
@@ -14,7 +14,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void ReadsKeyBaseUrlAndModel()
     {
-        var options = DeepSeekOptions.FromConfiguration(Section(
+        var options = AiProviderOptions.FromConfiguration(Section(
             ("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Model", "cds-combo")))!;
 
         Assert.Equal("k", options.ApiKey);
@@ -27,7 +27,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void ReadsOldKeyName()
     {
-        var options = DeepSeekOptions.FromConfiguration(Section(
+        var options = AiProviderOptions.FromConfiguration(Section(
             ("DEEPSEEK-API-KEY", "old"), ("BaseUrl", "https://router.example/v1"), ("Model", "m")))!;
 
         Assert.Equal("old", options.ApiKey);
@@ -36,7 +36,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void NoKey_MeansNoAi()
     {
-        Assert.Null(DeepSeekOptions.FromConfiguration(Section(("BaseUrl", "https://router.example/v1"), ("Model", "m"))));
+        Assert.Null(AiProviderOptions.FromConfiguration(Section(("BaseUrl", "https://router.example/v1"), ("Model", "m"))));
     }
 
     // Có khóa mà thiếu địa chỉ: báo ngay lúc khởi động thay vì để mọi cặp "AI chưa đánh giá được"
@@ -44,7 +44,7 @@ public class DeepSeekOptionsTests
     public void KeyWithoutBaseUrl_Throws()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>
-            DeepSeekOptions.FromConfiguration(Section(("ApiKey", "k"), ("Model", "m"))));
+            AiProviderOptions.FromConfiguration(Section(("ApiKey", "k"), ("Model", "m"))));
 
         Assert.Contains("AIProvider:BaseUrl", error.Message);
     }
@@ -53,7 +53,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void NoModel_UsesTeamCombo()
     {
-        var options = DeepSeekOptions.FromConfiguration(Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1")))!;
+        var options = AiProviderOptions.FromConfiguration(Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1")))!;
 
         Assert.Equal("cds-combo", options.Model);
     }
@@ -61,7 +61,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void ReadsTemperature()
     {
-        var options = DeepSeekOptions.FromConfiguration(Section(
+        var options = AiProviderOptions.FromConfiguration(Section(
             ("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Model", "m"), ("Temperature", "0.5")))!;
 
         Assert.Equal(0.5, options.Temperature);
@@ -72,7 +72,7 @@ public class DeepSeekOptionsTests
     [InlineData("3", 3)]
     public void Workers_FromConfiguration_OrDefault(string? configured, int expected)
     {
-        var options = DeepSeekOptions.FromConfiguration(Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Workers", configured!)))!;
+        var options = AiProviderOptions.FromConfiguration(Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Workers", configured!)))!;
 
         Assert.Equal(expected, options.Workers);
     }
@@ -84,7 +84,7 @@ public class DeepSeekOptionsTests
     [InlineData("HIGH", "high")]
     public void ReasoningEffort_FromConfiguration_OrNotSet(string? configured, string? expected)
     {
-        var options = DeepSeekOptions.FromConfiguration(
+        var options = AiProviderOptions.FromConfiguration(
             Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("ReasoningEffort", configured!)))!;
 
         Assert.Equal(expected, options.ReasoningEffort);
@@ -94,7 +94,7 @@ public class DeepSeekOptionsTests
     [Fact]
     public void InvalidReasoningEffort_Throws()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => DeepSeekOptions.FromConfiguration(
+        var error = Assert.Throws<InvalidOperationException>(() => AiProviderOptions.FromConfiguration(
             Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("ReasoningEffort", "hgih"))));
 
         Assert.Contains("AIProvider:ReasoningEffort", error.Message);
@@ -106,7 +106,7 @@ public class DeepSeekOptionsTests
     [InlineData("sáu")]
     public void InvalidWorkers_Throws(string configured)
     {
-        var error = Assert.Throws<InvalidOperationException>(() => DeepSeekOptions.FromConfiguration(
+        var error = Assert.Throws<InvalidOperationException>(() => AiProviderOptions.FromConfiguration(
             Section(("ApiKey", "k"), ("BaseUrl", "https://router.example/v1"), ("Workers", configured))));
 
         Assert.Contains("AIProvider:Workers", error.Message);

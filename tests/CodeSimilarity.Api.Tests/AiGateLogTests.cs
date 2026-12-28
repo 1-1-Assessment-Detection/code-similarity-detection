@@ -13,7 +13,7 @@ public class AiGateLogTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         var factory = Factory(aiKey: "test-key");
         factory.Client();
-        var gate = factory.Services.GetRequiredService<DeepSeekOptions>().Gate;
+        var gate = factory.Services.GetRequiredService<AiProviderOptions>().Gate;
 
         gate.Exit(await gate.EnterAsync(), AiCallOutcome.Busy);
 

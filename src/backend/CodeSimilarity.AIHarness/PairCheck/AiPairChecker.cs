@@ -12,7 +12,7 @@ public sealed record AiToolCallLog(string Name, string Arguments, string Result)
 
 /// <summary>Log một lần thử (một vòng Self-check), cùng hình dạng với bảng ai_attempts.</summary>
 /// <param name="ValidationError">Lỗi Self-check hoặc lỗi gọi API; null = câu trả lời hợp lệ.</param>
-/// <param name="CacheHitTokens">Phần PromptTokens DeepSeek lấy từ bộ đệm (rẻ hơn); bảng ai_attempts chưa có cột này.</param>
+/// <param name="CacheHitTokens">Phần PromptTokens dịch vụ AI lấy từ bộ đệm (rẻ hơn); bảng ai_attempts chưa có cột này.</param>
 public sealed record AiAttemptLog(
     int AttemptNo, string PromptVersion, IReadOnlyList<AiToolCallLog> ToolCalls, string? RawResponse,
     string? ValidationError, int PromptTokens, int CompletionTokens, long LatencyMs, int CacheHitTokens = 0);
@@ -25,7 +25,7 @@ public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemp
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
 /// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
-public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = PairCheckPrompt.CurrentVersion) : IPairChecker
+public sealed class AiPairChecker(AiProviderClient client, string promptVersion = PairCheckPrompt.CurrentVersion) : IPairChecker
 {
     public const int MaxAttempts = 3;
     public const int MaxToolRounds = 5;

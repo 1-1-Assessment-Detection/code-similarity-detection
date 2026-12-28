@@ -14,7 +14,7 @@ public class AiUsageApiTests(PostgresFixture pg) : ApiTestBase(pg)
     private const string Template = "def khung_de_bai(x, y):\n    return x ** y - y // x\n";
 
     private ApiFactory AiFactory(StubAi ai, bool runWorker = false) => Factory(runWorker, aiKey: "test-ai-key",
-        services: s => s.AddHttpClient<DeepSeekClient>().ConfigurePrimaryHttpMessageHandler(() => ai));
+        services: s => s.AddHttpClient<AiProviderClient>().ConfigurePrimaryHttpMessageHandler(() => ai));
 
     private static StubAi Ai() => new(_ => Task.FromResult(StubAi.Content("""{"status":"not_found","candidate_ids":[]}""")));
 

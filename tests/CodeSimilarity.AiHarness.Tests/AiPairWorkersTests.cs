@@ -125,7 +125,7 @@ public class AiPairWorkersTests
     public async Task AiUsageOfEveryWorker_IsAddedToTheMeterOfTheScan()
     {
         using var meter = AiUsageMeter.Start();
-        var checker = new Checker(async (_, _) => await new FakeDeepSeek().Reply("ok", 10, 5).CreateClient().ChatAsync("s", "u"));
+        var checker = new Checker(async (_, _) => await new FakeAiProvider().Reply("ok", 10, 5).CreateClient().ChatAsync("s", "u"));
 
         await AllAsync(AiPairWorkers.CheckAllAsync(checker, Pairs(8), workers: 4));
 

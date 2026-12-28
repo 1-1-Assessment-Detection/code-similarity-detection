@@ -8,14 +8,14 @@ using System.Text.Json.Serialization;
 namespace CodeSimilarity.AIHarness;
 
 /// <summary>
-/// Gọi API chat của DeepSeek (chuẩn OpenAI-compatible: POST /chat/completions).
+/// Gọi API chat của dịch vụ AI (chuẩn OpenAI-compatible: POST /chat/completions).
 /// </summary>
-public class DeepSeekClient
+public class AiProviderClient
 {
     private readonly HttpClient _http;
-    private readonly DeepSeekOptions _options;
+    private readonly AiProviderOptions _options;
 
-    public DeepSeekClient(HttpClient http, DeepSeekOptions options)
+    public AiProviderClient(HttpClient http, AiProviderOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
@@ -47,7 +47,7 @@ public class DeepSeekClient
         OnRequest?.Invoke(systemPrompt, userPrompt);
         var completion = await CompleteAsync([ChatMessage.System(systemPrompt), ChatMessage.User(userPrompt)],
             null, jsonOutput, cancellationToken);
-        var content = completion.Message.Content ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+        var content = completion.Message.Content ?? throw new InvalidOperationException("Dịch vụ AI không trả về nội dung.");
         OnResponse?.Invoke(content);
         return content;
     }
@@ -115,13 +115,13 @@ public class DeepSeekClient
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}", null, response.StatusCode);
+                throw new HttpRequestException($"Dịch vụ AI trả lỗi {(int)response.StatusCode}: {body}", null, response.StatusCode);
             }
 
             var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
             usage = result?.Usage;
             var message = result?.Choices?.FirstOrDefault()?.Message
-                          ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+                          ?? throw new InvalidOperationException("Dịch vụ AI không trả về nội dung.");
             return new ChatCompletion(message, usage);
         }
         finally
@@ -216,7 +216,7 @@ public sealed record FunctionDefinition(
     [property: JsonPropertyName("description")] string Description,
     [property: JsonPropertyName("parameters")] JsonElement Parameters);
 
-/// <param name="PromptCacheHitTokens">Phần token đầu vào DeepSeek lấy từ bộ đệm (tính giá rẻ hơn), đã nằm trong PromptTokens.</param>
+/// <param name="PromptCacheHitTokens">Phần token đầu vào dịch vụ AI lấy từ bộ đệm (tính giá rẻ hơn), đã nằm trong PromptTokens.</param>
 public sealed record Usage(
     [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
     [property: JsonPropertyName("completion_tokens")] int CompletionTokens,

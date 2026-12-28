@@ -62,11 +62,11 @@ public class Program
             .UseSnakeCaseNamingConvention());
 
         // AI (Lớp 1 tìm template, Lớp 2 chấm cặp): chỉ bật khi đã cấu hình AIProvider:ApiKey (kèm BaseUrl; không ghi Model thì dùng cds-combo)
-        var aiOptions = DeepSeekOptions.FromConfiguration(builder.Configuration.GetSection("AIProvider"));
+        var aiOptions = AiProviderOptions.FromConfiguration(builder.Configuration.GetSection("AIProvider"));
         if (aiOptions != null)
         {
             builder.Services.AddSingleton(aiOptions);
-            builder.Services.AddHttpClient<DeepSeekClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
+            builder.Services.AddHttpClient<AiProviderClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
             builder.Services.AddTransient<AiTemplateDetector>();
             builder.Services.AddTransient<IPairChecker, AiPairChecker>();
         }
@@ -160,7 +160,7 @@ public class Program
     // Log từng request HTTP đã tắt trong appsettings, nên AI báo bận phải ghi riêng
     private static void LogAiGate(WebApplication app)
     {
-        if (app.Services.GetService<DeepSeekOptions>() is not { } ai) return;
+        if (app.Services.GetService<AiProviderOptions>() is not { } ai) return;
         ai.Gate.LimitChanged = (from, to) =>
         {
             if (to > from) app.Logger.LogInformation("AI đã ổn: số lượt gọi cùng lúc {From} -> {To}", from, to);

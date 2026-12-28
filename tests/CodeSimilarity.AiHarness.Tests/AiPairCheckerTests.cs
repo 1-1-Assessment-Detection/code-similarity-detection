@@ -25,7 +25,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task V3_UsesAiLinesForB()
     {
-        var fake = new FakeDeepSeek().Reply(ValidV3);
+        var fake = new FakeAiProvider().Reply(ValidV3);
 
         var result = await new AiPairChecker(fake.CreateClient(), "v3").CheckAsync(Request());
 
@@ -36,7 +36,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task V2_KeepsLayer1SegmentsForB()
     {
-        var fake = new FakeDeepSeek().Reply(ValidV2);
+        var fake = new FakeAiProvider().Reply(ValidV2);
 
         var result = await new AiPairChecker(fake.CreateClient(), "v2").CheckAsync(Request());
 
@@ -47,7 +47,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task V3_WrongBLines_RetryMentionsBField()
     {
-        var fake = new FakeDeepSeek().Reply(BadLinesV3).Reply(ValidV3);
+        var fake = new FakeAiProvider().Reply(BadLinesV3).Reply(ValidV3);
 
         var run = await new AiPairChecker(fake.CreateClient(), "v3").RunAsync(Request());
 
@@ -58,14 +58,14 @@ public class AiPairCheckerTests
         Assert.Contains("matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến 3", retry);
     }
 
-    private static JsonElement Messages(FakeDeepSeek fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
+    private static JsonElement Messages(FakeAiProvider fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
 
     private static JsonElement Last(JsonElement array) => array[array.GetArrayLength() - 1];
 
     [Fact]
     public async Task ToolCallThenValidAnswer_Succeeds_AndLogsToolCallAndTokens()
     {
-        var fake = new FakeDeepSeek()
+        var fake = new FakeAiProvider()
             .CallTool("call_1", SimilarSnippetTool.ToolName, "{}", promptTokens: 100, completionTokens: 10)
             .Reply(Valid, promptTokens: 150, completionTokens: 40);
 
@@ -100,7 +100,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task Attempt_SumsCacheHitTokens_AcrossToolRounds()
     {
-        var fake = new FakeDeepSeek()
+        var fake = new FakeAiProvider()
             .CallTool("call_1", SimilarSnippetTool.ToolName, "{}", promptTokens: 100, cacheHitTokens: 80)
             .Reply(Valid, promptTokens: 150, cacheHitTokens: 120);
 
@@ -114,7 +114,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task Prompt_HasNumberedCode_AndNoLeftoverPlaceholders()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
         await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
 
         var messages = Messages(fake, 0);
@@ -132,7 +132,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task PlaceholderTextInsideStudentCode_IsNotReplaced()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
         var request = Request() with { CodeA = "// {CODE_B} {NONCE}\nint a = 1;" };
 
         await new AiPairChecker(fake.CreateClient()).RunAsync(request);
@@ -144,7 +144,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task WrongLineNumbers_AreSentBackToAi_ThenFixed()
     {
-        var fake = new FakeDeepSeek().Reply(BadLines).Reply(Valid);
+        var fake = new FakeAiProvider().Reply(BadLines).Reply(Valid);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
 
@@ -162,7 +162,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task ThreeInvalidAnswers_Fail()
     {
-        var fake = new FakeDeepSeek().Reply(BadLines).Reply("not json").Reply("""{"risk_level":"very high"}""");
+        var fake = new FakeAiProvider().Reply(BadLines).Reply("not json").Reply("""{"risk_level":"very high"}""");
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
 
@@ -177,7 +177,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task TooManyToolCalls_StopsOfferingTools()
     {
-        var fake = new FakeDeepSeek();
+        var fake = new FakeAiProvider();
         for (var i = 0; i < AiPairChecker.MaxToolRounds; i++) fake.CallTool($"call_{i}", TemplateCodeTool.ToolName);
         fake.Reply(Valid);
 
@@ -193,7 +193,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task UnknownTool_GetsErrorText_AndRunContinues()
     {
-        var fake = new FakeDeepSeek().CallTool("call_1", "xoa_bai_nop").Reply(Valid);
+        var fake = new FakeAiProvider().CallTool("call_1", "xoa_bai_nop").Reply(Valid);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
 
@@ -204,7 +204,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task ClassContext_OffersFrequencyTool()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
         var session = new ScanSessionContext("scan", "problem_1", SourceLanguage.Cpp, null,
             [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;")]);
 
@@ -224,7 +224,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task HighWithoutCountingFrequency_IsSentBackOnce()
     {
-        var fake = new FakeDeepSeek().Reply(HighOnePart)
+        var fake = new FakeAiProvider().Reply(HighOnePart)
             .CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(Low);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
@@ -239,7 +239,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task HighCoveringHalfOfTheCode_IsAcceptedWithoutCounting()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
 
@@ -250,7 +250,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task Coverage_IgnoresBlankAndBraceOnlyLines()
     {
-        var fake = new FakeDeepSeek().Reply(HighOnePart); // dòng 2 là 1 trong 2 dòng có code
+        var fake = new FakeAiProvider().Reply(HighOnePart); // dòng 2 là 1 trong 2 dòng có code
         var request = Request() with { CodeA = "{\nint a = 1;\n\n  }\n\nreturn a;\n}" };
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(request, ClassOfThree());
@@ -265,7 +265,7 @@ public class AiPairCheckerTests
     public async Task OtherUncountedAnswers_AreStillSentBack(string risk, string linesA)
     {
         var answer = $$"""{"risk_level":"{{risk}}","matched_lines":[{{linesA}}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B trùng một đoạn."}""";
-        var fake = new FakeDeepSeek().Reply(answer).Reply(answer);
+        var fake = new FakeAiProvider().Reply(answer).Reply(answer);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
 
@@ -276,7 +276,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task HighWithoutCountingFrequency_AiStillRefuses_KeepsAnswer()
     {
-        var fake = new FakeDeepSeek().Reply(HighOnePart).Reply(HighOnePart);
+        var fake = new FakeAiProvider().Reply(HighOnePart).Reply(HighOnePart);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
 
@@ -288,7 +288,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task HighWithoutCountingFrequency_AiFailsAfterwards_KeepsFirstAnswer()
     {
-        var fake = new FakeDeepSeek().Reply(HighOnePart).Fail(HttpStatusCode.TooManyRequests);
+        var fake = new FakeAiProvider().Reply(HighOnePart).Fail(HttpStatusCode.TooManyRequests);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
 
@@ -300,8 +300,8 @@ public class AiPairCheckerTests
     [Fact]
     public async Task FrequencyAlreadyCounted_OrLow_IsNotSentBack()
     {
-        var counted = new FakeDeepSeek().CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(HighOnePart);
-        var low = new FakeDeepSeek().Reply(Low);
+        var counted = new FakeAiProvider().CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(HighOnePart);
+        var low = new FakeAiProvider().Reply(Low);
 
         Assert.Single((await new AiPairChecker(counted.CreateClient()).RunAsync(Request(), ClassOfThree())).Attempts);
         Assert.Single((await new AiPairChecker(low.CreateClient()).RunAsync(Request(), ClassOfThree())).Attempts);
@@ -310,7 +310,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task HttpError_FailsWithErrorAndLog()
     {
-        var fake = new FakeDeepSeek().Fail(HttpStatusCode.InternalServerError);
+        var fake = new FakeAiProvider().Fail(HttpStatusCode.InternalServerError);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request());
 
@@ -322,7 +322,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task CheckAsync_ImplementsIPairChecker()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
         IPairChecker checker = new AiPairChecker(fake.CreateClient());
 
         var result = await checker.CheckAsync(Request());
@@ -339,8 +339,8 @@ public class AiPairCheckerRegistrationTests
     {
         // Giống đăng ký trong Program.cs: constructor có tham số mặc định (promptVersion) vẫn tạo được
         var services = new ServiceCollection();
-        services.AddSingleton(new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" });
-        services.AddHttpClient<DeepSeekClient>();
+        services.AddSingleton(new AiProviderOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" });
+        services.AddHttpClient<AiProviderClient>();
         services.AddTransient<IPairChecker, AiPairChecker>();
 
         using var provider = services.BuildServiceProvider();
@@ -357,7 +357,7 @@ public class AiPairCheckerApiPathTests
     [Fact]
     public async Task CheckAsync_RequestWithClassSubmissions_OffersFrequencyTool()
     {
-        var fake = new FakeDeepSeek().Reply(Valid);
+        var fake = new FakeAiProvider().Reply(Valid);
         var request = PairCheckToolsTests.Request() with
         {
             ClassSubmissions = [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;")]
@@ -371,7 +371,7 @@ public class AiPairCheckerApiPathTests
     [Fact]
     public async Task CheckAsync_ReturnsLogOfEveryAttempt()
     {
-        var fake = new FakeDeepSeek().Reply(BadLines).Reply(Valid);
+        var fake = new FakeAiProvider().Reply(BadLines).Reply(Valid);
 
         var result = await new AiPairChecker(fake.CreateClient()).CheckAsync(PairCheckToolsTests.Request());
 
