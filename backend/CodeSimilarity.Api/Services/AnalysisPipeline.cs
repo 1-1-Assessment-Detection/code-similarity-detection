@@ -126,7 +126,8 @@ public static class AnalysisPipeline
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
         // Code gốc cả lớp (chưa che template/xóa comment) để AI đếm một đoạn code có ở bao nhiêu bài
         var classSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList();
-        // Bước 6: giữ điểm và vùng trùng K8. Chỉ tính K6 khi còn chỗ sau khi chọn vùng xám.
+        // Giữ điểm và vùng trùng K8. Tầng 2 chỉ tính K6 khi còn chỗ sau khi chọn ứng viên L4.
+        selection ??= new PairSelectionOptions();
         var hashes = new Dictionary<string, HashSet<ulong>>();
         var segments = new Dictionary<string, IReadOnlyList<Token>>();
 
@@ -152,14 +153,14 @@ public static class AnalysisPipeline
             var a = ContainmentHashes(pair.NameA);
             var b = ContainmentHashes(pair.NameB);
             if (a.Count > b.Count) (a, b) = (b, a);
-            if (a.Count == 0 || (double)a.Count(b.Contains) / a.Count < .70) return false;
+            if (a.Count == 0 || (double)a.Count(b.Contains) / a.Count < selection.K6Containment) return false;
             var matches = DuplicateSegmentFinder.Find(SegmentTokens(pair.NameA), SegmentTokens(pair.NameB));
             if (!matches.Any(s => s.TokenCount >= 32)) return false;
             int covered = matches.Sum(s => s.TokenCount);
             return (double)covered / Math.Min(n, m) >= .50 && (double)covered / Math.Max(n, m) >= .30;
         }
 
-        var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions(), IsContained)
+        var aiCandidates = PairSelector.Select(pairs, groups, selection, IsContained, cleaned, cleanedCode, ct)
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
                 templateCode, language, classSubmissions))
