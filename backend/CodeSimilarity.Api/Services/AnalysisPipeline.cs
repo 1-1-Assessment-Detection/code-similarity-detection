@@ -138,16 +138,22 @@ public static class AnalysisPipeline
             .Select(s => new LineRange(s.StartLine, s.EndColumn == 0 ? s.EndLine - 1 : s.EndLine))
             .ToList();
 
-    // Dùng chung khi quét và mở lại bài.
+    /// <summary>
+    /// Tìm vùng template dùng chung khi quét và mở lại bài. TokenMatcher đề xuất vùng khớp,
+    /// AST kiểm chứng biên để không lấy nhầm dấu đóng của khối sinh viên.
+    /// </summary>
     private static List<MaskRegion> FindRegions(string code, TokenizedSource? template,
         string language, string? templateCode)
     {
         if (template == null || template.Tokens.Count == 0) return [];
 
         var submission = Tokenizer.TokenizeWithImports(code, language);
-        if (template.HasSyntaxError || submission.HasSyntaxError) return [];
+        // Template là dữ liệu tham chiếu. Khi chỉ bài nộp bị lỗi, vẫn tìm phần khớp có thể xác minh.
+        if (template.HasSyntaxError) return [];
         var regions = TokenMatcher.FindTemplateRegions(template.Tokens, submission.Tokens);
         var hasFrames = template.Boundaries.Any(n => n.Body != null);
+        // Không có khung mẫu để kiểm tra biên trong bài lỗi thì giữ cơ chế dự phòng hiện có.
+        if (submission.HasSyntaxError && !hasFrames) return [];
         if (hasFrames || regions.Count > 0 && template.Imports.Count > 0 && submission.Imports.Count > 0)
         {
             var masked = new bool[submission.Tokens.Count];

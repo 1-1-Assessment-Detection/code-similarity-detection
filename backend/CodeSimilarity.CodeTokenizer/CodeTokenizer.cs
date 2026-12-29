@@ -6,12 +6,15 @@ namespace CodeSimilarity.CodeTokenizer;
 public sealed record TokenizedSource(List<Token> Tokens, List<(int Start, int Count, string Text)> Imports)
 {
     public List<SyntaxBoundary> Boundaries { get; } = [];
+    // Khoảng token của vùng lỗi. Count = 0 biểu thị vị trí thiếu token, không chèn ký tự giả.
+    public List<(int Start, int Count)> ErrorRanges { get; } = [];
     public bool HasSyntaxError { get; internal set; }
 }
 
 // Các chỉ số tính cả token cuối. Chỉ giữ con trực tiếp để phân biệt lệnh mẫu với lệnh trong if/for.
 public sealed record SyntaxBoundary(string Type, int Start, int End, SyntaxBody? Body = null);
-public sealed record SyntaxBody(int OpenBrace, int CloseBrace, List<SyntaxBoundary> Members);
+// CloseBrace = null khi Tree-sitter chỉ suy ra dấu đóng mà file không có token đó.
+public sealed record SyntaxBody(int OpenBrace, int? CloseBrace, List<SyntaxBoundary> Members);
 
 /// <summary>
 /// Tách nội dung 1 file bài nộp thành danh sách token bằng Tree-sitter.
@@ -24,6 +27,7 @@ public static class CodeTokenizer
     public static List<Token> Tokenize(string sourceCode, string language)
         => Tokenize(sourceCode, language, null);
 
+    /// <summary>Lấy token, khai báo thư viện và biên C++ trong cùng một lần phân tích mã nguồn.</summary>
     public static TokenizedSource TokenizeWithImports(string sourceCode, string language)
     {
         var source = new TokenizedSource([], []);
@@ -47,12 +51,13 @@ public static class CodeTokenizer
             return tokens;
         }
 
+        // HasError lan lên node cha. Một lỗi ở cuối file vẫn có thể để lại nhiều hàm hợp lệ.
         source.HasSyntaxError = grammar == "Cpp" && root.HasError;
         foreach (var child in root.Children)
         {
             var start = tokens.Count;
-            if (grammar == "Cpp" && !source.HasSyntaxError)
-                CollectBoundary(child, tokens, source.Boundaries);
+            if (grammar == "Cpp")
+                CollectBoundary(child, source, source.Boundaries);
             else
                 Collect(child, tokens);
             if (child.Type is not ("preproc_include" or "import_statement" or "import_from_statement")
@@ -65,13 +70,30 @@ public static class CodeTokenizer
         return tokens;
     }
 
-    private static void CollectBoundary(Node node, List<Token> tokens, List<SyntaxBoundary> siblings)
+    /// <summary>
+    /// Duyệt cây theo thứ tự mã nguồn, lưu chỉ số của khai báo và các lệnh trong thân.
+    /// Mỗi nhánh chỉ thu thập token một lần để tọa độ và thứ tự khớp với Tokenize.
+    /// </summary>
+    private static void CollectBoundary(Node node, TokenizedSource source, List<SyntaxBoundary> siblings)
     {
+        var tokens = source.Tokens;
         var start = tokens.Count;
+        // Khi parser mất node hàm, các lệnh còn nguyên có thể nằm trong ERROR hoặc khối ngoặc trần.
+        // Không đi xuyên thân if/for vì lệnh bên trong có thể là logic riêng của sinh viên.
+        if (source.HasSyntaxError && node.Type is "ERROR" or "compound_statement" &&
+            node.Children is { Count: > 0 } parts)
+        {
+            foreach (var part in parts)
+                CollectBoundary(part, source, siblings);
+            if (node.Type == "ERROR") source.ErrorRanges.Add((start, tokens.Count - start));
+            return;
+        }
+
         SyntaxBody? body = null;
-        if (node.Type is "function_definition" or "class_specifier" or "struct_specifier" &&
+        // Thân namespace là declaration_list. Lưu các hàm trong Members để giữ được phạm vi bao ngoài.
+        if (node.Type is "function_definition" or "class_specifier" or "struct_specifier" or "namespace_definition" &&
             node.GetChildForField("body") is { } block &&
-            block.Children is [ { Type: "{" }, .., { Type: "}" } ] children)
+            block.Children is [{ Type: "{", IsMissing: false }, .., { Type: "}" }] children)
         {
             foreach (var child in node.Children)
             {
@@ -85,13 +107,19 @@ public static class CodeTokenizer
                 AddLeaf(children[0], tokens);
                 var members = new List<SyntaxBoundary>();
                 for (var i = 1; i < children.Count - 1; i++)
-                    CollectBoundary(children[i], tokens, members);
-                body = new SyntaxBody(open, tokens.Count, members);
+                    CollectBoundary(children[i], source, members);
+                // AddLeaf bỏ qua node thiếu. Dùng tokens.Count làm chỉ số khi đó sẽ trỏ sang lệnh kế tiếp.
+                var missing = children[^1].IsMissing;
+                if (missing) source.ErrorRanges.Add((tokens.Count, 0));
+                body = new SyntaxBody(open, missing ? null : tokens.Count, members);
                 AddLeaf(children[^1], tokens);
             }
         }
         else
+        {
             Collect(node, tokens);
+            if (node.HasError || node.IsMissing) source.ErrorRanges.Add((start, tokens.Count - start));
+        }
 
         if (tokens.Count == start) return;
         // Tree-sitter đặt dấu ; sau class/struct và dấu : sau public/private ở cùng cấp.

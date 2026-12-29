@@ -5,6 +5,73 @@ namespace CodeSimilarity.Core.Tests;
 
 public class TemplateBoundaryTests
 {
+    internal const string Header = "void g(int n, int& x, int& y) {";
+    internal const string Loop = "for (int i = 0; i < n; i++) x += i;";
+    internal const string Frame = Header + Loop + "}";
+
+    [Theory]
+    [InlineData("namespace Student {", "}")]
+    [InlineData("namespace A { namespace B {", "}}")]
+    [InlineData("inline namespace A {", "}")]
+    [InlineData("namespace {", "}")]
+    [InlineData("namespace A { void g(int x){++x;} ", "}")]
+    public void NamespaceWrapper_KeepsScopeAndOverloads(string prefix, string suffix)
+    {
+        var code = prefix + Header + Loop + "y++;}" + suffix;
+        var display = AnalysisPipeline.CleanForDisplay(code, Frame, "cpp");
+        Assert.Equal(prefix + new string(' ', Header.Length + Loop.Length) + "y++; " + suffix, display);
+    }
+
+    [Theory]
+    [InlineData("namespace A {" + Frame + "} namespace B {" + Frame + "}")]
+    [InlineData("class Other { public: " + Frame + " };")]
+    [InlineData("namespace A {void g(long n, int& x, int& y) {" + Loop + "}}")]
+    [InlineData("namespace A {" + Header + "if(n){" + Loop + "}}}")]
+    public void NamespaceWrapper_UnverifiedFunctionStaysIntact(string code)
+    {
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, Frame, "cpp"));
+    }
+
+    [Fact]
+    public void NamespaceWrapper_PrefersGlobalFunction()
+    {
+        const string other = "namespace B {" + Frame + "}";
+        Assert.Equal(other, AnalysisPipeline.CleanForDisplay(Frame + other, Frame, "cpp").Trim());
+    }
+
+    [Fact]
+    public void NamespaceWrapper_RequiresAllTemplateStatements()
+    {
+        const string code = "namespace A {void f(){first(); student();}}";
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, "void f(){first(); second();}", "cpp"));
+    }
+
+    [Fact]
+    public void MissingClose_KeepsRealStatementsWithoutInventingTokens()
+    {
+        const string code = Header + Loop + "if(n){ y++; }";
+        var source = Tokenizer.TokenizeWithImports(code, "cpp");
+        Assert.True(source.HasSyntaxError);
+        Assert.Equal(Tokenizer.Tokenize(code, "cpp"), source.Tokens);
+        var body = Assert.Single(source.Boundaries).Body;
+        Assert.NotNull(body);
+        Assert.Null(body.CloseBrace);
+        Assert.Contains((source.Tokens.Count, 0), source.ErrorRanges);
+        Assert.Equal(["for_statement", "if_statement"], body.Members.Select(n => n.Type));
+    }
+
+    [Theory]
+    [InlineData(Frame + "\nvoid broken(", "function_definition")]
+    [InlineData(Header + "\nif(n){{{{ y++;\n" + Loop + "\n}", "for_statement")]
+    [InlineData(Header + Loop + "\n/* {{{\n}", "for_statement")]
+    public void ErrorNode_PreservesValidPartsAndTokenOrder(string code, string expected)
+    {
+        var source = Tokenizer.TokenizeWithImports(code, "cpp");
+        Assert.True(source.HasSyntaxError);
+        Assert.Equal(Tokenizer.Tokenize(code, "cpp"), source.Tokens);
+        Assert.Contains(source.Boundaries, n => n.Type == expected);
+    }
+
     private static readonly string Dataset = Path.GetFullPath("../../../../../dataset/cplusplus", AppContext.BaseDirectory);
 
     [Fact]
@@ -18,8 +85,8 @@ public class TemplateBoundaryTests
         var body = outer.Body!;
         var method = body.Members.Single(n => n.Type == "function_definition").Body!;
         Assert.Equal(code.IndexOf("{ if"), source.Tokens[method.OpenBrace].Column);
-        Assert.Equal(code.IndexOf("} };"), source.Tokens[method.CloseBrace].Column);
-        Assert.Equal(code.LastIndexOf('}'), source.Tokens[body.CloseBrace].Column);
+        Assert.Equal(code.IndexOf("} };"), source.Tokens[method.CloseBrace!.Value].Column);
+        Assert.Equal(code.LastIndexOf('}'), source.Tokens[body.CloseBrace!.Value].Column);
     }
 
     [Theory]

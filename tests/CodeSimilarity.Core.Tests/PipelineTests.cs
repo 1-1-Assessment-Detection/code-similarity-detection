@@ -32,6 +32,59 @@ internal static class Sources
 public class AnalysisPipelineTests
 {
     [Fact]
+    public async Task NamespaceWrapper_ScanAndDisplayKeepSevenTokens()
+    {
+        const string code = "namespace Student {" + TemplateBoundaryTests.Header + TemplateBoundaryTests.Loop + "y++;}}";
+        var scan = await AnalysisPipeline.RunAsync([new("H07", code)], TemplateBoundaryTests.Frame, "cpp");
+        var display = AnalysisPipeline.CleanForDisplay(code, TemplateBoundaryTests.Frame, "cpp");
+        Assert.Equal(7, Tokenizer.Tokenize(display, "cpp").Count);
+        Assert.Contains("7/8", Assert.Single(scan.Warnings));
+        Assert.Empty(scan.Skipped);
+    }
+
+    [Theory]
+    [InlineData(TemplateBoundaryTests.Header + TemplateBoundaryTests.Loop + "\nif(n){ y++; }", "if(n){ y++; }")]
+    [InlineData(TemplateBoundaryTests.Header + TemplateBoundaryTests.Loop + "\n/* {{{\n}", "")]
+    [InlineData(TemplateBoundaryTests.Frame + "\nvoid broken(", "void broken(")]
+    public void CppRecovery_OnlyMasksConfirmedCode(string code, string kept)
+    {
+        var display = AnalysisPipeline.CleanForDisplay(code, TemplateBoundaryTests.Frame, "cpp");
+        Assert.Equal(code.Length, display.Length);
+        Assert.Equal(kept, display.Trim());
+        if (kept.Length > 0) Assert.Equal(code.IndexOf(kept), display.IndexOf(kept));
+    }
+
+    [Theory]
+    [InlineData("if(n){{{{ y++;\n", "\n}")]
+    [InlineData("{{}}}}{{{}{}}}{}{\n", "\nfor (int i = 0; i < n; i++) y -= i;\n}}}}{{{}}}}}}{{{{")]
+    public void CppRecovery_DoesNotConsumeStudentBraces(string before, string after)
+    {
+        const string header = TemplateBoundaryTests.Header;
+        const string loop = TemplateBoundaryTests.Loop;
+        var code = header + before + loop + after;
+        var display = AnalysisPipeline.CleanForDisplay(code, TemplateBoundaryTests.Frame, "cpp");
+        Assert.Equal(new string(' ', header.Length) + before + new string(' ', loop.Length) + after, display);
+    }
+
+    [Fact]
+    public void CppRecovery_UnclosedStringLeavesUnverifiedLoopForFallback()
+    {
+        var code = TemplateBoundaryTests.Header + "\nconst char* p=\"}};\n" + TemplateBoundaryTests.Loop + "\n}";
+        Assert.Equal(code, AnalysisPipeline.CleanForDisplay(code, TemplateBoundaryTests.Frame, "cpp"));
+    }
+
+    [Fact]
+    public async Task CppRecovery_TemplateOnlyCommentCannotMatchMissingClose()
+    {
+        const string start = TemplateBoundaryTests.Header + TemplateBoundaryTests.Loop;
+        var scan = await AnalysisPipeline.RunAsync([new("X01", start + "\nif(n){ y++; }"),
+            new("X05", start + "\n/* {{{\n}")], TemplateBoundaryTests.Frame, "cpp");
+        Assert.Empty(scan.Pairs);
+        Assert.Equal("X05", Assert.Single(scan.Skipped).Name);
+        Assert.Empty(scan.Warnings);
+    }
+
+    [Fact]
     public async Task CppFrames_ScanAndDisplayKeepOnlyInsertedStatements()
     {
         const string template = "class A { public: void f(int a) {} void g(int b) {} };";
