@@ -10,6 +10,7 @@ public static class TemplateCodeTool
 
     // Phiên quét thật mang sẵn template_code; thư mục dataset/ chỉ dùng khi chạy thực nghiệm.
     // Đề không có template là hợp lệ (trả null). Thiếu thư mục dataset là lỗi cấu hình.
+    /// <summary>Đọc code mẫu của giảng viên từ phiên quét, hoặc từ thư mục dataset/ nếu không có.</summary>
     public static string? Read(ScanSessionContext session, string repositoryRoot)
     {
         ArgumentNullException.ThrowIfNull(session);

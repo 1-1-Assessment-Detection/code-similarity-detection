@@ -36,7 +36,7 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
 
     private readonly PairCheckPrompt _prompt = PairCheckPrompt.Load(promptVersion);
 
-    // Hai tin nhắn ngắn gắn với vòng lặp, dùng chung cho mọi phiên bản prompt
+    /// <summary>Hai tin nhắn ngắn gắn với vòng lặp, dùng chung cho mọi phiên bản prompt</summary>
     private const string RetryMessage = """
         Câu trả lời trước của bạn không qua bước kiểm tra tự động:
         {ERRORS}
@@ -50,10 +50,12 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
         Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, matched_lines_b, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}; matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến {LINES_B}.
         """;
 
+    /// <summary>Thông báo khi AI chấm medium/high nhưng chưa gọi công cụ đếm tần suất.</summary>
     private const string CountFirstMessage =
         $"Bạn chấm medium hoặc high nhưng chưa gọi {ClassFrequencyTool.ToolName} lần nào. Hãy gọi công cụ này cho các đoạn bạn dùng làm bằng chứng, "
         + "đồng thời xem lại các đoạn đó có phải thuật toán kinh điển hoặc cách viết quen thuộc không, rồi kết luận lại. Bằng chứng vẫn đứng vững thì giữ nguyên mức.";
 
+    /// <summary>Thông báo khi AI đã dùng hết số lượt gọi công cụ cho phép.</summary>
     private const string FinalAnswerMessage =
         "Bạn đã dùng hết số lượt gọi công cụ cho phép. Không gọi thêm công cụ nào nữa. Hãy trả lời ngay, chỉ gồm đối tượng JSON.";
 

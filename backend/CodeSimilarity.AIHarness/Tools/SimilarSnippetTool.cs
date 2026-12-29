@@ -40,6 +40,7 @@ public static class SimilarSnippetTool
         private readonly SessionSubmission submission;
         private readonly List<(int Start, int Length)> lines = [];
 
+        /// <summary>Khởi tạo một đối tượng IndexedSource từ một bản ghi Submission.</summary>
         public IndexedSource(SessionSubmission submission)
         {
             this.submission = submission;
@@ -56,6 +57,7 @@ public static class SimilarSnippetTool
             lines.Add((start, text.Length - start));
         }
 
+        /// <summary>Trích ra đoạn văn bản từ tọa độ CodeSpan, giữ nguyên số dòng/cột gốc.</summary>
         public SourceSnippet Extract(CodeSpan span)
         {
             ArgumentNullException.ThrowIfNull(span);
@@ -66,6 +68,7 @@ public static class SimilarSnippetTool
             return new(submission.SubmissionId, span, submission.SourceCode[start..end]);
         }
 
+        /// <summary>Chuyển tọa độ dòng/cột sang offset trong chuỗi, để cắt đoạn.</summary>
         private int Offset(int line, int column)
         {
             if (line < 1 || line > lines.Count)

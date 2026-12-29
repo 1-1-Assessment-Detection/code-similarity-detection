@@ -36,6 +36,7 @@ public record PairCheckResult(
 
 public interface IPairChecker
 {
+    /// <summary>Chấm một cặp bài, trả về kết quả chấm hoặc lỗi.</summary>
     Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Số cặp được chấm cùng lúc khi gọi <see cref="CheckAllAsync"/>.</summary>
