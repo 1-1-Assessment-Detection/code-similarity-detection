@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -7,14 +8,14 @@ using System.Text.Json.Serialization;
 namespace CodeSimilarity.AIHarness;
 
 /// <summary>
-/// Gọi API chat của DeepSeek (chuẩn OpenAI-compatible: POST /chat/completions).
+/// Gọi API chat của dịch vụ AI (chuẩn OpenAI-compatible: POST /chat/completions).
 /// </summary>
-public class DeepSeekClient
+public class AiProviderClient
 {
     private readonly HttpClient _http;
-    private readonly DeepSeekOptions _options;
+    private readonly AiProviderOptions _options;
 
-    public DeepSeekClient(HttpClient http, DeepSeekOptions options)
+    public AiProviderClient(HttpClient http, AiProviderOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
@@ -46,7 +47,7 @@ public class DeepSeekClient
         OnRequest?.Invoke(systemPrompt, userPrompt);
         var completion = await CompleteAsync([ChatMessage.System(systemPrompt), ChatMessage.User(userPrompt)],
             null, jsonOutput, cancellationToken);
-        var content = completion.Message.Content ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+        var content = completion.Message.Content ?? throw new InvalidOperationException("Dịch vụ AI không trả về nội dung.");
         OnResponse?.Invoke(content);
         return content;
     }
@@ -63,11 +64,48 @@ public class DeepSeekClient
         {
             Model = _options.Model,
             Temperature = _options.Temperature,
+            ReasoningEffort = _options.ReasoningEffort,
             Messages = messages,
             Tools = tools is { Count: > 0 } ? tools : null,
             ResponseFormat = jsonOutput ? new ResponseFormat("json_object") : null
         };
 
+        for (var retry = 0; ; retry++)
+        {
+            try { return await SendInTurnAsync(request, cancellationToken); }
+            // StatusCode null = đứt kết nối, chưa nhận được câu trả lời
+            catch (HttpRequestException ex) when (retry < _options.BusyRetryDelays.Count
+                && ex.StatusCode is null or HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+            {
+                await Task.Delay(_options.BusyRetryDelays[retry], cancellationToken);
+            }
+        }
+    }
+
+    // Chỉ giữ chỗ trong lúc gửi; đang chờ để gửi lại thì nhường chỗ cho lượt khác
+    private async Task<ChatCompletion> SendInTurnAsync(ChatRequest request, CancellationToken cancellationToken)
+    {
+        var round = await _options.Gate.EnterAsync(cancellationToken);
+        var outcome = AiCallOutcome.OtherError;
+        try
+        {
+            var completion = await SendAsync(request, cancellationToken);
+            outcome = AiCallOutcome.Ok;
+            return completion;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+        {
+            outcome = AiCallOutcome.Busy;
+            throw;
+        }
+        finally
+        {
+            _options.Gate.Exit(round, outcome);
+        }
+    }
+
+    private async Task<ChatCompletion> SendAsync(ChatRequest request, CancellationToken cancellationToken)
+    {
         // Mọi lời gọi AI đều đi qua đây, nên đo ở đây là đủ (request lỗi hoặc hết giờ vẫn được tính)
         var watch = Stopwatch.StartNew();
         Usage? usage = null;
@@ -77,13 +115,13 @@ public class DeepSeekClient
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new HttpRequestException($"DeepSeek trả lỗi {(int)response.StatusCode}: {body}");
+                throw new HttpRequestException($"Dịch vụ AI trả lỗi {(int)response.StatusCode}: {body}", null, response.StatusCode);
             }
 
             var result = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
             usage = result?.Usage;
             var message = result?.Choices?.FirstOrDefault()?.Message
-                          ?? throw new InvalidOperationException("DeepSeek không trả về nội dung.");
+                          ?? throw new InvalidOperationException("Dịch vụ AI không trả về nội dung.");
             return new ChatCompletion(message, usage);
         }
         finally
@@ -99,6 +137,10 @@ public class DeepSeekClient
         [JsonPropertyName("model")] public string Model { get; set; } = "";
         [JsonPropertyName("temperature")] public double Temperature { get; set; }
         [JsonPropertyName("messages")] public IReadOnlyList<ChatMessage> Messages { get; set; } = [];
+
+        [JsonPropertyName("reasoning_effort")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ReasoningEffort { get; set; }
 
         // Chờ một khối JSON; 9router mặc định trả từng mẩu nếu không ghi rõ
         [JsonPropertyName("stream")] public bool Stream => false;
@@ -174,7 +216,7 @@ public sealed record FunctionDefinition(
     [property: JsonPropertyName("description")] string Description,
     [property: JsonPropertyName("parameters")] JsonElement Parameters);
 
-/// <param name="PromptCacheHitTokens">Phần token đầu vào DeepSeek lấy từ bộ đệm (tính giá rẻ hơn), đã nằm trong PromptTokens.</param>
+/// <param name="PromptCacheHitTokens">Phần token đầu vào dịch vụ AI lấy từ bộ đệm (tính giá rẻ hơn), đã nằm trong PromptTokens.</param>
 public sealed record Usage(
     [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
     [property: JsonPropertyName("completion_tokens")] int CompletionTokens,

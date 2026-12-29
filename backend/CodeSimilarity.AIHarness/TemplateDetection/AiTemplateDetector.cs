@@ -12,9 +12,9 @@ namespace CodeSimilarity.AIHarness;
 /// </summary>
 public class AiTemplateDetector
 {
-    private readonly DeepSeekClient _client;
+    private readonly AiProviderClient _client;
 
-    public AiTemplateDetector(DeepSeekClient client) => _client = client;
+    public AiTemplateDetector(AiProviderClient client) => _client = client;
 
     public async Task<TemplateDetectResult> DetectAsync(string templateCode, string submissionCode, string language,
         CancellationToken cancellationToken = default)
