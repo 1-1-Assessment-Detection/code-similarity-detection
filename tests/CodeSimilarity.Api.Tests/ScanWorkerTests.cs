@@ -228,6 +228,36 @@ public class ScanProcessingTests(PostgresFixture pg)
             Assert.Equal(expected, r.ClassSubmissions!.Select(s => (s.SubmissionId, s.SourceCode)).Order().ToList()));
     }
 
+    // Cả ba cặp phải cùng đang chấm thì mới xong; cặp xong trước không được ghi nhầm vào cặp khác
+    [Fact]
+    public async Task AiChecksPairsInParallel_AndEachResultGoesToItsOwnPair()
+    {
+        await using var db = await pg.CreateDatabaseAsync();
+        var scan = WorkerData.NewScan();
+        scan.AddSubmission("c", Data.SumPlus + "\nprint(1, 2, 3)\n");
+        var together = new TaskCompletionSource();
+        var arrived = 0;
+        var checker = new StubChecker(async (r, ct) =>
+        {
+            var order = Interlocked.Increment(ref arrived);
+            if (order == 3) together.TrySetResult();
+            await together.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await Task.Delay((3 - order) * 50, ct); // cặp vào trước xong sau
+            return new PairCheckResult(true, "low", [], [], $"{r.NameA}|{r.NameB}", "v4", 1);
+        });
+        await using var harness = new WorkerHarness(db, checker, WorkerData.SelectAll);
+        await db.SaveAsync(scan);
+
+        await harness.StartAsync();
+        await harness.WaitForAsync(scan.Id, ScanStatus.Done);
+
+        var stored = await harness.LoadAsync(scan.Id);
+        var names = stored.Submissions.ToDictionary(s => s.Id, s => s.ExternalId);
+        Assert.Equal(3, stored.PairMatches.Count);
+        Assert.All(stored.PairMatches, p => Assert.Equal((AiStatus.Done, $"{names[p.SubmissionAId]}|{names[p.SubmissionBId]}"),
+            (p.AiStatus, p.AiExplanation)));
+    }
+
     [Fact]
     public async Task UnfinishedScanWithOldPairs_IsRebuiltWithoutDuplicates_DoneAndUnknownIdsAreIgnored()
     {
@@ -371,6 +401,52 @@ public class RiskTests(PostgresFixture pg)
     }
 }
 
+/// <summary>Log vận hành: đủ để biết lượt quét chạy tới đâu và cặp nào lỗi, không lộ mã bài nộp.</summary>
+[Collection(PostgresCollection.Name)]
+public class ScanLogTests(PostgresFixture pg)
+{
+    private async Task<(Scan Scan, List<(LogLevel Level, string Message)> Logs)> RunAsync(StubChecker checker)
+    {
+        await using var db = await pg.CreateDatabaseAsync();
+        var scan = WorkerData.NewScan();
+        await using var harness = new WorkerHarness(db, checker, WorkerData.SelectAll);
+        await db.SaveAsync(scan);
+        await harness.StartAsync();
+        await Data.WaitUntilAsync(() => Task.FromResult(harness.Logs.Contains("Xong lượt quét")), "log xong lượt quét");
+        return (await harness.LoadAsync(scan.Id), harness.Logs.Entries.ToList());
+    }
+
+    [Fact]
+    public async Task Scan_LogsStartAndSummary()
+    {
+        var (scan, logs) = await RunAsync(StubChecker.Returns(true));
+
+        Assert.Contains(logs, l => l.Message.StartsWith($"Bắt đầu lượt quét {scan.PublicId} ({scan.Id}, Api): 3 bài"));
+        Assert.Contains(logs, l => l.Message.StartsWith($"Xong lượt quét {scan.PublicId}: ") && l.Message.Contains("AI chấm được 1 cặp, lỗi 0 cặp"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedPair_LogsPairIdAndShortReason_WithoutSubmissionNames(bool throws)
+    {
+        var reason = "AI hỏng\r\nFAKE " + new string('x', 5000);
+        var checker = new StubChecker((_, _) => throws
+            ? throw new InvalidOperationException(reason)
+            : Task.FromResult(new PairCheckResult(false, "", [], [], "", "v4", 3, reason)));
+
+        var (scan, logs) = await RunAsync(checker);
+
+        var warning = Assert.Single(logs, l => l.Level == LogLevel.Warning).Message;
+        Assert.Contains($"cặp {Assert.Single(scan.PairMatches).Id} của {scan.PublicId}", warning);
+        Assert.Contains("AI hỏng", warning);
+        Assert.DoesNotContain("a/b", warning);
+        Assert.DoesNotContain('\n', warning);
+        Assert.True(warning.Length < 500);
+        Assert.Contains(logs, l => l.Message.Contains("AI chấm được 0 cặp, lỗi 1 cặp"));
+    }
+}
+
 /// <summary>W04: lỗi xử lý và dừng host.</summary>
 [Collection(PostgresCollection.Name)]
 public class ScanFailureTests(PostgresFixture pg)
@@ -468,7 +544,7 @@ public class ScanFailureTests(PostgresFixture pg)
     {
         await using var db = await pg.CreateDatabaseAsync();
         var ai = new StubAi(_ => throw new TaskCanceledException("AI hết giờ", new TimeoutException()));
-        var detector = new AiTemplateDetector(new DeepSeekClient(new HttpClient(ai), new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" }));
+        var detector = new AiTemplateDetector(new AiProviderClient(new HttpClient(ai), new AiProviderOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" }));
         await using var harness = new WorkerHarness(db, detector: detector);
         await harness.StartAsync();
         var scan = WorkerData.NewScan();

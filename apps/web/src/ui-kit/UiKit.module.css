@@ -1,0 +1,213 @@
+/* Kích thước ở đây là khung trưng bày, lấy đúng bề rộng của từng biến thể trong Figma. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  max-width: 1264px;
+  margin-inline: auto;
+  padding: var(--space-8);
+}
+
+.page > h1 {
+  font: var(--text-title-page);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.group > h2 {
+  font: var(--text-title-section);
+}
+
+.case {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.case > h3 {
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+}
+
+.case > h3 code {
+  font: var(--text-code-sm);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.swatch {
+  width: 112px;
+  font: var(--text-caption);
+}
+
+.swatch span {
+  display: block;
+  height: var(--size-control);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-control);
+}
+
+.textStyle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+}
+
+.textStyle span {
+  width: 160px;
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.field {
+  width: 320px;
+}
+
+.search {
+  width: 360px;
+}
+
+.nav {
+  width: 208px;
+}
+
+.popoverText {
+  padding: var(--space-3);
+}
+
+.frame {
+  border: var(--border-thin) dashed var(--color-line-strong);
+  border-radius: var(--radius-control);
+}
+
+.overlayPage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-5);
+}
+
+.overlayPage > * {
+  min-width: min(100%, 84px);
+}
+
+.overlayPage > :first-child:has(label) {
+  width: 320px;
+}
+
+.overlayBottom {
+  justify-content: flex-end;
+  height: 100dvh;
+}
+
+.phone {
+  width: 390px;
+}
+
+.phoneCard {
+  width: 358px;
+}
+
+.resultSidebar {
+  height: 836px;
+}
+
+.devSidebar {
+  height: 900px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 744px 358px;
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.history {
+  width: 536px;
+}
+
+.paginationWide {
+  width: 534px;
+}
+
+.paginationNarrow {
+  width: 356px;
+}
+
+.verdict {
+  width: 344px;
+}
+
+.stat {
+  display: flex;
+  width: 312px;
+}
+
+.codeFrame {
+  width: 480px;
+  background: var(--color-graphite-base);
+}
+
+.strong {
+  font: var(--text-body-strong);
+}
+
+.soft {
+  color: var(--color-ink-base);
+}
+
+.label {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.labelStrong {
+  font: var(--text-label);
+}
+
+.link {
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.code {
+  font: var(--text-code);
+}
+
+.members {
+  display: flex;
+  gap: var(--space-1h);
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Cùng tên khung chứa với Phân trang để ô số mục cao 44px khi hẹp. */
+.overlayPagination {
+  container: pagination / inline-size;
+  width: 100%;
+}

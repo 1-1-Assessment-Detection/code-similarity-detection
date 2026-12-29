@@ -399,7 +399,7 @@ public class PromptV2EvaluationTests(ITestOutputHelper output)
         var codeB = File.ReadAllText(Path.Combine(root, "dataset", "cplusplus", "problem_1", "variants", "chatgpt_L4.cpp"));
         var lineCountA = codeA.Split('\n').Length;
 
-        var fake = new FakeDeepSeek()
+        var fake = new FakeAiProvider()
             .Reply("{\"risk_level\":\"high\",\"matched_lines\":[{\"from_line\":1,\"to_line\":9999}],\"ai_explanation\":\"Hai bài có cấu trúc tương đồng ở các hàm xử lý chính.\"}")
             .Reply("{\"risk_level\":\"high\",\"matched_lines\":[{\"from_line\":1,\"to_line\":20}],\"ai_explanation\":\"Hai bài giống nhau rõ rệt về cấu trúc điều khiển và thứ tự xử lý dù đã đổi tên biến.\"}");
         var demoChecker = new AiPairChecker(fake.CreateClient());

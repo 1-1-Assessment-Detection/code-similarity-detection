@@ -1,0 +1,21 @@
+.logo {
+  display: block;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.name {
+  color: var(--color-board-text);
+  font: var(--text-body-strong);
+}
+
+.tagline {
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}

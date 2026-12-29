@@ -1,0 +1,32 @@
+/* Kiểu chữ lấy từ text style "CSD Be Vietnam" và "CSD Cobalt/Mã". Dùng: font: var(--text-body). */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+:root {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-title-section: 600 1.25rem/1.5rem var(--font-sans); /* Tiêu đề/Mục */
+  --text-body: 400 0.875rem/1.375rem var(--font-sans); /* Nội dung/Thường */
+  --text-body-strong: 500 0.875rem/1.375rem var(--font-sans); /* Nội dung/Đậm */
+  --text-body-lg: 400 1rem/1.625rem var(--font-sans); /* Nội dung/Lớn */
+  --text-label: 500 0.8125rem/1.25rem var(--font-sans); /* Nhãn/Vừa */
+  --text-label-strong: 600 0.8125rem/1.25rem var(--font-sans); /* Nhãn/Đậm */
+  --text-caption: 500 0.75rem/1.125rem var(--font-sans); /* Nhãn/Nhỏ */
+  --text-caption-strong: 600 0.75rem/1.125rem var(--font-sans); /* Nhãn/Nhỏ đậm */
+  --text-code: 400 0.8125rem/1.375rem var(--font-mono); /* Mã/Thường */
+  --text-code-sm: 400 0.75rem/1.25rem var(--font-mono); /* Mã/Nhỏ */
+  --tracking-title-section: -0.024em;
+
+  /* Thiết kế có dùng nhưng Figma chưa đặt thành text style */
+  --text-title-page: 600 2.5rem/2.8125rem var(--font-sans);
+  --tracking-title-page: -0.028em;
+  --text-title-empty: 600 1.75rem/1.9375rem var(--font-sans); /* "Chưa có khóa nào" */
+  --text-title-dialog: 600 1.5rem/1.6875rem var(--font-sans);
+  --text-title-error: 600 1.5rem/1.875rem var(--font-sans);
+  --tracking-title: -0.02em; /* dùng cho ba kiểu ngay phía trên */
+  --text-stat: 600 4rem/4.5rem var(--font-sans);
+  --tracking-stat: -0.03em;
+}

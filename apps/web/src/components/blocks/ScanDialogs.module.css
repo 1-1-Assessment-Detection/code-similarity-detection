@@ -1,0 +1,67 @@
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-2);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+}
+
+.meta > svg {
+  color: var(--color-ink-muted);
+}
+
+.shareText {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.shareLabel {
+  color: var(--color-ink-strong);
+  font: var(--text-caption-strong);
+}
+
+.shareInput {
+  background: var(--color-bg-page);
+}
+
+.shareFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+/* "dialog" là khung chứa khai báo trong ui/Dialog. */
+@container dialog (width < 480px) {
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .actions {
+    justify-content: center;
+    gap: 0;
+  }
+
+  .shareFooter {
+    padding-inline: var(--space-4);
+  }
+
+  .shareFooter > * {
+    flex: 1;
+  }
+}

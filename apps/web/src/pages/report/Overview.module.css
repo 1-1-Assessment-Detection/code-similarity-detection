@@ -1,0 +1,121 @@
+.top {
+  display: grid;
+  grid-template-columns: 
+    minmax(var(--size-info-min), var(--size-info)) minmax(var(--size-stats-min), var(--size-stats))
+    minmax(var(--size-chart-min), 1fr);
+  gap: var(--space-6);
+}
+
+.bottom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.info,
+.distribution {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+}
+
+.info {
+  gap: var(--space-3h);
+}
+
+.info h2,
+.distribution h2 {
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+}
+
+.scanId {
+  font: var(--text-code);
+  overflow-wrap: anywhere;
+}
+
+.skipped {
+  display: flex;
+  gap: var(--space-2h);
+  padding-top: var(--space-3h);
+  border-top: var(--border-thin) solid var(--color-line-base);
+  color: var(--color-ink-base);
+  overflow-wrap: anywhere;
+}
+
+.skipped > svg,
+.skipped h3 {
+  color: var(--color-risk-review-ink);
+}
+
+.skipped h3 {
+  font: var(--text-body-strong);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.critical {
+  color: var(--color-risk-critical);
+}
+
+.high {
+  color: var(--color-risk-high);
+}
+
+.review {
+  color: var(--color-risk-review);
+}
+
+.distribution header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.threshold {
+  flex-shrink: 0;
+  width: var(--size-slider);
+  margin-top: calc(-1 * var(--space-badge-y));
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+  text-align: end;
+}
+
+.all {
+  align-self: center;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.all:hover {
+  text-decoration: underline;
+}
+
+@container report (width < 1016px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .distribution {
+    grid-column: 1 / -1;
+  }
+}
+
+@container report (width < 720px) {
+  .top,
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

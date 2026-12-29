@@ -9,7 +9,7 @@ export default function Header({ accountActive, onHome, onAccount, onApi }: Head
   return (
     <header className="header">
       <div className="brand">
-        <div className="logo">&lt;/&gt;</div>
+        <img className="logo" src="/brand/logo.svg" alt="" />
         Code Similarity
       </div>
       <nav className="nav" aria-label="Điều hướng chính">

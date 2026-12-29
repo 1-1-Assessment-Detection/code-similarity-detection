@@ -31,7 +31,7 @@ a { color: var(--primary-text); font-weight: 600; text-decoration: none; cursor:
 /* Header */
 .header { height: 64px; background: var(--surface); display: flex; align-items: center; gap: 40px; padding: 0 24px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
-.logo { width: 34px; height: 34px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.logo { width: 32px; height: 32px; }
 .nav { display: flex; flex: 1; gap: 8px; }
 .nav button { height: 44px; padding: 0 14px; font-size: 13px; font-weight: 600; }
 .nav button.on { color: var(--primary-text); font-weight: 700; }

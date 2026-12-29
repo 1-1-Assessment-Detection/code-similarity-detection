@@ -638,7 +638,7 @@ public class PipelineAiTemplateTests
     }
 
     private static AiTemplateDetector Detector(Handler handler) =>
-        new(new DeepSeekClient(new HttpClient(handler), new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" }));
+        new(new AiProviderClient(new HttpClient(handler), new AiProviderOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" }));
 
     private static List<InputFile> Files(int count) =>
         Enumerable.Range(1, count).Select(i => new InputFile($"f{i}", Sources.Sum)).ToList();

@@ -1,0 +1,81 @@
+.skeleton,
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton {
+  gap: var(--space-5);
+}
+
+.stack {
+  gap: var(--space-4);
+}
+
+.top,
+.bottom {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.top {
+  grid-template-columns: minmax(0, 248fr) minmax(0, 312fr) minmax(0, 528fr);
+}
+
+.bottom {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+}
+
+.stat {
+  flex: 1;
+  justify-content: center;
+}
+
+.card span {
+  border-radius: var(--radius-sm);
+  background: var(--color-line-base);
+}
+
+.card .heading {
+  width: 45%;
+  height: var(--space-6);
+}
+
+.card .line {
+  width: 65%;
+  height: var(--space-3h);
+}
+
+.card .block {
+  height: var(--space-12);
+}
+
+.card .number {
+  width: 40%;
+  height: var(--size-control-icon);
+}
+
+.card .chart {
+  height: calc(var(--size-chart-tall) + var(--space-8));
+}
+
+.card .row {
+  height: var(--space-6);
+}
+
+@container report (width < 900px) {
+  .top,
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

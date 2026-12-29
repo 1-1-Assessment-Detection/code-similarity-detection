@@ -1,0 +1,37 @@
+.code {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.cell {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  height: var(--size-code-cell);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+}
+
+.invalid {
+  border-color: var(--color-risk-critical);
+  box-shadow: var(--shadow-field-error);
+}
+
+.current {
+  border-color: var(--color-primary-base);
+  box-shadow: var(--shadow-field-focus);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  cursor: text;
+  opacity: 0;
+}

@@ -1,0 +1,267 @@
+.container {
+  container: scan-card / inline-size;
+}
+
+/* Hai góc vát được vẽ bằng hai lớp nền phía sau, để viền focus bên trong không bị cắt. */
+.card {
+  --bevel: polygon(
+    var(--size-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--size-bevel)),
+    calc(100% - var(--size-bevel)) 100%,
+    0 100%,
+    0 var(--size-bevel)
+  );
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--size-scan-card);
+  padding: var(--space-8);
+}
+
+.card::before,
+.card::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-line-strong);
+  clip-path: var(--bevel);
+  content: '';
+}
+
+.card::after {
+  inset: var(--border-thin);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-surface);
+}
+
+.progressCard {
+  padding: var(--space-10) var(--space-12);
+}
+
+.stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+.drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-thin) dashed var(--color-line-control);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-page);
+}
+
+.dropFilled {
+  border: var(--border-thin) solid var(--color-line-base);
+}
+
+.dragging {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-soft);
+}
+
+.dropError {
+  border-color: var(--color-risk-critical);
+  background: var(--color-risk-critical-soft);
+}
+
+.fileRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.fileIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-control-lg);
+  height: var(--size-control-lg);
+  border-radius: var(--radius-panel);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-base);
+}
+
+.dragging .fileIcon,
+.dropError .fileIcon {
+  background: var(--color-bg-surface);
+}
+
+.dropError .fileIcon {
+  color: var(--color-risk-critical);
+}
+
+.dropText,
+.fileText {
+  flex: 1;
+  min-width: 0;
+}
+
+.dropText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.fileTitle {
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+  overflow-wrap: anywhere;
+}
+
+.dragging .fileTitle {
+  color: var(--color-primary-base);
+}
+
+.dropError .fileTitle {
+  color: var(--color-risk-critical);
+  font: var(--text-body-strong);
+  letter-spacing: normal;
+}
+
+.fileDescription,
+.terms {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.narrowOnly {
+  display: none;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.waiting {
+  gap: var(--space-3);
+}
+
+.waitingTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.waitingTitle > svg {
+  color: var(--color-ink-base);
+}
+
+/* Luôn tạo đủ chấm cho khung rộng, khung hẹp thì phần dư xuống hàng và bị ẩn. */
+.dots {
+  display: flex;
+  overflow: hidden;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--space-2);
+}
+
+.dots span {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-line-strong);
+}
+
+.dots span:nth-child(1) {
+  background: var(--color-mark-algo);
+}
+
+.dots span:nth-child(2) {
+  background: var(--color-accent-light);
+}
+
+.dots span:nth-child(3) {
+  background: var(--color-primary-base);
+}
+
+.progressHint {
+  color: var(--color-ink-muted);
+  font: var(--text-body);
+}
+
+.doneActions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+@container scan-card (width < 480px) {
+  .card {
+    min-height: 0;
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .progressCard {
+    min-height: var(--size-scan-progress-mobile);
+    padding: var(--space-6);
+  }
+
+  .drop,
+  .fields,
+  .doneActions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .drop {
+    gap: var(--space-3);
+  }
+
+  .submit {
+    align-self: stretch;
+  }
+
+  .fileTitle {
+    font: var(--text-body-strong);
+    letter-spacing: normal;
+  }
+
+  .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: inline;
+  }
+}

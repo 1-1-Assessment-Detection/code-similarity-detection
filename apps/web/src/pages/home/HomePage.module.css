@@ -1,0 +1,20 @@
+.columns {
+  display: grid;
+  grid-template-columns: 744fr 536fr;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (width < 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}

@@ -1,0 +1,51 @@
+.viewport {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  z-index: var(--layer-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  transform: translateX(-50%);
+}
+
+.viewport:focus-visible {
+  outline: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--color-toast-success);
+  box-shadow: var(--shadow-toast);
+  color: var(--color-bg-surface);
+  /* Hộp thoại đang mở khóa thao tác phía ngoài, riêng thông báo vẫn bấm đóng được. */
+  pointer-events: auto;
+}
+
+.message {
+  flex: 1;
+  font: var(--text-body-strong);
+}
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: var(--radius-control);
+}
+
+/* Viền xanh dương chìm trên nền xanh lá, nên dùng màu chữ của toast. */
+.close:focus-visible {
+  outline-color: currentcolor;
+  outline-offset: var(--focus-offset-inside);
+}

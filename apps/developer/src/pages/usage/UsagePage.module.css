@@ -1,0 +1,101 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.export {
+  margin-inline-start: auto;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+}
+
+.stats {
+  display: flex;
+  border-top: var(--border-thin) solid var(--color-ink-strong);
+}
+
+.stat {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-6) var(--space-6) 0;
+}
+
+.stat + .stat {
+  padding-inline-start: var(--space-8);
+  border-left: var(--border-thin) solid var(--color-line-base);
+}
+
+.statLabel {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+/* Màn hẹp thì đơn vị xuống dòng thay vì tràn ra ngoài. */
+.statValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 var(--space-2);
+}
+
+.statNumber {
+  color: var(--color-ink-strong);
+  font: var(--text-stat);
+  letter-spacing: var(--tracking-stat);
+}
+
+.statUnit {
+  white-space: nowrap;
+  color: var(--color-ink-base);
+}
+
+.rule {
+  width: 100%;
+  height: var(--border-thin);
+  border: 0;
+  background: var(--color-line-base);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chartHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heading {
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title-section);
+}
+
+.endpoints {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.endpoint {
+  display: block;
+  font: var(--text-code);
+}

@@ -1,0 +1,10 @@
+.text {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--space-5) var(--space-5);
+}

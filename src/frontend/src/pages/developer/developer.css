@@ -115,7 +115,7 @@ html:has(.dev) { scroll-behavior: smooth; }
 .dev .dev-brand { transition: opacity .2s var(--ease), visibility .2s; }
 .dev[data-collapsed] .dev-brand { opacity: 0; visibility: hidden; }
 .dev-brand { display: flex; align-items: center; gap: 8px; padding: 0 4px; border-radius: 8px; font-size: 15px; font-weight: 600; }
-.dev-logo { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: linear-gradient(135deg, #a6f0b4, #12a48a); color: #0f0f10; font-size: 12px; }
+.dev-logo { width: 32px; height: 32px; flex: none; border-radius: 8px; }
 .dev-side nav { position: relative; display: flex; flex-direction: column; gap: 4px; }
 /* Nền mục đang mở, trượt sang mục mới khi chuyển trang */
 .dev-side nav::before { content: ''; position: absolute; inset: 0 0 auto; height: 36px; border-radius: 8px; background: linear-gradient(90deg, rgb(52 196 124 / 28%), rgb(52 196 124 / 4%)); transform: translateY(calc(var(--active) * 40px)); transition: transform .3s var(--ease); }

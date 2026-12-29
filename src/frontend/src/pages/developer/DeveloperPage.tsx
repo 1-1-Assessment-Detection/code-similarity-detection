@@ -62,7 +62,7 @@ export default function DeveloperPage({ screen, onNavigate, onHome, account, onS
       <aside className="dev-side">
         <div className="dev-top">
           <button type="button" className="dev-brand" onClick={onHome} title="Về trang quét">
-            <span className="dev-logo">&lt;/&gt;</span>
+            <img className="dev-logo" src="/brand/logo-coral.svg" alt="" />
             <span>Code Similarity API</span>
           </button>
           <button type="button" className="dev-collapse" aria-expanded={!collapsed} aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
