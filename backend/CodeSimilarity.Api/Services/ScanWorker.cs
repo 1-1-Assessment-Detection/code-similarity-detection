@@ -38,12 +38,14 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         await RequeueUnfinishedAsync(ct);
         await foreach (var scanId in queue.ReadAllAsync(ct))
         {
-            try { await ProcessAsync(scanId, ct); }
+            // Đo toàn bộ lời gọi AI của lượt chạy này; đặt ở đây để lượt quét lỗi vẫn biết đã tốn bao nhiêu token
+            using var aiMeter = AiUsageMeter.Start();
+            try { await ProcessAsync(scanId, aiMeter, ct); }
             // Một scan lỗi (kể cả hết giờ) không được làm dừng worker; chỉ dừng khi host đang tắt
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 logger.LogError(ex, "Xử lý scan {ScanId} thất bại", scanId);
-                await MarkFailedAsync(scanId, ex.Message);
+                await MarkFailedAsync(scanId, ex.Message, aiMeter.Summary);
             }
         }
     }
@@ -66,7 +68,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         }
     }
 
-    private async Task ProcessAsync(Guid scanId, CancellationToken ct)
+    private async Task ProcessAsync(Guid scanId, AiUsageMeter aiMeter, CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
         var sp = scope.ServiceProvider;
@@ -80,7 +82,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             scan.PublicId, scan.Id, scan.Source, scan.Submissions.Count);
         if (scan.Source == ScanSource.Upload)
         {
-            await CheckPendingPairsAsync(sp, db, scan, watch, ct);
+            await CheckPendingPairsAsync(sp, db, scan, aiMeter, watch, ct);
             return;
         }
 
@@ -88,8 +90,6 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         var language = scan.Language == ScanLanguage.Python ? "python" : "cpp";
         var files = scan.Submissions.Select(s => new InputFile(s.ExternalId, s.SourceCode)).ToList();
 
-        // Đo toàn bộ lời gọi AI của scan này (tìm template và chấm cặp)
-        using var aiMeter = AiUsageMeter.Start();
         var output = await AnalysisPipeline.RunAsync(files, scan.TemplateCode, language,
             sp.GetService<AiTemplateDetector>(), sp.GetRequiredService<IOptions<PairSelectionOptions>>().Value, ct);
 
@@ -126,7 +126,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         {
             k = AnalysisPipeline.K, w = AnalysisPipeline.W,
             skipped = output.Skipped, warnings = output.Warnings,
-            ai_usage = aiMeter.Summary,
+            ai_usage = TotalAiUsage(scan.PipelineConfig, aiMeter.Summary),
         });
         scan.Status = Models.ScanStatus.Done;
         scan.FinishedAt = DateTimeOffset.UtcNow;
@@ -142,7 +142,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
     }
 
     // Lưu sau từng cặp để giao diện thấy kết quả dần, và khởi động lại thì không chấm lại cặp đã xong
-    private async Task CheckPendingPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan, Stopwatch watch, CancellationToken ct)
+    private async Task CheckPendingPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan, AiUsageMeter aiMeter, Stopwatch watch, CancellationToken ct)
     {
         var pending = await db.PairMatches.Where(p => p.ScanId == scan.Id && p.AiStatus == AiStatus.Pending)
             .OrderByDescending(p => p.Layer1Score).ToListAsync(ct);
@@ -153,7 +153,6 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             subs[match.SubmissionAId], subs[match.SubmissionBId], classSubmissions), Match: match)).ToList();
 
         // Đo chung cả lượt: các cặp chấm cùng lúc nên số liệu lưu sau mỗi cặp gồm cả phần đã gọi của cặp đang chấm
-        using var aiMeter = AiUsageMeter.Start();
         var configBefore = scan.PipelineConfig;
         await foreach (var match in CheckPairsAsync(sp, db, scan, toCheck, ct))
         {
@@ -192,18 +191,22 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         }
     }
 
-    // Cộng mức dùng AI của bước chấm cặp vào phần đã đo lúc tìm template
+    // Mức dùng AI đã lưu của các lượt chạy trước (tìm template, hoặc lượt chạy bị lỗi) cộng phần vừa đo
+    private static AiUsageSummary TotalAiUsage(string? pipelineConfig, AiUsageSummary added)
+    {
+        var old = JsonNode.Parse(pipelineConfig ?? "{}")!["ai_usage"]?.Deserialize<AiUsageSummary>() ?? new AiUsageSummary(0, 0, 0, 0);
+        return new AiUsageSummary(old.RequestCount + added.RequestCount, old.PromptTokens + added.PromptTokens,
+            old.CompletionTokens + added.CompletionTokens, old.DurationMs + added.DurationMs);
+    }
+
     private static string AddAiUsage(string? pipelineConfig, AiUsageSummary added)
     {
         var config = JsonNode.Parse(pipelineConfig ?? "{}")!.AsObject();
-        var old = config["ai_usage"]?.Deserialize<AiUsageSummary>() ?? new AiUsageSummary(0, 0, 0, 0);
-        config["ai_usage"] = JsonSerializer.SerializeToNode(new AiUsageSummary(
-            old.RequestCount + added.RequestCount, old.PromptTokens + added.PromptTokens,
-            old.CompletionTokens + added.CompletionTokens, old.DurationMs + added.DurationMs));
+        config["ai_usage"] = JsonSerializer.SerializeToNode(TotalAiUsage(pipelineConfig, added));
         return config.ToJsonString();
     }
 
-    private async Task MarkFailedAsync(Guid scanId, string message)
+    private async Task MarkFailedAsync(Guid scanId, string message, AiUsageSummary usage)
     {
         try
         {
@@ -219,6 +222,8 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             }
             else
             {
+                // Đã done nghĩa là kết quả kèm token đã lưu xong rồi mới lỗi: không cộng lần nữa
+                if (scan.Status != Models.ScanStatus.Done) scan.PipelineConfig = AddAiUsage(scan.PipelineConfig, usage);
                 scan.Status = Models.ScanStatus.Failed;
                 scan.ErrorMessage = message;
                 scan.FinishedAt = DateTimeOffset.UtcNow;

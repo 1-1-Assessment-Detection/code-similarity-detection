@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using CodeSimilarity.Api.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -282,11 +283,88 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal([null, 0L, null, 120L], tokens);
     }
 
+    private const string CsvHeader = "Thời điểm (GMT+7),Tên khóa,Endpoint,Mã trả về,Token AI";
+
+    /// <summary>Các dòng dữ liệu của tệp xuất ra, sau khi kiểm tra BOM và dòng tiêu đề.</summary>
+    private async Task<string[]> ExportAsync(string query = "", User? viewer = null)
+    {
+        var response = await Client(viewer).GetAsync($"/api/v1/portal/requests/export{query}");
+        Assert.Equal((HttpStatusCode.OK, "text/csv"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.Equal(Encoding.UTF8.GetPreamble(), bytes[..3]);
+        var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n");
+        Assert.Equal((CsvHeader, ""), (lines[0], lines[^1]));
+        return lines[1..^1];
+    }
+
+    [Fact]
+    public async Task Export_FollowsFilters_AndShowsVietnamTimeAndTokens()
+    {
+        var (_, key) = await Db.SeedKeyAsync("may-chu", Me);
+        var scan = Data.Scan(ScanStatus.Done);
+        scan.PipelineConfig = Tokens(100, 20);
+        await Db.SaveAsync(scan);
+        await RequestsAsync((key.Id, Get, 500, Now.AddDays(-1)));
+        await using (var ctx = Db.Context())
+        {
+            ctx.ApiRequests.Add(new ApiRequest { ApiKeyId = key.Id, Method = "POST", Endpoint = Create, StatusCode = 202, ScanId = scan.Id, CreatedAt = Now.AddHours(-3) });
+            await ctx.SaveChangesAsync();
+        }
+        await RequestsAsync((key.Id, Get, 404, Now.AddHours(-2)));
+        await RequestsAsync((null, Get, 200, Now.AddHours(-1)));
+
+        var yesterday = $"2026-12-23 12:00:00,may-chu,{Get},500,";
+        var created = $"2026-12-24 09:00:00,may-chu,{Create},202,120";
+        var missing = $"2026-12-24 10:00:00,may-chu,{Get},404,";
+        var legacy = $"2026-12-24 11:00:00,Khóa cũ (cấu hình),{Get},200,";
+        Assert.Equal([legacy, missing, created], await ExportAsync());
+        Assert.Equal([legacy, missing, created, yesterday], await ExportAsync("?range=7d"));
+        Assert.Equal([missing, created], await ExportAsync($"?key_id={key.Id}"));
+        Assert.Equal([missing, yesterday], await ExportAsync($"?range=30d&key_id={key.Id}&errors_only=true"));
+    }
+
+    [Fact]
+    public async Task Export_HasEveryRow_NotJustOnePage()
+    {
+        await RequestsAsync([.. Enumerable.Range(0, 65).Select(i => ((Guid?)null, Get, 200, Now.AddMinutes(i - 100)))]);
+
+        Assert.Equal(65, (await ExportAsync()).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Export_ShowsOnlyOwnKeys()
+    {
+        var (developer, own, others, _) = await SeedOwnersAsync();
+
+        Assert.Contains(",cua-toi,", Assert.Single(await ExportAsync(viewer: developer)));
+        Assert.Empty(await ExportAsync($"?key_id={others}", developer));
+        Assert.Empty(await ExportAsync("?key_id=legacy", developer));
+        // Admin như ở nhật ký: thêm được lượt gọi không có chủ, không thấy khóa của tài khoản khác
+        Assert.Equal(3, (await ExportAsync()).Length);
+        Assert.Empty(await ExportAsync($"?key_id={own}"));
+    }
+
+    [Theory]
+    [InlineData("=HYPERLINK(\"http://x\"),1", "\"'=HYPERLINK(\"\"http://x\"\"),1\"")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@sum", "'@sum")]
+    [InlineData("a, \"b\"", "\"a, \"\"b\"\"\"")]
+    [InlineData("Máy chủ = 1", "Máy chủ = 1")]
+    public async Task Export_EscapesKeyNames(string name, string cell)
+    {
+        var (_, key) = await Db.SeedKeyAsync(name, Me);
+        await RequestsAsync((key.Id, Get, 200, Now.AddHours(-1)));
+
+        Assert.Equal([$"2026-12-24 11:00:00,{cell},{Get},200,"], await ExportAsync());
+    }
+
     [Theory]
     [InlineData("?range=1y")]
     [InlineData("?key_id=abc")]
     public async Task Requests_BadFilter_IsBadRequest(string query)
     {
+        await (await Client().GetAsync("/api/v1/portal/requests/export" + query)).AssertError(HttpStatusCode.BadRequest, "bad_request");
         await (await Client().GetAsync("/api/v1/portal/requests" + query)).AssertError(HttpStatusCode.BadRequest, "bad_request");
     }
 }

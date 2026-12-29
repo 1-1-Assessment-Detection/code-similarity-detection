@@ -1,3 +1,4 @@
+using System.Text;
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
 using CodeSimilarity.Api.Filters;
@@ -103,6 +104,16 @@ public class PortalController(AppDbContext db, TimeProvider time) : ControllerBa
     public async Task<IActionResult> Requests([FromQuery] string range = "today", [FromQuery(Name = "key_id")] string? keyId = null,
         [FromQuery(Name = "errors_only")] bool errorsOnly = false, [FromQuery] long? before = null, CancellationToken ct = default) =>
         BadFilter(range, keyId) ?? Ok(await UsageReport.LogAsync(db, await ViewerAsync(ct), range, keyId, errorsOnly, before, time.GetUtcNow(), ct));
+
+    // Cùng bộ lọc với requests nhưng trả mọi dòng thành một tệp CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt)
+    [HttpGet("requests/export")]
+    public async Task<IActionResult> ExportRequests([FromQuery] string range = "today", [FromQuery(Name = "key_id")] string? keyId = null,
+        [FromQuery(Name = "errors_only")] bool errorsOnly = false, CancellationToken ct = default)
+    {
+        if (BadFilter(range, keyId) is { } bad) return bad;
+        var csv = await UsageReport.ExportAsync(db, await ViewerAsync(ct), range, keyId, errorsOnly, time.GetUtcNow(), ct);
+        return File(Encoding.UTF8.GetBytes('\uFEFF' + csv), "text/csv; charset=utf-8", $"nhat-ky-api-{range}.csv");
+    }
 
     private IActionResult? BadFilter(string range, string? keyId)
     {

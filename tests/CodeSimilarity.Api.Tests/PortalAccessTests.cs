@@ -15,6 +15,7 @@ public class PortalAccessTests(PostgresFixture pg) : ApiTestBase(pg)
     [InlineData("keys")]
     [InlineData("usage")]
     [InlineData("requests")]
+    [InlineData("requests/export")]
     public async Task Anonymous_IsUnauthorized_EvenWithApiKey(string path)
     {
         await (await Factory().Client().GetAsync($"{Portal}/{path}")).AssertError(HttpStatusCode.Unauthorized, "unauthorized");

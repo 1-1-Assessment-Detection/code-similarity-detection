@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CodeSimilarity.Api.Data;
@@ -99,6 +101,46 @@ public static class UsageReport
     public static async Task<RequestLogResponse> LogAsync(AppDbContext db, UsageViewer viewer, string range, string? keyId,
         bool errorsOnly, long? before, DateTimeOffset nowUtc, CancellationToken ct)
     {
+        var query = LogQuery(db, viewer, range, keyId, errorsOnly, nowUtc);
+        if (before != null) query = query.Where(r => r.Id < before);
+
+        // Lấy dư một dòng để biết còn trang sau không
+        var rows = await LogRows(db, query).Take(LogPageSize + 1).ToListAsync(ct);
+        var items = rows.Select(r => new RequestLogDto(r.Id, r.CreatedAt, r.KeyName ?? ApiKeys.LegacyName,
+            r.Endpoint, r.StatusCode, AiTokens(r.PipelineConfig))).ToList();
+        var more = items.Count > LogPageSize;
+        if (more) items.RemoveAt(LogPageSize);
+        return new RequestLogResponse(items, more ? items[^1].Id : null);
+    }
+
+    /// <summary>Mọi dòng nhật ký theo bộ lọc, dạng CSV, mới nhất trước. Thời điểm theo giờ Việt Nam.</summary>
+    public static async Task<string> ExportAsync(AppDbContext db, UsageViewer viewer, string range, string? keyId,
+        bool errorsOnly, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var csv = new StringBuilder("Thời điểm (GMT+7),Tên khóa,Endpoint,Mã trả về,Token AI\r\n");
+        var rows = LogRows(db, LogQuery(db, viewer, range, keyId, errorsOnly, nowUtc));
+        await foreach (var r in rows.AsAsyncEnumerable().WithCancellation(ct))
+            csv.Append(r.CreatedAt.ToOffset(Vietnam).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))
+                .Append(',').Append(CsvCell(r.KeyName ?? ApiKeys.LegacyName))
+                .Append(',').Append(CsvCell(r.Endpoint))
+                .Append(',').Append(r.StatusCode)
+                .Append(',').Append(AiTokens(r.PipelineConfig))
+                .Append("\r\n");
+        return csv.ToString();
+    }
+
+    // Tên khóa do người dùng đặt: ô bắt đầu bằng các ký tự này bị Excel coi là công thức nên thêm dấu nháy đơn phía trước
+    private static string CsvCell(string text)
+    {
+        if (text.Length > 0 && "=+-@\t\r\n".Contains(text[0])) text = "'" + text;
+        return text.AsSpan().IndexOfAny(",\"\r\n") >= 0 ? $"\"{text.Replace("\"", "\"\"")}\"" : text;
+    }
+
+    private record LogRow(long Id, DateTimeOffset CreatedAt, string Endpoint, int StatusCode, string? KeyName, string? PipelineConfig);
+
+    private static IQueryable<ApiRequest> LogQuery(AppDbContext db, UsageViewer viewer, string range, string? keyId,
+        bool errorsOnly, DateTimeOffset nowUtc)
+    {
         var (from, today, _) = Period(range, nowUtc);
         var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
         var visible = VisibleKeyIds(db, viewer);
@@ -107,23 +149,13 @@ public static class UsageReport
         if (keyId == ApiKeys.LegacyId) query = query.Where(r => r.ApiKeyId == null);
         else if (Guid.TryParse(keyId, out var key)) query = query.Where(r => r.ApiKeyId == key);
         if (errorsOnly) query = query.Where(r => r.StatusCode < 200 || r.StatusCode >= 300);
-        if (before != null) query = query.Where(r => r.Id < before);
-
-        // Lấy dư một dòng để biết còn trang sau không
-        var rows = await query.OrderByDescending(r => r.Id).Take(LogPageSize + 1)
-            .Select(r => new
-            {
-                r.Id, r.CreatedAt, r.Endpoint, r.StatusCode,
-                KeyName = db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault(),
-                PipelineConfig = db.Scans.Where(s => s.Id == r.ScanId).Select(s => s.PipelineConfig).FirstOrDefault(),
-            })
-            .ToListAsync(ct);
-        var items = rows.Select(r => new RequestLogDto(r.Id, r.CreatedAt, r.KeyName ?? ApiKeys.LegacyName,
-            r.Endpoint, r.StatusCode, AiTokens(r.PipelineConfig))).ToList();
-        var more = items.Count > LogPageSize;
-        if (more) items.RemoveAt(LogPageSize);
-        return new RequestLogResponse(items, more ? items[^1].Id : null);
+        return query;
     }
+
+    private static IQueryable<LogRow> LogRows(AppDbContext db, IQueryable<ApiRequest> query) =>
+        query.OrderByDescending(r => r.Id).Select(r => new LogRow(r.Id, r.CreatedAt, r.Endpoint, r.StatusCode,
+            db.ApiKeys.Where(k => k.Id == r.ApiKeyId).Select(k => k.Name).FirstOrDefault(),
+            db.Scans.Where(s => s.Id == r.ScanId).Select(s => s.PipelineConfig).FirstOrDefault()));
 
     // Khóa mà người xem được thấy số liệu
     private static IQueryable<Guid?> VisibleKeyIds(AppDbContext db, UsageViewer viewer) =>
