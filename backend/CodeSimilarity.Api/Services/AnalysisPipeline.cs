@@ -37,11 +37,6 @@ public static class AnalysisPipeline
         AiTemplateDetector? ai = null, PairSelectionOptions? selection = null, CancellationToken ct = default)
     {
         var warnings = new List<string>();
-#if FULL_CLI
-        // Chỉ bản biên dịch trong Layer1Benchmark dùng cấu hình thử nghiệm.
-        var K = TokenExperiment.K;
-        var W = TokenExperiment.W;
-#endif
         var skipped = new List<SkippedFile>();
 
         if (string.IsNullOrWhiteSpace(templateCode))
@@ -86,11 +81,7 @@ public static class AnalysisPipeline
             var code = Clean(file.Code, regionsByFile[file.Name], language);
             removed[file.Name] = (file.Code.Split('\n'), BlankedRuns(file.Code, code));
 
-#if FULL_CLI
-            var tokens = string.IsNullOrWhiteSpace(code) ? [] : TokenExperiment.Tokenize(code, language, TokenExperiment.Current);
-#else
             var tokens = string.IsNullOrWhiteSpace(code) ? [] : Tokenizer.Tokenize(code, language);
-#endif
             if (tokens.Count == 0)
             {
                 skipped.Add(new SkippedFile(file.Name, "Bài trống (chỉ có template/comment)"));

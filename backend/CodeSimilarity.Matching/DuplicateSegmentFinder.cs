@@ -87,7 +87,7 @@ public static class DuplicateSegmentFinder
             Span(a, r.A, r.Length), Span(b, r.B, r.Length), r.Length)).ToList();
     }
 
-    internal static List<DuplicateSegment> FindReference(IReadOnlyList<Token> a, IReadOnlyList<Token> b,
+    private static List<DuplicateSegment> FindReference(IReadOnlyList<Token> a, IReadOnlyList<Token> b,
         int minTokens = MinSegmentTokens)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minTokens);

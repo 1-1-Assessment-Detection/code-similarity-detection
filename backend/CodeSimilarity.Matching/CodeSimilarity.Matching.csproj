@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Layer1Benchmark" />
     <ProjectReference Include="..\CodeSimilarity.CodeTokenizer\CodeSimilarity.CodeTokenizer.csproj" />
     <ProjectReference Include="..\CodeSimilarity.Helper\CodeSimilarity.Helper.csproj" />
   </ItemGroup>
