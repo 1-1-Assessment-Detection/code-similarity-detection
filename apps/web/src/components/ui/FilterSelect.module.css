@@ -1,0 +1,40 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-control);
+  padding-inline: var(--space-3);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.label {
+  font: var(--text-body);
+}
+
+.value {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.trigger:hover,
+.trigger[data-force='hover'] {
+  background: var(--color-bg-subtle);
+}
+
+.trigger[data-state='open'] {
+  border-color: var(--color-primary-base);
+}
+
+.trigger[data-state='open'] > svg {
+  transform: rotate(180deg);
+}
+
+.trigger:focus-visible,
+.trigger[data-force='focus'] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-outside);
+}

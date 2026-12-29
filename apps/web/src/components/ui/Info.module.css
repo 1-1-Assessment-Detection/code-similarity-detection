@@ -1,0 +1,67 @@
+.info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.info > svg {
+  color: var(--color-ink-muted);
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+}
+
+.cardIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-stat-icon);
+  height: var(--size-stat-icon);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-base);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-half);
+  min-width: 0;
+}
+
+.cardLabel {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.cardValue {
+  color: var(--color-ink-strong);
+  font: var(--text-number);
+  letter-spacing: var(--tracking-title);
+}
+
+.cardHint {
+  color: var(--color-ink-muted);
+  font: var(--text-body);
+}
+
+.cardLink {
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.cardLink:hover {
+  text-decoration: underline;
+}

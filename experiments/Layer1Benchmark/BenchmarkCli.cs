@@ -70,7 +70,7 @@ static class BenchmarkCli
         var raw = Git(root, "for-each-ref", "--format=%(refname:short)|%(objectname:short)", "refs/heads", "refs/remotes/origin");
         var rows = new List<(string Branch, string Commit, string Arch)>
         {
-            ("worktree", "(working)", "Pipeline (net10.0, src/backend)")
+            ("worktree", "(working)", "Pipeline (net10.0, backend)")
         };
 
         foreach (var line in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -84,7 +84,7 @@ static class BenchmarkCli
             if (!cache.TryGetValue(sha, out var arch)) cache[sha] = arch = DetectArchitecture(root, sha);
             if (arch is null) continue;
             var label = arch == "pipeline"
-                ? "Pipeline (net10.0, src/backend)"
+                ? "Pipeline (net10.0, backend)"
                 : "Core (net8.0, srcs/backend/CodeSimilarity.Core)";
             rows.Add((name, sha, label));
         }
@@ -328,7 +328,7 @@ static class BenchmarkCli
             sha.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(root, file).Replace('\\', '/')));
             sha.AppendData(File.ReadAllBytes(file));
         }
-        var backendDir = Path.Combine(root, "src", "backend");
+        var backendDir = Path.Combine(root, "backend");
         foreach (var file in EnumerateWorktreeFiles(backendDir).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
             sha.AppendData(Encoding.UTF8.GetBytes(Path.GetRelativePath(root, file).Replace('\\', '/')));
@@ -369,7 +369,7 @@ static class BenchmarkCli
         if (File.Exists(dll)) return dll;
 
         Directory.CreateDirectory(cacheRoot);
-        var srcBackend = Path.Combine(root, "src", "backend");
+        var srcBackend = Path.Combine(root, "backend");
         foreach (var file in EnumerateWorktreeFiles(srcBackend))
         {
             var rel = Path.GetRelativePath(root, file);
@@ -386,7 +386,15 @@ static class BenchmarkCli
         if (File.Exists(dll)) return dll;
 
         Directory.CreateDirectory(cacheRoot);
-        ExtractGitArchive(root, sha, "src/backend", cacheRoot);
+        // Commit cũ để backend ở src/backend, còn csproj của bộ đo trỏ tới backend/
+        var treePath = GitObjectExists(root, $"{sha}:backend") ? "backend" : "src/backend";
+        ExtractGitArchive(root, sha, treePath, cacheRoot);
+        if (treePath != "backend")
+        {
+            var dest = Path.Combine(cacheRoot, "backend");
+            if (Directory.Exists(dest)) Directory.Delete(dest, recursive: true);
+            Directory.Move(Path.Combine(cacheRoot, "src", "backend"), dest);
+        }
         return BuildPipelineProject(root, cacheRoot, sha[..8]);
     }
 
@@ -471,7 +479,8 @@ static class BenchmarkCli
 
     static string? DetectArchitecture(string root, string sha)
     {
-        if (GitObjectExists(root, $"{sha}:src/backend/CodeSimilarity.Api/Services/AnalysisPipeline.cs"))
+        if (GitObjectExists(root, $"{sha}:backend/CodeSimilarity.Api/Services/AnalysisPipeline.cs") ||
+            GitObjectExists(root, $"{sha}:src/backend/CodeSimilarity.Api/Services/AnalysisPipeline.cs"))
             return "pipeline";
         if (GitObjectExists(root, $"{sha}:srcs/backend/CodeSimilarity.Core/CodeSimilarity.Core.csproj") &&
             GitObjectExists(root, $"{sha}:srcs/backend/CodeSimilarity.Core/Similarity/WinnowingDetector.cs"))

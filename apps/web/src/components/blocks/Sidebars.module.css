@@ -1,0 +1,100 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--size-sidebar);
+  height: 100%;
+  overflow-y: auto;
+  border-right: var(--border-thin) solid var(--color-line-base);
+  background: var(--color-bg-subtle);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.grow {
+  flex: 1;
+}
+
+.rule {
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--border-thin);
+  border: 0;
+  background: var(--color-line-base);
+}
+
+.dev {
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-4);
+}
+
+.devBrand {
+  padding-inline: var(--space-2);
+}
+
+.devFooter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.accountText {
+  min-width: 0;
+}
+
+.accountName,
+.accountEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountName {
+  color: var(--color-board-text);
+  font: var(--text-label-strong);
+}
+
+.accountEmail {
+  color: var(--color-board-muted);
+  font: var(--text-caption);
+}
+
+.result {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.version {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.version p {
+  flex: 1;
+}
+
+.collapsed {
+  align-items: center;
+  width: var(--size-sidebar-collapsed);
+  padding-inline: var(--space-3);
+}
+
+.collapsed .version {
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding: 0;
+}

@@ -1,0 +1,138 @@
+.risk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  padding-block: var(--space-badge-y);
+  font: var(--text-caption-strong);
+  white-space: nowrap;
+}
+
+.critical {
+  color: var(--color-risk-critical);
+}
+
+.high {
+  color: var(--color-risk-high-ink);
+}
+
+.review {
+  color: var(--color-risk-review-ink);
+}
+
+.low {
+  color: var(--color-risk-low);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.waiting,
+.scanning {
+  color: var(--color-ink-base);
+}
+
+.done {
+  color: var(--color-risk-low);
+}
+
+.failed {
+  color: var(--color-risk-critical);
+}
+
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+.waitingChip {
+  background: var(--color-bg-subtle);
+}
+
+.scanningChip {
+  background: var(--color-primary-soft);
+}
+
+.doneChip {
+  background: var(--color-risk-low-soft);
+}
+
+.failedChip {
+  background: var(--color-risk-critical-soft);
+}
+
+.submission {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: var(--size-control);
+  height: var(--size-control);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  color: var(--color-ink-strong);
+  font: var(--text-caption-strong);
+}
+
+.pill {
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-score-pill);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  color: var(--color-primary-on);
+  font: var(--text-body-strong);
+}
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.scoreValue {
+  width: var(--size-score-value);
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+  text-align: end;
+}
+
+.track {
+  overflow: hidden;
+  width: var(--size-score-bar);
+  height: var(--space-1h);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-subtle);
+}
+
+.trackShort {
+  width: var(--size-score-bar-short);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.criticalFill {
+  background: var(--color-risk-critical);
+}
+
+.highFill {
+  background: var(--color-risk-high);
+}
+
+.reviewFill {
+  background: var(--color-risk-review);
+}
+
+.lowFill {
+  background: var(--color-risk-low);
+}

@@ -1,0 +1,175 @@
+.figure {
+  container: histogram / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.axisName,
+.footer {
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.chart {
+  /* Chỗ cho số trên trục dọc. */
+  padding-inline-start: var(--space-6);
+}
+
+.plot {
+  position: relative;
+  height: var(--size-chart);
+  margin-top: var(--space-6);
+  border-bottom: var(--border-thin) solid var(--color-line-control);
+}
+
+.tall .plot {
+  height: var(--size-chart-tall);
+  margin-top: var(--space-4);
+}
+
+.tick {
+  position: absolute;
+  inset-inline: 0;
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.tick span {
+  position: absolute;
+  right: 100%;
+  padding-inline-end: var(--space-2h);
+  color: var(--color-ink-base);
+  font: var(--text-caption);
+  translate: 0 -50%;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--space-half);
+}
+
+.bars li {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.bar {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.bars li:hover .bar {
+  opacity: var(--opacity-danger-hover);
+}
+
+.tag {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  color: var(--color-ink-strong);
+  font: var(--text-caption-strong);
+  white-space: nowrap;
+  translate: -50%;
+}
+
+.muted {
+  background: var(--color-line-control);
+}
+
+.review {
+  background: var(--color-risk-review);
+}
+
+.high {
+  background: var(--color-risk-high);
+}
+
+.critical {
+  background: var(--color-risk-critical);
+}
+
+.primary {
+  background: var(--color-primary-base);
+}
+
+.marker {
+  position: absolute;
+  top: calc(-1 * var(--space-8));
+  bottom: 0;
+  border-left: var(--border-thin) dashed var(--color-ink-strong);
+}
+
+.marker span {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  padding-inline: var(--space-half);
+  color: var(--color-ink-strong);
+  font: var(--text-caption);
+}
+
+.markerRight span {
+  right: auto;
+  left: 100%;
+}
+
+.labels {
+  display: flex;
+  gap: var(--space-half);
+  padding-top: var(--space-1h);
+  color: var(--color-ink-base);
+  font: var(--text-caption);
+}
+
+.labels span {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.edges {
+  position: relative;
+  height: var(--space-6);
+}
+
+.edges span {
+  position: absolute;
+  translate: -50%;
+}
+
+.bands {
+  position: relative;
+  height: var(--space-6);
+  margin-top: var(--space-1h);
+}
+
+.bands > div {
+  position: absolute;
+  color: var(--color-ink-strong);
+  font: var(--text-caption);
+  text-align: center;
+}
+
+.band {
+  display: block;
+  height: var(--space-badge-y);
+  margin-inline-end: var(--space-half);
+}
+
+.bandName {
+  white-space: nowrap;
+}
+
+@container histogram (width < 400px) {
+  .edges span:nth-child(even) {
+    display: none;
+  }
+}
+
+.critical .tag {
+  color: var(--color-risk-critical);
+}

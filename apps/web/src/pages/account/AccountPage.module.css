@@ -1,0 +1,26 @@
+.info {
+  max-width: var(--size-account-info);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  padding-block: var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line-strong);
+}
+
+.row dt {
+  width: var(--size-account-label);
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.row dd {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.logout {
+  align-self: flex-start;
+}

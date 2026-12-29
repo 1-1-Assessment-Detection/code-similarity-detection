@@ -1,0 +1,75 @@
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--size-scan-step);
+  color: var(--color-ink-muted);
+  font: var(--text-body);
+}
+
+/* Đường nối từ dấu của bước này tới dấu của bước sau. */
+.step:not(:last-child)::after {
+  position: absolute;
+  top: calc(50% + var(--size-mark) / 2);
+  left: calc((var(--size-mark) - var(--border-focus)) / 2);
+  width: var(--border-focus);
+  height: calc(var(--size-scan-step) - var(--size-mark));
+  background: var(--color-line-base);
+  content: '';
+}
+
+.mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-mark);
+  height: var(--size-mark);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface);
+  font: var(--text-caption-strong);
+}
+
+.done {
+  color: var(--color-ink-strong);
+}
+
+.done:not(:last-child)::after {
+  background: var(--color-primary-base);
+}
+
+.done .mark {
+  border-color: var(--color-primary-base);
+  background: var(--color-primary-base);
+  color: var(--color-primary-on);
+}
+
+.active .label {
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.active .mark {
+  border: var(--border-focus) solid var(--color-primary-base);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-base);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1h);
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+}
+
+.note > svg {
+  color: var(--color-primary-base);
+}
+
+@container scan-card (width < 480px) {
+  .noteText {
+    display: none;
+  }
+}

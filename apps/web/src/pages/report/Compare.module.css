@@ -1,0 +1,174 @@
+.header,
+.heading,
+.toolbar,
+.facts,
+.facts div,
+.marks,
+.notice,
+.legend,
+.diffLegend,
+.diffLegend li {
+  display: flex;
+  align-items: center;
+}
+
+.header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.heading {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-scan);
+  letter-spacing: var(--tracking-title-scan);
+  overflow-wrap: anywhere;
+}
+
+.score {
+  font: var(--text-score);
+  letter-spacing: var(--tracking-title-scan);
+}
+
+.scoreUnit {
+  color: var(--color-ink-muted);
+  font: var(--text-body-lg);
+}
+
+.marks {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.view,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Thẻ đang ẩn vẫn nằm trong trang, không để display: flex ghi đè. */
+.panel[hidden] {
+  display: none;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.toolbar .swap {
+  width: var(--size-control);
+  height: var(--size-control);
+}
+
+.facts {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-inline-start: auto;
+}
+
+.facts div {
+  gap: var(--space-2);
+}
+
+.facts svg {
+  color: var(--color-ink-muted);
+}
+
+.facts dt {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.facts dd {
+  font: var(--text-body-strong);
+}
+
+.notice {
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-primary-soft);
+}
+
+.notice > svg {
+  color: var(--color-primary-base);
+}
+
+.notice p {
+  flex: 1;
+}
+
+.paneLink {
+  border-radius: var(--radius-sm);
+  text-decoration: underline;
+  text-underline-offset: var(--space-half);
+  white-space: nowrap;
+}
+
+.paneLink:hover {
+  color: var(--color-accent-light);
+}
+
+.paneLink:focus-visible {
+  outline-color: var(--color-accent-light);
+}
+
+.legend {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.legend strong {
+  color: var(--color-ink-strong);
+  font: inherit;
+}
+
+.swatch {
+  width: var(--space-5);
+  height: var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--color-graphite-match);
+}
+
+.aiSwatch {
+  border: var(--border-thin) dashed var(--color-primary-base);
+  background: none;
+}
+
+.diffLegend {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  font: var(--text-label);
+}
+
+.diffLegend li {
+  gap: var(--space-2);
+}
+
+.diffLegend span {
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-xs);
+  color: var(--color-graphite-ink);
+}
+
+.removed {
+  background: var(--color-graphite-removed);
+}
+
+.added {
+  background: var(--color-graphite-added);
+}

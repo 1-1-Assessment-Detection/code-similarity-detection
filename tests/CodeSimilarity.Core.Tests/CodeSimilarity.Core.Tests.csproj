@@ -15,7 +15,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <ProjectReference Include="../../src/backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
+    <ProjectReference Include="../../backend/CodeSimilarity.Api/CodeSimilarity.Api.csproj" />
   </ItemGroup>
 
 </Project>

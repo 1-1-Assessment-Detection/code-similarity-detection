@@ -1,0 +1,260 @@
+.content,
+.wideContent {
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-8) var(--space-12);
+}
+
+.wideContent {
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.menuRule {
+  width: 100%;
+  height: var(--border-thin);
+  border: 0;
+  background: var(--color-line-base);
+}
+
+/* Tiêu đề mục */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sectionTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.sectionTitle h2,
+.card h2,
+.detailHeader h1 {
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+}
+
+.sectionTitle h2 + p {
+  margin-top: var(--space-1);
+}
+
+.sectionTitle p,
+.cardDescription,
+.note {
+  color: var(--color-ink-muted);
+}
+
+.note {
+  overflow-wrap: anywhere;
+}
+
+.search {
+  width: var(--size-search);
+  max-width: 100%;
+}
+
+.detailHeader > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.detailHeader h1 {
+  overflow-wrap: anywhere;
+}
+
+.detailHeader > p {
+  margin-top: var(--space-1);
+  color: var(--color-ink-muted);
+  font: var(--text-body-lg);
+}
+
+/* Thẻ */
+.card,
+.tableCard {
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.tight {
+  gap: 0;
+}
+
+.tableCard {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.paging {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.tableTitle {
+  padding: var(--space-5) var(--space-4) var(--space-2);
+}
+
+.tableTabs {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.empty {
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+/* Ô trong bảng */
+.nameLink,
+.link {
+  border-radius: var(--radius-sm);
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.nameLink {
+  color: var(--color-ink-strong);
+}
+
+.nameLink:hover,
+.link:hover {
+  color: var(--color-primary-base);
+  text-decoration: underline;
+}
+
+.link {
+  color: var(--color-primary-base);
+}
+
+.strong {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.soft {
+  color: var(--color-ink-base);
+}
+
+.muted {
+  color: var(--color-ink-muted);
+  font: var(--text-label);
+}
+
+.label {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.labelStrong {
+  color: var(--color-ink-strong);
+  font: var(--text-label-strong);
+}
+
+.members {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1h);
+  padding-block: var(--space-1);
+  border-radius: var(--radius-control);
+}
+
+/* Bộ thẻ chuyển đặt trên nền xám */
+.tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-subtle);
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Trang chi tiết: cột chính và cột phụ */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-detail-aside);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* Trang chi tiết xếp sát hơn trang danh sách */
+.detailPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chartNote {
+  text-align: center;
+}
+
+.code {
+  overflow-x: auto;
+  padding-block: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-graphite-base);
+}
+
+.codeLoading {
+  padding-inline: var(--space-4);
+  color: var(--color-graphite-muted);
+}
+
+.code > div {
+  width: max-content;
+}
+
+@container report (width < 960px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 768px) {
+  .content,
+  .wideContent {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .search {
+    width: 100%;
+  }
+}

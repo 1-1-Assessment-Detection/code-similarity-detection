@@ -83,7 +83,7 @@ CREATE UNIQUE INDEX "IX_scans_public_id" ON public.scans USING btree (public_id)
 CREATE INDEX "IX_scans_status" ON public.scans USING btree (status);
 CREATE UNIQUE INDEX "IX_submissions_scan_id_external_id" ON public.submissions USING btree (scan_id, external_id);
 
--- Đăng ký / đăng nhập (xem src/backend/db/001_auth.sql)
+-- Đăng ký / đăng nhập (xem backend/db/001_auth.sql)
 
 CREATE TABLE users (
     id             uuid        PRIMARY KEY DEFAULT gen_random_uuid(),

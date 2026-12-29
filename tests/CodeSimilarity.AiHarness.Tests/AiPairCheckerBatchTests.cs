@@ -115,7 +115,7 @@ public class AiPairCheckerBatchTests(ITestOutputHelper output)
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, $"ai-pair-check-{langFolder}-{problem}.md");
         File.WriteAllText(path, report, new UTF8Encoding(false));
-        File.WriteAllLines(Path.ChangeExtension(path, ".jsonl"), ordered.SelectMany(r => EvaluationLog.Lines(options.Model,
+        File.WriteAllLines(Path.ChangeExtension(path, ".jsonl"), ordered.SelectMany(r => EvaluationLog.Lines(options.Model, options.ReasoningEffort,
             $"{langFolder}/{problem}", r.Pair.A, r.Pair.B, r.Pair.Expected, r.Pair.Level, r.Similarity, r.ClassNames, r.Run)), new UTF8Encoding(false));
         output.WriteLine($"Báo cáo: {path}");
         output.WriteLine(report);
