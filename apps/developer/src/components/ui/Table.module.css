@@ -1,0 +1,35 @@
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+  text-align: start;
+}
+
+.table th {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: var(--border-thin) solid var(--color-ink-strong);
+  color: var(--color-ink-muted);
+  font: var(--text-caption-strong);
+  text-align: start;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-top: var(--border-thin) solid var(--color-line-base);
+  overflow-wrap: anywhere;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: 0;
+}
+
+.table .end {
+  text-align: end;
+}

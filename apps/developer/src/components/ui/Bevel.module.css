@@ -1,0 +1,53 @@
+/* Viền và nền là hai lớp phía sau, để viền focus bên trong không bị cắt. */
+.bevel {
+  --bevel: polygon(
+    var(--size-bevel) 0,
+    100% 0,
+    100% calc(100% - var(--size-bevel)),
+    calc(100% - var(--size-bevel)) 100%,
+    0 100%,
+    0 var(--size-bevel)
+  );
+
+  position: relative;
+  isolation: isolate;
+}
+
+.bevel::before,
+.bevel::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bevel-line);
+  clip-path: var(--bevel);
+  content: '';
+}
+
+.bevel::after {
+  inset: var(--border-thin);
+  border-radius: var(--radius-xs);
+  background: var(--bevel-fill);
+}
+
+.default {
+  --bevel-line: var(--color-line-strong);
+  --bevel-fill: var(--color-bg-surface);
+}
+
+.error {
+  --bevel-line: var(--color-risk-critical);
+  --bevel-fill: var(--color-bg-surface);
+}
+
+/* Khung mã có nền ở cả phần đầu, nên cắt thẳng cả khung. */
+.code {
+  border-radius: var(--radius-sm);
+  background: var(--color-graphite-base);
+  clip-path: var(--bevel);
+}
+
+.code::before,
+.code::after {
+  content: none;
+}

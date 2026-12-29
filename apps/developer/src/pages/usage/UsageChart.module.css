@@ -1,0 +1,131 @@
+/* Vùng cột cao 200px. Phía trên chừa 12px, phía dưới chừa chỗ cho nhãn giờ. */
+.plot {
+  position: relative;
+  height: var(--size-chart);
+  margin: var(--space-3) var(--space-12) var(--size-chart-hours) 0;
+}
+
+/* Nhãn trục nằm giữa đường kẻ, đường kẻ dày 1px nằm ngay dưới mốc giá trị. */
+.tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+  transform: translateY(50%);
+}
+
+.tick::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: var(--size-chart-axis);
+  height: var(--border-thin);
+  background: var(--color-line-base);
+  content: '';
+}
+
+.bands {
+  position: absolute;
+  inset: 0 0 0 var(--size-chart-axis);
+  display: flex;
+}
+
+.band {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: var(--size-chart-bar);
+}
+
+.bar:last-child {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+/* Khe 2px giữa hai phần, lấy vào phần trên. */
+.bar + .bar {
+  padding-block-end: var(--border-focus);
+  background-clip: content-box;
+}
+
+.hour {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+  transform: translateX(-50%);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  left: calc(50% + 25px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: max-content;
+  min-width: var(--size-chart-tooltip);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-tooltip);
+  pointer-events: none;
+}
+
+.flipped {
+  right: calc(50% + 25px);
+  left: auto;
+}
+
+.tooltipTitle {
+  color: var(--color-ink-strong);
+  font: var(--text-label-strong);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-base);
+  font: var(--text-caption);
+}
+
+.tooltipName {
+  flex: 1;
+}
+
+.tooltipValue {
+  color: var(--color-ink-strong);
+  font: var(--text-caption-strong);
+}
+
+.swatch {
+  flex-shrink: 0;
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  border-radius: var(--radius-swatch);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}

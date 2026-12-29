@@ -1,0 +1,41 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--color-ink-base);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: var(--size-empty);
+  padding: var(--space-10) var(--space-12);
+}
+
+.emptyText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--size-empty-text);
+  color: var(--color-ink-base);
+}
+
+.emptyTitle {
+  color: var(--color-ink-strong);
+  font: var(--text-title-empty);
+  letter-spacing: var(--tracking-title);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
