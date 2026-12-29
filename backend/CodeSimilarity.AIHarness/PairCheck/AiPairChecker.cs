@@ -12,7 +12,7 @@ public sealed record AiToolCallLog(string Name, string Arguments, string Result)
 
 /// <summary>Log một lần thử (một vòng Self-check), cùng hình dạng với bảng ai_attempts.</summary>
 /// <param name="ValidationError">Lỗi Self-check hoặc lỗi gọi API; null = câu trả lời hợp lệ.</param>
-/// <param name="CacheHitTokens">Phần PromptTokens DeepSeek lấy từ bộ đệm (rẻ hơn); bảng ai_attempts chưa có cột này.</param>
+/// <param name="CacheHitTokens">Phần PromptTokens dịch vụ AI lấy từ bộ đệm (rẻ hơn); bảng ai_attempts chưa có cột này.</param>
 public sealed record AiAttemptLog(
     int AttemptNo, string PromptVersion, IReadOnlyList<AiToolCallLog> ToolCalls, string? RawResponse,
     string? ValidationError, int PromptTokens, int CompletionTokens, long LatencyMs, int CacheHitTokens = 0);
@@ -25,7 +25,7 @@ public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemp
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
 /// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
-public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = PairCheckPrompt.CurrentVersion) : IPairChecker
+public sealed class AiPairChecker(AiProviderClient client, string promptVersion = PairCheckPrompt.CurrentVersion) : IPairChecker
 {
     public const int MaxAttempts = 3;
     public const int MaxToolRounds = 5;
@@ -150,7 +150,8 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
             var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB);
             var parsed = errors.Count == 0 ? Parse(raw, request, attemptNo) : null;
             counted |= toolLog.Any(t => t.Name == ClassFrequencyTool.ToolName && !t.Result.StartsWith("LỖI"));
-            if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts)
+            if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts
+                && !(parsed.RiskLevel == "high" && CoversHalf(parsed.MatchedLinesA, linesA)))
             {
                 uncounted = parsed;
                 errors = [CountFirstMessage];
@@ -199,6 +200,14 @@ public sealed class AiPairChecker(DeepSeekClient client, string promptVersion = 
     {
         var lines = LineBreak.Split(code);
         return lines.Length > 1 && lines[^1].Length == 0 ? lines[..^1] : lines;
+    }
+
+    // Bằng chứng phủ từ nửa bài A trở lên (theo số dòng có code; dòng trống và dòng chỉ có dấu ngoặc không tính).
+    // Prompt quy định chép phần lớn bài là high dù đoạn đó phổ biến trong lớp, nên không cần trả lại để đếm tần suất.
+    private static bool CoversHalf(IReadOnlyList<LineRange> ranges, string[] lines)
+    {
+        var code = Enumerable.Range(1, lines.Length).Where(n => lines[n - 1].Trim().Length > 1).ToList();
+        return code.Count > 0 && code.Count(n => ranges.Any(r => r.FromLine <= n && n <= r.ToLine)) * 2 >= code.Count;
     }
 
     private static string Numbered(string[] lines) =>

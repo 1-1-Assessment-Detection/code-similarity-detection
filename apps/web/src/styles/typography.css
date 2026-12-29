@@ -1,0 +1,42 @@
+/* Kiểu chữ lấy từ text style "CSD Be Vietnam" và "CSD Cobalt/Mã". Dùng: font: var(--text-body). */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+:root {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-title-page: 600 2rem/2.375rem var(--font-sans); /* Tiêu đề/Trang */
+  --text-title-section: 600 1.25rem/1.5rem var(--font-sans); /* Tiêu đề/Mục */
+  --text-number: 600 2.25rem/2.6875rem var(--font-sans); /* Số/Lớn */
+  --text-body: 400 0.875rem/1.375rem var(--font-sans); /* Nội dung/Thường */
+  --text-body-strong: 500 0.875rem/1.375rem var(--font-sans); /* Nội dung/Đậm */
+  --text-body-lg: 400 1rem/1.625rem var(--font-sans); /* Nội dung/Lớn */
+  --text-label: 500 0.8125rem/1.25rem var(--font-sans); /* Nhãn/Vừa */
+  --text-label-strong: 600 0.8125rem/1.25rem var(--font-sans); /* Nhãn/Đậm */
+  --text-caption: 500 0.75rem/1.125rem var(--font-sans); /* Nhãn/Nhỏ */
+  --text-caption-strong: 600 0.75rem/1.125rem var(--font-sans); /* Nhãn/Nhỏ đậm */
+  --text-code: 400 0.8125rem/1.375rem var(--font-mono); /* Mã/Thường */
+  --text-code-sm: 400 0.75rem/1.25rem var(--font-mono); /* Mã/Nhỏ */
+  --tracking-title: -0.024em;
+
+  /* Có trong "Đầu trang" nhưng chưa có text style trong Figma */
+  --text-display: 600 3rem/3.375rem var(--font-sans);
+  --text-display-sm: 600 2.5rem/2.8125rem var(--font-sans);
+  --text-title-scan: 600 2rem/2.125rem var(--font-sans);
+  --text-detail-label: 500 0.8125rem/1.1875rem var(--font-sans);
+  --text-detail-value: 500 0.875rem/1.25rem var(--font-sans);
+  --text-code-lg: 400 0.875rem/1.25rem var(--font-mono);
+  --tracking-display: -0.028em;
+  --tracking-title-scan: -0.025em;
+
+  /* Tiêu đề các màn tài khoản, Figma cũng chưa có text style */
+  --text-title-auth: 600 2.5rem/2.875rem var(--font-sans);
+
+  /* Báo cáo kết quả, Figma cũng chưa có text style */
+  --text-title-message: 600 1.5rem/1.8125rem var(--font-sans);
+  --text-score: 600 4rem/4.1875rem var(--font-sans);
+  --text-score-lg: 600 6rem/6.25rem var(--font-sans);
+}

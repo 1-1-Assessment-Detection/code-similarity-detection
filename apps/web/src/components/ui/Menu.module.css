@@ -1,0 +1,44 @@
+/* Khung nổi và các lựa chọn, dùng chung cho Select, FilterSelect, PageSizeSelect và Popover. */
+.panel {
+  z-index: var(--layer-popover);
+  overflow: hidden;
+  padding: var(--space-1);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.match {
+  width: var(--radix-select-trigger-width);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--size-control);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.option[data-highlighted] {
+  outline: none;
+  background: var(--color-bg-subtle);
+}
+
+.option[data-state='checked'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.option[data-state='checked'][data-highlighted] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}

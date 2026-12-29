@@ -1,0 +1,108 @@
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+  text-align: start;
+}
+
+.table th {
+  padding-block: var(--space-2);
+  color: var(--color-ink-muted);
+  font: var(--text-caption-strong);
+  text-align: start;
+}
+
+.table th:not(:last-child),
+.table td:not(:last-child) {
+  padding-inline-end: var(--space-4);
+}
+
+.table th,
+.table td {
+  padding-inline-start: 0;
+}
+
+.table .end {
+  text-align: end;
+}
+
+.table thead {
+  border-bottom: var(--border-thin) solid var(--color-ink-strong);
+}
+
+.table tbody tr + tr {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.table td {
+  padding-block: 0;
+}
+
+/* Chiều cao ô trong bảng là chiều cao tối thiểu, nội dung dài vẫn giãn ra được. */
+.xs td {
+  height: var(--size-row-xs);
+}
+
+.sm td {
+  height: var(--size-row-sm);
+}
+
+.md td {
+  height: var(--size-row);
+}
+
+.lg td {
+  height: var(--size-row-lg);
+}
+
+.text td {
+  padding-block: var(--space-3);
+}
+
+.list th {
+  padding-block: var(--space-2h);
+}
+
+.list th:first-child,
+.list td:first-child {
+  padding-inline-start: var(--space-4);
+}
+
+.list th:last-child,
+.list td:last-child {
+  padding-inline-end: var(--space-4);
+}
+
+.list.text td {
+  padding-block: var(--space-4);
+}
+
+.summary thead {
+  border-bottom: 0;
+}
+
+.summary tbody tr {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.summary th {
+  height: var(--size-row-xs);
+  padding-block: 0;
+  font: var(--text-caption);
+}
+
+.sorted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+}
+
+.ascending {
+  transform: rotate(180deg);
+}

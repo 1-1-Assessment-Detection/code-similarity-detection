@@ -24,7 +24,7 @@ public class EvaluationLogTests
             new AiAttemptLog(2, "v4", [], """{"risk_level":"low"}""", null, 11, 3, 40),
         ]);
 
-        var lines = EvaluationLog.Lines("model-x", "cplusplus/problem_2", "a_sub", "b_sub", "low", null, 47.2, ["a_sub", "b_sub"], run).ToList();
+        var lines = EvaluationLog.Lines("model-x", "low", "cplusplus/problem_2", "a_sub", "b_sub", "low", null, 47.2, ["a_sub", "b_sub"], run).ToList();
 
         Assert.Equal(2, lines.Count);
         Assert.All(lines, l => Assert.DoesNotContain('\n', l));
@@ -38,5 +38,6 @@ public class EvaluationLogTests
             last.GetProperty("expected_risk").GetString(), last.GetProperty("final_risk").GetString(), last.GetProperty("attempt_no").GetInt32()));
         Assert.Equal(JsonValueKind.Null, last.GetProperty("validation_error").ValueKind);
         Assert.Equal(2, last.GetProperty("class_submissions").GetArrayLength());
+        Assert.Equal("low", last.GetProperty("reasoning_effort").GetString());
     }
 }

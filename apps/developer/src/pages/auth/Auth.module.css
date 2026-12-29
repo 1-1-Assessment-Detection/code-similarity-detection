@@ -1,0 +1,84 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-12);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-self: center;
+  width: 100%;
+  max-width: var(--size-auth-form);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-auth);
+  letter-spacing: var(--tracking-display);
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body-lg);
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  display: flex;
+  gap: var(--space-3);
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+}
+
+.failure > svg {
+  flex-shrink: 0;
+  color: var(--color-risk-critical);
+}
+
+/* Giữ sẵn chỗ để trang không nhảy khi nút của Google hiện ra. */
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: var(--size-control);
+  color-scheme: light;
+}
+
+.problem {
+  color: var(--color-ink-muted);
+  font: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-base);
+  font: var(--text-body-strong);
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.error {
+  padding: var(--space-10) var(--space-12);
+}

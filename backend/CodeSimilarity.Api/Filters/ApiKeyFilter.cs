@@ -10,7 +10,8 @@ namespace CodeSimilarity.Api.Filters;
 // Xác thực header X-API-Key: khớp khóa cấu hình CSD-API-KEY:Key, hoặc (chỉ ở controller gắn [AcceptIssuedApiKeys])
 // khóa còn hiệu lực trong bảng api_keys. Sai/thiếu -> 401.
 // Là resource filter: chạy trước bước đọc body/gán tham số, nên khóa sai bị từ chối trước khi server đọc body lớn.
-// Qua cổng thì HttpContext.Items[KeyIdItem] = id khóa trong DB (null = khóa cấu hình).
+// Nhận ra khóa thì HttpContext.Items[KeyIdItem] = id khóa trong DB (null = khóa cấu hình), kể cả khóa đã thu hồi (vẫn 401)
+// để ApiRequestLogFilter ghi sổ. Không nhận ra thì không có mục này.
 public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncResourceFilter
 {
     public const string KeyIdItem = "api_key_id";
@@ -35,11 +36,11 @@ public class ApiKeyFilter(IConfiguration config, AppDbContext db) : IAsyncResour
         if (acceptsIssued && provided.StartsWith(ApiKeys.SecretPrefix, StringComparison.Ordinal))
         {
             var hash = ApiKeys.Hash(provided);
-            var keyId = await db.ApiKeys.Where(k => k.KeyHash == hash && k.RevokedAt == null)
-                .Select(k => (Guid?)k.Id).FirstOrDefaultAsync(context.HttpContext.RequestAborted);
-            if (keyId != null)
+            var key = await db.ApiKeys.Where(k => k.KeyHash == hash)
+                .Select(k => new { k.Id, k.RevokedAt }).FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+            if (key != null) context.HttpContext.Items[KeyIdItem] = key.Id;
+            if (key is { RevokedAt: null })
             {
-                context.HttpContext.Items[KeyIdItem] = keyId;
                 await next();
                 return;
             }
@@ -58,6 +59,6 @@ public sealed class AcceptIssuedApiKeysAttribute : Attribute;
 
 public static class ApiKeyHttpContextExtensions
 {
-    /// <summary>Id khóa trong DB đã qua cổng X-API-Key; null = khóa cấu hình cũ (hoặc chưa qua cổng).</summary>
+    /// <summary>Id khóa trong DB mà cổng X-API-Key nhận ra; null = khóa cấu hình cũ (hoặc không nhận ra khóa).</summary>
     public static Guid? ApiKeyId(this HttpContext http) => http.Items[ApiKeyFilter.KeyIdItem] as Guid?;
 }

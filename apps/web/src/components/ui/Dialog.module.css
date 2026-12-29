@@ -1,0 +1,117 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  background: var(--color-overlay);
+}
+
+.position {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--layer-dialog);
+  overflow-y: auto;
+  max-width: calc(100vw - 2 * var(--space-6));
+  max-height: calc(100dvh - 2 * var(--space-6));
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+  transform: translate(-50%, -50%);
+}
+
+.position:focus-visible {
+  outline: none;
+}
+
+.panel {
+  container: dialog / inline-size;
+  box-shadow: var(--shadow-dialog);
+}
+
+.md {
+  width: var(--size-dialog-md);
+}
+
+.lg {
+  width: var(--size-dialog-lg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-bottom: var(--border-thin) solid var(--color-line-base);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.footer {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+/* Rộng 342px trên điện thoại, 520px trở lên trên máy tính. */
+@container dialog (width < 480px) {
+  .header {
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  }
+
+  .header .close {
+    width: var(--size-field);
+    height: var(--size-field);
+  }
+
+  .body {
+    padding-inline: var(--space-4);
+  }
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--size-dialog-sm);
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-line-base);
+  box-shadow: var(--shadow-menu);
+}
+
+.confirmIcon {
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-panel);
+  background: var(--color-risk-critical-soft);
+  color: var(--color-risk-critical);
+}
+
+.confirmText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

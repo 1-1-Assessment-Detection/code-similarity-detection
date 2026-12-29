@@ -1,0 +1,154 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-graph-list);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-3) var(--space-6);
+  border-top: var(--border-thin) solid var(--color-line-base);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.line {
+  width: var(--space-6);
+  height: var(--space-half);
+}
+
+.review {
+  background: var(--color-risk-review);
+}
+
+.high {
+  height: var(--space-badge-y);
+  background: var(--color-risk-high);
+}
+
+.critical {
+  height: var(--space-1);
+  background: var(--color-risk-critical);
+}
+
+.threshold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2h);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.slider {
+  width: calc(var(--size-slider) + var(--space-4));
+}
+
+.singles {
+  margin-inline-start: auto;
+}
+
+.list {
+  overflow-y: auto;
+  max-height: calc(100dvh - var(--size-topbar));
+  border-top: var(--border-thin) solid var(--color-ink-strong);
+}
+
+.list h2 {
+  margin-bottom: var(--space-1);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+}
+
+header.item {
+  gap: 0;
+}
+
+.item p {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+li.item {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.open {
+  background: var(--color-primary-soft);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-radius: var(--radius-sm);
+  text-align: start;
+}
+
+.summary > span:first-child {
+  min-width: 0;
+}
+
+.names,
+.meta {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.names {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.summary:hover .names {
+  color: var(--color-primary-base);
+}
+
+.meta {
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.pairs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pairs li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@container report (width < 1016px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list {
+    max-height: none;
+  }
+}

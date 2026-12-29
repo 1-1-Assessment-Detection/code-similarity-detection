@@ -21,11 +21,11 @@ internal static class EvaluationLog
     public static string[] ClassFor(IEnumerable<string> files, IReadOnlySet<string> copies, string a, string b) =>
         files.Where(f => !copies.Contains(f) || f == a || f == b).ToArray();
 
-    public static IEnumerable<string> Lines(string model, string problem, string a, string b, string expected, string? level,
+    public static IEnumerable<string> Lines(string model, string? reasoningEffort, string problem, string a, string b, string expected, string? level,
         double similarity, IReadOnlyList<string> classSubmissions, PairCheckRun run) =>
         run.Attempts.Select(t => JsonSerializer.Serialize(new
         {
-            Model = model, t.PromptVersion, Problem = problem, SubmissionA = a, SubmissionB = b,
+            Model = model, ReasoningEffort = reasoningEffort, t.PromptVersion, Problem = problem, SubmissionA = a, SubmissionB = b,
             ExpectedRisk = expected, Level = level, Layer1Similarity = similarity, ClassSubmissions = classSubmissions,
             FinalRisk = run.Result.Success ? run.Result.RiskLevel : null,
             t.AttemptNo, t.ToolCalls, t.RawResponse, t.ValidationError, t.PromptTokens, t.CompletionTokens, t.LatencyMs,

@@ -1,0 +1,73 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  background: var(--color-overlay);
+}
+
+.position {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  /* Canh giữa bằng margin thay cho transform, để hộp thoại không rơi vào nửa pixel làm nhòe chữ. */
+  height: fit-content;
+  margin: auto;
+  max-width: calc(100vw - 2 * var(--space-6));
+  filter: var(--drop-shadow-dialog);
+}
+
+.position:focus-visible {
+  outline: none;
+}
+
+.sm {
+  width: var(--size-dialog-sm);
+}
+
+.md {
+  width: var(--size-dialog-md);
+}
+
+.lg {
+  width: var(--size-dialog-lg);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  overflow-y: auto;
+  max-height: calc(100dvh - 2 * var(--space-6));
+  padding: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-ink-strong);
+  font: var(--text-title-dialog);
+  letter-spacing: var(--tracking-title);
+  overflow-wrap: anywhere;
+}
+
+/* Vùng bấm 32px nhưng chỉ chiếm chỗ bằng icon 20px như trong thiết kế. */
+.header .close {
+  margin: calc((var(--size-control-sm) - var(--space-5)) / -2);
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

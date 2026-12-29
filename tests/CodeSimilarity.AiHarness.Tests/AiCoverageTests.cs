@@ -20,13 +20,13 @@ public class AiTemplateDetectorTests
     private static string Answer(string status, params string?[] ids) =>
         JsonSerializer.Serialize(new { status, candidateIds = ids });
 
-    private static Task<TemplateDetectResult> DetectAsync(FakeDeepSeek fake, string code = Code, string template = Template) =>
+    private static Task<TemplateDetectResult> DetectAsync(FakeAiProvider fake, string code = Code, string template = Template) =>
         new AiTemplateDetector(fake.CreateClient()).DetectAsync(template, code, "python");
 
     [Fact]
     public async Task SortsDeduplicatesRejectsAndMergesAdjacent()
     {
-        var fake = new FakeDeepSeek().Reply(Answer("found", "C4", " C2 ", "C1", "C2", "C9", null));
+        var fake = new FakeAiProvider().Reply(Answer("found", "C4", " C2 ", "C1", "C2", "C9", null));
 
         var result = await DetectAsync(fake);
 
@@ -49,7 +49,7 @@ public class AiTemplateDetectorTests
     [InlineData("""{"status":"found","candidateIds":["C99"]}""")]
     public async Task NoValidId_HasNoTemplate(string answer)
     {
-        var result = await DetectAsync(new FakeDeepSeek().Reply(answer));
+        var result = await DetectAsync(new FakeAiProvider().Reply(answer));
 
         Assert.False(result.HasTemplate);
         Assert.Empty(result.Regions);
@@ -60,13 +60,13 @@ public class AiTemplateDetectorTests
     [InlineData("null")]
     public async Task UnreadableAnswer_Throws(string answer)
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DetectAsync(new FakeDeepSeek().Reply(answer)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DetectAsync(new FakeAiProvider().Reply(answer)));
     }
 
     [Fact]
     public async Task Prompt_HasNonceTagsNumberedLines_AndCodeIsNotReplacedTwice()
     {
-        var fake = new FakeDeepSeek().Reply(Answer("not_found"));
+        var fake = new FakeAiProvider().Reply(Answer("not_found"));
 
         await DetectAsync(fake, "x = '{CANDIDATES} {NONCE}'\r\ny = 1", "t = '{SUBMISSION}'");
 
@@ -84,8 +84,8 @@ public class AiTemplateDetectorTests
     }
 }
 
-/// <summary>A02: DeepSeekClient.</summary>
-public class DeepSeekClientExtraTests
+/// <summary>A02: AiProviderClient.</summary>
+public class AiProviderClientExtraTests
 {
     private sealed class Capture(string body) : HttpMessageHandler
     {
@@ -109,7 +109,7 @@ public class DeepSeekClientExtraTests
     [InlineData("   ")]
     public void MissingKey_Throws(string key)
     {
-        Assert.Throws<InvalidOperationException>(() => new DeepSeekClient(new HttpClient(), new DeepSeekOptions { ApiKey = key }));
+        Assert.Throws<InvalidOperationException>(() => new AiProviderClient(new HttpClient(), new AiProviderOptions { ApiKey = key }));
     }
 
     [Theory]
@@ -121,7 +121,7 @@ public class DeepSeekClientExtraTests
         var http = new HttpClient(handler);
         if (baseAddress != null) http.BaseAddress = new Uri(baseAddress);
 
-        var completion = await new DeepSeekClient(http, new DeepSeekOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" })
+        var completion = await new AiProviderClient(http, new AiProviderOptions { ApiKey = "test-key", BaseUrl = "https://ai.test/v1", Model = "test-model" })
             .CompleteAsync([ChatMessage.User("hi")]);
 
         Assert.Equal(expected, handler.Request!.RequestUri!.ToString());
@@ -132,7 +132,7 @@ public class DeepSeekClientExtraTests
     [Fact]
     public async Task Chat_InvokesCallbacks()
     {
-        var client = new FakeDeepSeek().Reply("trả lời").CreateClient();
+        var client = new FakeAiProvider().Reply("trả lời").CreateClient();
         var log = new List<string>();
         client.OnRequest = (system, user) => log.Add(system + "|" + user);
         client.OnResponse = log.Add;
@@ -148,7 +148,7 @@ public class DeepSeekClientExtraTests
     [InlineData("""{"choices":[{"message":{"role":"assistant","content":null}}]}""")]
     public async Task NoContent_Throws(string body)
     {
-        var client = new DeepSeekClient(new HttpClient(new Capture(body)), new DeepSeekOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" });
+        var client = new AiProviderClient(new HttpClient(new Capture(body)), new AiProviderOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.ChatAsync("s", "u"));
     }
@@ -156,7 +156,7 @@ public class DeepSeekClientExtraTests
     [Fact]
     public async Task Cancellation_Propagates()
     {
-        var client = new FakeDeepSeek().Reply("x").CreateClient();
+        var client = new FakeAiProvider().Reply("x").CreateClient();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             client.ChatAsync("s", "u", cancellationToken: new CancellationToken(true)));
@@ -186,7 +186,7 @@ public class PromptExtraTests
         System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
         try
         {
-            var fake = new FakeDeepSeek().Reply("""{"risk_level":"low","matched_lines":[],"ai_explanation":"Khác nhau."}""");
+            var fake = new FakeAiProvider().Reply("""{"risk_level":"low","matched_lines":[],"ai_explanation":"Khác nhau."}""");
             var request = PairCheckToolsTests.Request() with { Similarity = 62.5, CodeA = "int a;\rint b;\r\n" };
 
             await new AiPairChecker(fake.CreateClient()).RunAsync(request);
@@ -214,7 +214,7 @@ public class AiPairCheckerExtraTests
     }
 
     private static AiPairChecker Checker(HttpMessageHandler handler) =>
-        new(new DeepSeekClient(new HttpClient(handler), new DeepSeekOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" }));
+        new(new AiProviderClient(new HttpClient(handler), new AiProviderOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Model = "m" }));
 
     [Fact]
     public async Task Timeout_ReturnsFailure()
@@ -238,7 +238,7 @@ public class AiPairCheckerExtraTests
     public async Task LongToolResult_IsTruncatedInLog_ButSentInFullToAi()
     {
         var longTemplate = new string('t', 3000);
-        var fake = new FakeDeepSeek().CallTool("c1", TemplateCodeTool.ToolName).Reply(Valid);
+        var fake = new FakeAiProvider().CallTool("c1", TemplateCodeTool.ToolName).Reply(Valid);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(PairCheckToolsTests.Request(longTemplate));
 
@@ -252,7 +252,7 @@ public class AiPairCheckerExtraTests
     [Fact]
     public async Task EachAttempt_CountsItsOwnTokens_AndLinesOfBothSubmissionsComeFromAi()
     {
-        var fake = new FakeDeepSeek().Reply("sai", 11, 1).Reply(Valid, 22, 2);
+        var fake = new FakeAiProvider().Reply("sai", 11, 1).Reply(Valid, 22, 2);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(PairCheckToolsTests.Request());
 
@@ -264,7 +264,7 @@ public class AiPairCheckerExtraTests
     [Fact]
     public async Task ToolCallAfterLimit_IsNotExecuted_AndCountsAsInvalidAttempt()
     {
-        var fake = new FakeDeepSeek();
+        var fake = new FakeAiProvider();
         for (var i = 0; i <= AiPairChecker.MaxToolRounds; i++) fake.CallTool($"c{i}", TemplateCodeTool.ToolName);
         fake.Reply(Valid);
 

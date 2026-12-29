@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace CodeSimilarity.AIHarness;
 
 /// <summary>Tổng mức dùng AI của một lượt quét.</summary>
-/// <param name="RequestCount">Số lượt gửi request đến DeepSeek, tính cả lượt lỗi.</param>
+/// <param name="RequestCount">Số lượt gửi request đến dịch vụ AI, tính cả lượt lỗi.</param>
 /// <param name="DurationMs">Tổng thời gian của từng request cộng lại (các request chạy song song vẫn cộng đủ).</param>
 public sealed record AiUsageSummary(
     [property: JsonPropertyName("request_count"), Description("Số lần gọi AI")] int RequestCount,
@@ -17,7 +17,7 @@ public sealed record AiUsageSummary(
 
 /// <summary>
 /// Đo số request, token và thời gian gọi AI. Gọi <see cref="Start"/> trước công việc cần đo,
-/// mọi request DeepSeek phát sinh trong luồng async đó (kể cả chạy song song) được cộng vào đây.
+/// mọi request AI phát sinh trong luồng async đó (kể cả chạy song song) được cộng vào đây.
 /// </summary>
 public sealed class AiUsageMeter : IDisposable
 {

@@ -9,8 +9,17 @@ public class User
     public bool EmailVerified { get; set; }
     public string? PasswordHash { get; set; }        // bcrypt; null nếu chỉ đăng nhập Google
     public DateTimeOffset CreatedAt { get; set; }
+    public string Role { get; set; } = UserRoles.User; // xem UserRoles
 
     public List<UserIdentity> Identities { get; set; } = [];
+}
+
+// Giá trị của cột users.role (khớp ràng buộc CHECK trong db/004_user_role.sql)
+public static class UserRoles
+{
+    public const string User = "user";
+    public const string Developer = "developer";
+    public const string Admin = "admin";
 }
 
 // Bảng user_identities: một user liên kết được nhiều nhà cung cấp đăng nhập

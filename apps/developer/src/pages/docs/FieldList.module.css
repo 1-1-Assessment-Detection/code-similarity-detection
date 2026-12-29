@@ -1,0 +1,38 @@
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-label-strong);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line-base);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.code {
+  color: var(--color-ink-strong);
+  font: var(--text-code);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.required {
+  color: var(--color-primary-base);
+}
+
+.description {
+  color: var(--color-ink-base);
+}

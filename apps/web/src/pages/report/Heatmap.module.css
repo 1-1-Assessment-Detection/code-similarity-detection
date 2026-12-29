@@ -1,0 +1,46 @@
+.scroller {
+  overflow-x: auto;
+}
+
+.heatmap {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: var(--space-half);
+  text-align: center;
+}
+
+.heatmap th {
+  max-width: var(--size-control-lg);
+  padding: var(--space-half);
+  font: var(--text-caption-strong);
+  overflow-wrap: anywhere;
+}
+
+.heatmap tbody td {
+  min-width: var(--size-heat-cell);
+  height: var(--size-heat-cell);
+  color: var(--color-ink-strong);
+}
+
+.heatmap .same {
+  background: var(--color-bg-subtle);
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.shade1 {
+  background: var(--color-glyph-1);
+}
+
+.shade2 {
+  background: var(--color-glyph-2);
+}
+
+.shade3 {
+  background: var(--color-glyph-3);
+}
+
+.heatmap .shade4 {
+  background: var(--color-primary-base);
+  color: var(--color-primary-on);
+}

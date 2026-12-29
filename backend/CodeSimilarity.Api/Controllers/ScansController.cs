@@ -14,10 +14,11 @@ namespace CodeSimilarity.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/similarity/scans")]
-// Hai bộ lọc chạy trước bước đọc body: thiếu khóa trả 401 trước; body sai (400) hoặc quá lớn (413) vẫn được ghi sổ
+// Hai bộ lọc chạy trước bước đọc body: thiếu khóa trả 401 trước; body sai (400) hoặc quá lớn (413) vẫn được ghi sổ.
+// Bộ ghi sổ đứng ngoài cùng để thấy cả lượt 401 của khóa đã thu hồi
 [AcceptIssuedApiKeys]
 [ServiceFilter(typeof(ApiKeyFilter), Order = -3000)]
-[ServiceFilter(typeof(ApiRequestLogFilter), Order = -2999)]
+[ServiceFilter(typeof(ApiRequestLogFilter), Order = -3001)]
 public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration config) : ControllerBase
 {
     private const long MaxRequestBytes = 20 * 1024 * 1024;
