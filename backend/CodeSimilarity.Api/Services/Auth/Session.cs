@@ -12,8 +12,13 @@ namespace CodeSimilarity.Api.Services.Auth;
 public static class Session
 {
     private const string StampClaim = "stamp";
+    private const string GoogleClaim = "google"; // phiên mở bằng nút Google
 
-    public static Task SignInAsync(HttpContext http, User user)
+    public static Task SignInAsync(HttpContext http, User user, bool google = false) =>
+        http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            Principal(user, google), new AuthenticationProperties { IsPersistent = true });
+
+    public static ClaimsPrincipal Principal(User user, bool google)
     {
         var identity = new ClaimsIdentity(
         [
@@ -23,9 +28,11 @@ public static class Session
             new Claim(StampClaim, Stamp(user)),
         ], CookieAuthenticationDefaults.AuthenticationScheme);
 
-        return http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
+        if (google) identity.AddClaim(new Claim(GoogleClaim, "true"));
+        return new ClaimsPrincipal(identity);
     }
+
+    public static bool SignedInWithGoogle(this ClaimsPrincipal principal) => principal.HasClaim(c => c.Type == GoogleClaim);
 
     // null = chưa đăng nhập
     public static Guid? UserId(this ClaimsPrincipal principal) =>

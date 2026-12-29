@@ -4,8 +4,10 @@ import { MessagePanel } from '../../components/blocks/MessagePanel'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { Table } from '../../components/ui/Table'
 import { Tab, TabList, TabPanel, Tabs } from '../../components/ui/Tabs'
+import { cx } from '../../lib/cx'
 import { formatPercent } from '../../lib/format'
 import { readAiReview, type Pair } from '../../lib/report'
+import { linkRows } from './linkRows'
 import { matches } from './matches'
 import { AiLevel, CompareLink, pairColumns } from './pairColumns'
 import { ReportHeader, SectionTitle, TablePagination } from './parts'
@@ -110,15 +112,16 @@ function Verdict({ pair }: { pair: Pair }) {
 }
 
 export function PairTable({ pairs, empty, pageSize = 20 }: { pairs: Pair[]; empty: string; pageSize?: number }) {
+  const { paths } = useReport()
   const { visible, pagination } = usePagination(pairs, pageSize)
   return (
-    <div className={styles.tableCard}>
+    <div className={cx(styles.tableCard, styles.rowLinks)}>
       <Table
         caption="Các cặp bài giống nhau"
         minWidth={960}
         rows={visible}
         rowKey={(pair) => `${pair.a.number}-${pair.b.number}`}
-        columns={pairColumns}
+        columns={linkRows(pairColumns, (pair) => paths.compare(pair.a, pair.b), ['left', 'right'])}
       />
       {pairs.length === 0 && <p className={styles.empty}>{empty}</p>}
       <TablePagination {...pagination} />

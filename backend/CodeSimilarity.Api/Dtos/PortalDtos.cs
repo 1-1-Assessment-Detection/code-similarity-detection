@@ -2,17 +2,12 @@ using System.Text.Json.Serialization;
 
 namespace CodeSimilarity.Api.Dtos;
 
-// API cho khu vực API của Nhóm 1.2 (web giảng viên, #/developer): /api/v1/portal
-
-public record ProjectDto(
-    [property: JsonPropertyName("id")] Guid Id,
-    [property: JsonPropertyName("name")] string Name);
+// API cho trang nhà phát triển (apps/developer): /api/v1/portal
 
 // Không bao giờ chứa khóa gốc; masked_key dạng csd-7f3a•••••9c2e
 public record ApiKeyDto(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("name")] string Name,
-    [property: JsonPropertyName("project")] ProjectDto Project,
     [property: JsonPropertyName("public_id")] string PublicId,
     [property: JsonPropertyName("masked_key")] string MaskedKey,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
@@ -20,8 +15,7 @@ public record ApiKeyDto(
     [property: JsonPropertyName("revoked_at")] DateTimeOffset? RevokedAt);
 
 public record CreateKeyRequest(
-    [property: JsonPropertyName("name")] string? Name,
-    [property: JsonPropertyName("project_id")] Guid ProjectId);
+    [property: JsonPropertyName("name")] string? Name);
 
 public record RenameKeyRequest(
     [property: JsonPropertyName("name")] string? Name);

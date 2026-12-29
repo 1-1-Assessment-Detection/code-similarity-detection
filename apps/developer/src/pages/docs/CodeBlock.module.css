@@ -1,0 +1,35 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-graphite-raised);
+  color: var(--color-graphite-ink);
+  font: var(--text-label-strong);
+}
+
+/* Vùng bấm 32px nhưng chỉ chiếm chỗ bằng icon 16px như trong thiết kế. */
+.copy {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  margin: calc(var(--space-2) * -1);
+  border-radius: var(--radius-control);
+}
+
+.copy:focus-visible {
+  outline-color: currentcolor;
+  outline-offset: var(--focus-offset-inside);
+}
+
+.body {
+  overflow-x: auto;
+  padding: var(--space-4);
+  color: var(--color-graphite-ink);
+  font: var(--text-code-sm);
+}
+
+.body code {
+  font: inherit;
+}

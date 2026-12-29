@@ -1,0 +1,155 @@
+/*
+ * Design tokens lấy từ Figma "CSD", bộ biến "CSD · Cobalt" (chỉ có một chế độ: Sáng).
+ * Tên biến giữ theo Figma: "primary/base" -> --color-primary-base.
+ */
+:root {
+  /* Màn đăng nhập, lấy từ apps/web */
+  --size-auth-form: 440px;
+
+  color-scheme: light;
+
+  /* Khung và nút */
+  --color-board-base: #f8fbfe;
+  --color-board-raised: #e3f0ff;
+  --color-board-line: #dadee4;
+  --color-board-text: #111825;
+  --color-board-muted: #363e49;
+  --color-primary-base: #0462d3;
+  --color-primary-hover: #0040bb;
+  --color-primary-soft: #e3f0ff;
+  --color-primary-on: #f8fbfe;
+  --color-accent-light: #75b4ff;
+  --color-accent-edge: #003d98;
+  --color-key-face: #fcfdff;
+  --color-key-edge: #b7bec8;
+
+  /* Nền, đường kẻ và chữ */
+  --color-bg-page: #f8fbfe;
+  --color-bg-surface: #fcfdff;
+  --color-bg-subtle: #eff3f8;
+  --color-paper-3: #e3e8ef;
+  --color-line-base: #dadee4;
+  --color-line-strong: #c2c8cf;
+  --color-line-control: #808791;
+  --color-ink-strong: #111825;
+  --color-ink-base: #363e49;
+  --color-ink-muted: #5d646e;
+
+  /* Đoạn trùng */
+  --color-mark-algo: #c3dbfa;
+  --color-mark-ai: #c3dbfa;
+  --color-mark-ai-ink: #0040bb;
+  --color-mark-ai-soft: #eff3f8;
+
+  /* Mức nghi vấn */
+  --color-risk-critical: #c2181d;
+  --color-risk-critical-soft: #fbeceb;
+  --color-risk-high: #bd4d00;
+  --color-risk-high-soft: #f9eee6;
+  --color-risk-high-ink: #a34200;
+  --color-risk-review: #875800;
+  --color-risk-review-soft: #f5f1e6;
+  --color-risk-review-ink: #875800;
+  --color-risk-low: #156f41;
+  --color-risk-low-soft: #e8f2ec;
+
+  /* Khung mã nền tối */
+  --color-graphite-base: #121823;
+  --color-graphite-raised: #1e2532;
+  --color-graphite-ink: #e3e8ee;
+  --color-graphite-muted: #939ca9;
+  --color-graphite-line: #2d3645;
+  --color-graphite-match: #203c69;
+  --color-graphite-removed: #4a2028;
+  --color-graphite-added: #1c3f2c;
+
+  /* Thông báo, biểu đồ, ký hiệu */
+  --color-toast-success: #09873d;
+  --color-chart-1: #0462d3;
+  --color-chart-2: #363e49;
+  --color-glyph-1: #d0dceb;
+  --color-glyph-2: #aec3de;
+  --color-glyph-3: #7ba1d3;
+  --color-glyph-4: #4a81cc;
+
+  /* Bo góc và khoảng cách */
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /*
+   * Phần dưới đây KHÔNG phải biến trong Figma. Thiết kế dùng giá trị trực tiếp,
+   * gom lại thành token để component không phải viết số.
+   */
+  --color-overlay: color-mix(in srgb, var(--color-ink-strong) 45%, transparent);
+  --opacity-danger-hover: 0.9;
+  --opacity-reloading: 0.5;
+
+  /* Figma chỉ có màu biểu đồ 1 và 2. Các màu sau chọn để hai màu cạnh nhau vẫn phân biệt được khi mù màu. */
+  --color-chart-3: #eb6834;
+  --color-chart-4: #1baf7a;
+  --color-chart-5: #4a3aa7;
+  --color-chart-6: #eda100;
+  --color-chart-7: #e87ba4;
+  --color-chart-8: #008300;
+
+  --radius-swatch: 2px;
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-full: 999px;
+
+  --space-2h: 10px;
+  --space-5: 20px;
+  --space-12: 48px;
+
+  --border-thin: 1px;
+  --border-focus: 2px;
+
+  --size-swatch: 10px;
+  --size-avatar: 28px;
+  --size-control-sm: 32px;
+  --size-control-icon: 36px;
+  --size-control: 40px;
+  --size-field: 44px;
+  --size-sidebar: 240px;
+  --size-bevel: 16px;
+  --size-dialog-sm: 440px;
+  --size-dialog-md: 460px;
+  --size-dialog-lg: 520px;
+  --size-empty: 280px;
+  --size-error: 220px;
+  --size-empty-text: 640px;
+  --size-chart: 200px;
+  --size-chart-axis: 36px;
+  --size-chart-hours: 30px;
+  --size-chart-bar: 20px;
+  --size-chart-tooltip: 226px;
+  --size-bone-number: 160px;
+
+  --shadow-key: 0 3px 0 0 var(--color-key-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);
+  --shadow-key-primary: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);
+  --shadow-key-danger: 0 3px 0 0 var(--color-ink-base), 0 6px 8px -4px rgb(18 23 38 / 18%);
+  --shadow-key-tab: 0 2px 0 0 var(--color-key-edge);
+  --shadow-pressed: inset 0 1px 2px 0 rgb(18 23 38 / 16%);
+  --shadow-field-focus: inset 0 0 0 0.5px var(--color-primary-base), 0 0 0 3px rgb(15 95 230 / 30%);
+  --shadow-field-error: inset 0 0 0 0.5px var(--color-risk-critical);
+  --shadow-menu: 0 8px 24px 0 rgb(17 24 37 / 14%);
+  --shadow-tooltip: 0 12px 32px -4px rgb(15 23 40 / 16%);
+  --shadow-toast: 0 8px 20px 0 rgb(15 23 41 / 28%);
+  /* Hộp thoại vát góc nên bóng phải đổ theo hình, không theo khung chữ nhật. */
+  --drop-shadow-dialog: drop-shadow(0 12px 16px rgb(15 23 41 / 22%));
+
+  --focus-ring: var(--border-focus) solid var(--color-primary-base);
+  --focus-offset-outside: 1px;
+  --focus-offset-inside: -2px;
+
+  --layer-dialog: 10;
+  --layer-popover: 20;
+  --layer-toast: 30;
+}

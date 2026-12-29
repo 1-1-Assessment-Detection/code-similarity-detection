@@ -105,6 +105,43 @@ public class ApiRequestLogTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task RevokedKey_IsLoggedAs401_UnknownAndMissingKeysAreNot()
+    {
+        var (secret, key) = await Db.SeedKeyAsync(revokedAt: DateTimeOffset.UtcNow);
+        var factory = Factory();
+        foreach (var bad in new[] { null, "csd-" + new string('0', 32) })
+            await (await factory.Client(bad).GetAsync($"{Data.Base}/scans/scan_khongco")).AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await factory.Client(secret).GetAsync($"{Data.Base}/scans/scan_khongco")).AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+        await (await factory.Client(secret).PostAsJsonAsync($"{Data.Base}/scans", Data.ScanBody(submissions: [("a", Data.Sum)])))
+            .AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+        await WaitForRowsAsync(2);
+        await Task.Delay(300);
+
+        await using var ctx = Db.Context();
+        var rows = await ctx.ApiRequests.OrderBy(r => r.Id).ToListAsync();
+        Assert.Equal([(key.Id, Get, 401), (key.Id, Create, 401)], rows.Select(r => (r.ApiKeyId!.Value, r.Endpoint, r.StatusCode)));
+        Assert.Empty(await ctx.Scans.ToListAsync());
+        Assert.Null((await ctx.ApiKeys.SingleAsync()).LastUsedAt);   // lượt bị từ chối không tính là đã dùng khóa
+        Assert.False(factory.Logs.Contains(secret));
+    }
+
+    [Fact]
+    public async Task RevokedKey401_CountsAsFailedInUsage()
+    {
+        var owner = Db.SeedUser();
+        var (secret, _) = await Db.SeedKeyAsync(owner: owner, revokedAt: DateTimeOffset.UtcNow);
+        var factory = Factory();
+        await (await factory.Client(secret).GetAsync($"{Data.Base}/scans/scan_khongco")).AssertError(HttpStatusCode.Unauthorized, "unauthorized");
+        await WaitForRowsAsync(1);
+
+        var usage = await (await factory.PortalClient(owner).GetAsync("/api/v1/portal/usage")).JsonOf();
+
+        var endpoint = Assert.Single(usage.GetProperty("endpoints").EnumerateArray());
+        Assert.Equal((Get, 1, 0, 1), (endpoint.Text("endpoint"), endpoint.GetProperty("requests").GetInt32(),
+            endpoint.GetProperty("succeeded").GetInt32(), endpoint.GetProperty("failed").GetInt32()));
+    }
+
+    [Fact]
     public async Task LogFailure_DoesNotBreakRequest()
     {
         var factory = Factory();
