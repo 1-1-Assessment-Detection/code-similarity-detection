@@ -89,6 +89,15 @@
    */
   --color-overlay: color-mix(in srgb, var(--color-ink-strong) 45%, transparent);
   --opacity-danger-hover: 0.9;
+  --opacity-reloading: 0.5;
+
+  /* Figma chỉ có màu biểu đồ 1 và 2. Các màu sau chọn để hai màu cạnh nhau vẫn phân biệt được khi mù màu. */
+  --color-chart-3: #eb6834;
+  --color-chart-4: #1baf7a;
+  --color-chart-5: #4a3aa7;
+  --color-chart-6: #eda100;
+  --color-chart-7: #e87ba4;
+  --color-chart-8: #008300;
 
   --radius-swatch: 2px;
   --radius-xs: 3px;
@@ -121,6 +130,7 @@
   --size-chart-hours: 30px;
   --size-chart-bar: 20px;
   --size-chart-tooltip: 226px;
+  --size-bone-number: 160px;
 
   --shadow-key: 0 3px 0 0 var(--color-key-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);
   --shadow-key-primary: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px rgb(18 23 38 / 18%);

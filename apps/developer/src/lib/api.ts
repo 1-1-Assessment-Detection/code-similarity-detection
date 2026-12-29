@@ -15,7 +15,20 @@ export class ApiError extends Error {
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 /** Gọi backend. Mọi lỗi, kể cả mất mạng, đều thành ApiError có câu báo dễ hiểu. */
-export async function request<T>(method: Method, path: string, body?: object): Promise<T> {
+export function request<T>(method: Method, path: string, body?: object): Promise<T> {
+  // 204: làm xong, không có nội dung trả về.
+  return send(method, path, (response) => (response.status === 204 ? undefined : response.json()), body)
+}
+
+/** Tải một tệp từ backend, lỗi báo như `request`. */
+export const requestFile = (path: string) => send<Blob>('GET', path, (response) => response.blob())
+
+async function send<T>(
+  method: Method,
+  path: string,
+  read: (response: Response) => unknown,
+  body?: object,
+): Promise<T> {
   let response: Response
   let data: unknown
   try {
@@ -25,8 +38,7 @@ export async function request<T>(method: Method, path: string, body?: object): P
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    // 204: làm xong, không có nội dung trả về.
-    data = response.status === 204 ? undefined : await response.json()
+    data = await (response.ok ? read(response) : response.json())
   } catch {
     throw new ApiError(NO_RESPONSE)
   }

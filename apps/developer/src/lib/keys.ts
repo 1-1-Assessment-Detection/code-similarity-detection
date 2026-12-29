@@ -9,11 +9,16 @@ export type ApiKey = {
   masked_key: string
   created_at: string
   last_used_at: string | null
+  /** Khác null = đã thu hồi. */
+  revoked_at: string | null
 }
 
 export const keysApi = {
   /** Các khóa còn hiệu lực của tài khoản đang đăng nhập, mới nhất trước. */
   list: () => request<ApiKey[]>('GET', 'portal/keys'),
+
+  /** Kèm cả khóa đã thu hồi, mới nhất trước. */
+  listAll: () => request<ApiKey[]>('GET', 'portal/keys?include_revoked=true'),
 
   /** `secret` là khóa đầy đủ, backend chỉ trả về đúng một lần này. */
   create: (name: string) => request<{ key: ApiKey; secret: string }>('POST', 'portal/keys', { name }),
