@@ -1,0 +1,20 @@
+server {
+    listen ${PORT};
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Chuyển /api sang backend để cookie phiên cùng địa chỉ với trang.
+    # Trang này đăng nhập bằng Google nên không cần gắn X-API-Key.
+    location /api/ {
+        proxy_pass ${BACKEND_URL};
+        proxy_ssl_server_name on;
+        # Trang và backend cùng nằm sau Cloudflare: bỏ header này (Cloudflare gắn ở lượt đầu),
+        # nếu không lượt gọi thứ hai tới backend bị Cloudflare chặn với lỗi 1000
+        proxy_set_header CF-Connecting-IP "";
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
