@@ -6,6 +6,8 @@ export default defineConfig(({ mode }) => {
   const { CSD_API_KEY } = loadEnv(mode, import.meta.dirname, 'CSD_')
   return {
     plugins: [react()],
+    // Cho trang đọc thêm DEVELOPER_URL. Chỉ mở đúng biến này, các biến khác trong .env vẫn không lộ ra trình duyệt.
+    envPrefix: ['VITE_', 'DEVELOPER_URL'],
     server: {
       proxy: {
         // Chuyển /api sang backend chạy trên máy, để cookie phiên cùng địa chỉ với trang.
