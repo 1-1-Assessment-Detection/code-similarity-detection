@@ -8,15 +8,15 @@ namespace CodeSimilarity.Api.Tests;
 
 internal static class Keys
 {
-    /// <summary>Gieo một khóa vào DB (dự án "Nhóm 1.2"), trả khóa gốc và bản ghi.</summary>
+    /// <summary>Gieo một khóa vào DB, trả khóa gốc và bản ghi. owner = null: khóa không thuộc tài khoản nào.</summary>
     public static async Task<(string Secret, ApiKey Key)> SeedKeyAsync(this TestDatabase db, string name = "nhom-1.2-test",
-        string project = "Nhóm 1.2", DateTimeOffset? revokedAt = null)
+        User? owner = null, DateTimeOffset? revokedAt = null)
     {
         var made = ApiKeys.Generate();
         await using var ctx = db.Context();
         var key = new ApiKey
         {
-            Id = Guid.NewGuid(), Name = name, ProjectId = (await ctx.ApiProjects.SingleAsync(p => p.Name == project)).Id,
+            Id = Guid.NewGuid(), Name = name, UserId = owner?.Id,
             PublicId = made.PublicId, KeyHash = made.Hash, Prefix = made.Prefix, Last4 = made.Last4,
             CreatedAt = DateTimeOffset.UtcNow, RevokedAt = revokedAt,
         };
@@ -85,28 +85,20 @@ public class ApiKeyAuthTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 }
 
-/// <summary>Bảng khóa API, dự án và sổ ghi lượt gọi (web Nhóm 1.2).</summary>
+/// <summary>Bảng khóa API và sổ ghi lượt gọi.</summary>
 public class ApiKeySchemaTests(PostgresFixture pg) : ApiTestBase(pg)
 {
-    [Fact]
-    public async Task SeededProjects_Exist()
-    {
-        await using var ctx = Db.Context();
-        var names = await ctx.ApiProjects.Select(p => p.Name).OrderBy(n => n).ToListAsync();
-        Assert.Equal(["Dự án mặc định", "Nhóm 1.2"], names);
-    }
-
     [Fact]
     public async Task ApiKey_RoundTrips()
     {
         Guid keyId;
         Scan scan = Data.Scan();
+        var owner = Db.SeedUser();
         await using (var ctx = Db.Context())
         {
-            var project = await ctx.ApiProjects.SingleAsync(p => p.Name == "Nhóm 1.2");
             var key = new ApiKey
             {
-                Id = Guid.NewGuid(), Name = "nhom-1.2-test", ProjectId = project.Id,
+                Id = Guid.NewGuid(), Name = "nhom-1.2-test", UserId = owner.Id,
                 PublicId = new string('a', 32), KeyHash = new string('b', 64), Prefix = "csd-1234", Last4 = "abcd",
                 CreatedAt = DateTimeOffset.UtcNow,
             };
@@ -123,9 +115,9 @@ public class ApiKeySchemaTests(PostgresFixture pg) : ApiTestBase(pg)
         }
 
         await using var read = Db.Context();
-        var stored = await read.ApiKeys.Include(k => k.Project).SingleAsync();
-        Assert.Equal(("nhom-1.2-test", "Nhóm 1.2", new string('a', 32), new string('b', 64), "csd-1234", "abcd"),
-            (stored.Name, stored.Project.Name, stored.PublicId, stored.KeyHash, stored.Prefix, stored.Last4));
+        var stored = await read.ApiKeys.SingleAsync();
+        Assert.Equal(("nhom-1.2-test", (Guid?)owner.Id, new string('a', 32), new string('b', 64), "csd-1234", "abcd"),
+            (stored.Name, stored.UserId, stored.PublicId, stored.KeyHash, stored.Prefix, stored.Last4));
         Assert.Null(stored.LastUsedAt);
         Assert.Null(stored.RevokedAt);
         var request = await read.ApiRequests.SingleAsync();

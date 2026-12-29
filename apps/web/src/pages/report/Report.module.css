@@ -152,6 +152,40 @@
   color: var(--color-primary-base);
 }
 
+/* Bảng bấm được cả dòng. Phủ theo từng ô vì Safari cũ không nhận position: relative trên <tr>. */
+.rowLinks tbody td {
+  position: relative;
+}
+
+.rowLinks .nameLink::after,
+.cellLink {
+  position: absolute;
+  inset: 0;
+}
+
+.rowLinks .nameLink::after {
+  content: '';
+}
+
+.rowLinks tbody tr:hover,
+.rowLinks tbody tr:has(.nameLink:focus-visible) {
+  background: var(--color-primary-soft);
+}
+
+.rowLinks tbody tr:hover .nameLink {
+  color: var(--color-primary-base);
+  text-decoration: underline;
+}
+
+.rowLinks tbody tr:has(.nameLink:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}
+
+.rowLinks .nameLink:focus-visible {
+  outline: none;
+}
+
 .strong {
   color: var(--color-ink-strong);
   font: var(--text-body-strong);

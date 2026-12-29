@@ -11,7 +11,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AiAttempt> AiAttempts => Set<AiAttempt>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
-    public DbSet<ApiProject> ApiProjects => Set<ApiProject>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<ApiRequest> ApiRequests => Set<ApiRequest>();
 
@@ -34,19 +33,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<ApiKey>().WithMany().HasForeignKey(x => x.ApiKeyId);
         });
 
-        b.Entity<ApiProject>(e =>
-        {
-            e.HasIndex(x => x.Name).IsUnique();
-            e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
-        });
-
         b.Entity<ApiKey>(e =>
         {
             e.HasIndex(x => x.PublicId).IsUnique();
             e.HasIndex(x => x.KeyHash).IsUnique();
             e.Property(x => x.Last4).HasColumnName("last4");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
-            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         });
 
         b.Entity<ApiRequest>(e =>

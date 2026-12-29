@@ -53,6 +53,11 @@ export const responseFields: Field[] = [
   { name: 'results[].risk_level', description: 'low, medium hoặc high' },
   { name: 'results[].report_url', description: 'Đường dẫn báo cáo' },
   { name: 'ai_usage', description: 'Mức dùng AI của lượt quét, có thể không có' },
+  { name: 'ai_usage.request_count', description: 'Số lần gọi AI' },
+  { name: 'ai_usage.prompt_tokens', description: 'Token gửi lên AI' },
+  { name: 'ai_usage.completion_tokens', description: 'Token AI trả về' },
+  { name: 'ai_usage.duration_ms', description: 'Tổng thời gian gọi AI (mili giây)' },
+  { name: 'ai_usage.total_tokens', description: 'Tổng token: gửi lên cộng trả về' },
 ]
 
 export const createRequest = String.raw`curl -X POST https://api.example.com/api/v1/similarity/scans \

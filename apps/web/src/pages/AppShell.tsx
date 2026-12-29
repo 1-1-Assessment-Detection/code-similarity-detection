@@ -6,7 +6,10 @@ import { cx } from '../lib/cx'
 import { useSession } from '../lib/session'
 import styles from './AppShell.module.css'
 
-const links = { scans: '/', developers: '/developers', account: '/account', login: '/login' }
+// Trang nhà phát triển là ứng dụng riêng (apps/developer), nên cần địa chỉ đầy đủ, có http:// hoặc https://.
+const developerUrl: string = import.meta.env.DEVELOPER_URL || 'http://localhost:5174'
+
+const links = { scans: '/', developers: developerUrl, account: '/account', login: '/login' }
 
 type AppShellProps = {
   active?: 'scans' | 'account'
