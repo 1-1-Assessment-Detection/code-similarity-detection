@@ -8,6 +8,16 @@
   margin: 0;
 }
 
+/* Luôn chừa chỗ cho thanh cuộn để trang không xê dịch ngang khi nội dung dài ngắn khác nhau. */
+html {
+  overflow-y: scroll;
+}
+
+/* Popup khoá cuộn sẽ tự bù thêm lề phải bằng bề rộng thanh cuộn; thanh cuộn vẫn còn nên bỏ phần bù. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}
+
 body {
   background: var(--color-bg-page);
   color: var(--color-ink-strong);
