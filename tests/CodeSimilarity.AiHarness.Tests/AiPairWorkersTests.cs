@@ -12,6 +12,7 @@ public class AiPairWorkersTests
         private int _running;
         public int Started;
         public int MostAtOnce;
+        public int Workers { get; init; } = AiPairWorkers.DefaultWorkers;
 
         public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default)
         {
@@ -57,6 +58,27 @@ public class AiPairWorkersTests
         Assert.All(outcomes, o => Assert.Null(o.Error));
         Assert.Equal(Enumerable.Range(0, 20), outcomes.Select(o => o.Index).Order());
         Assert.All(outcomes, o => Assert.Equal(o.Index.ToString(), o.Result!.Explanation));
+    }
+
+    // API chỉ gọi IPairChecker.CheckAllAsync, số worker do bộ chấm tự biết
+    [Fact]
+    public async Task CheckAllOnTheChecker_UsesItsOwnWorkerCount()
+    {
+        IPairChecker checker = new Checker((_, ct) => Task.Delay(20, ct)) { Workers = 2 };
+
+        var outcomes = await AllAsync(checker.CheckAllAsync(Pairs(6)));
+
+        Assert.Equal(2, ((Checker)checker).MostAtOnce);
+        Assert.Equal(Enumerable.Range(0, 6), outcomes.Select(o => o.Index).Order());
+    }
+
+    [Fact]
+    public void AiPairChecker_TakesWorkerCountFromConfiguration()
+    {
+        var options = new AiProviderOptions { ApiKey = "k", BaseUrl = "https://ai.test/v1", Workers = 5 };
+        IPairChecker checker = new AiPairChecker(new AiProviderClient(new HttpClient(), options));
+
+        Assert.Equal(5, checker.Workers);
     }
 
     [Fact]

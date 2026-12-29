@@ -57,6 +57,8 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
     private const string FinalAnswerMessage =
         "Bạn đã dùng hết số lượt gọi công cụ cho phép. Không gọi thêm công cụ nào nữa. Hãy trả lời ngay, chỉ gồm đối tượng JSON.";
 
+    public int Workers => client.Workers;
+
     public async Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default)
     {
         var run = await RunAsync(request, null, cancellationToken);

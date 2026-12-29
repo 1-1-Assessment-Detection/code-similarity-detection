@@ -3,6 +3,7 @@ using CodeSimilarity.AIHarness.Models;
 namespace CodeSimilarity.AIHarness;
 
 // Hợp đồng giữa API (gọi) và module AI (thực thi) cho bước kiểm tra một cặp bài "căng".
+// API chỉ gọi IPairChecker: CheckAllAsync cho cả danh sách, CheckAsync cho một cặp. Code chấm thật nằm ở AiPairChecker.
 // Module AI chỉ cần cài IPairChecker; phần chọn cặp, lưu DB, hiển thị do API lo.
 
 /// <summary>Khoảng dòng, dòng bắt đầu từ 1.</summary>
@@ -36,4 +37,11 @@ public record PairCheckResult(
 public interface IPairChecker
 {
     Task<PairCheckResult> CheckAsync(PairCheckRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Số cặp được chấm cùng lúc khi gọi <see cref="CheckAllAsync"/>.</summary>
+    int Workers => AiPairWorkers.DefaultWorkers;
+
+    /// <summary>Chấm cả danh sách, nhiều cặp cùng lúc; cặp nào xong trước trả về trước (xem <see cref="AiPairWorkers"/>).</summary>
+    IAsyncEnumerable<AiPairOutcome> CheckAllAsync(IReadOnlyList<PairCheckRequest> requests, CancellationToken cancellationToken = default) =>
+        AiPairWorkers.CheckAllAsync(this, requests, Workers, cancellationToken);
 }

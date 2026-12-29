@@ -33,6 +33,9 @@ public class AiProviderClient
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
     }
 
+    /// <summary>Số cặp chấm cùng lúc, lấy từ cấu hình AIProvider:Workers.</summary>
+    public int Workers => _options.Workers;
+
     /// <summary>Gọi ngay trước khi gửi: (system prompt, user prompt). Dùng để debug/log.</summary>
     public Action<string, string>? OnRequest { get; set; }
 

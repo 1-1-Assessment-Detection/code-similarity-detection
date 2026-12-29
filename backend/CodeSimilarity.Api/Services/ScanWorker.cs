@@ -169,9 +169,8 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
     private async IAsyncEnumerable<PairMatch> CheckPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan,
         IReadOnlyList<(PairCheckRequest Request, PairMatch Match)> pairs, [EnumeratorCancellation] CancellationToken ct)
     {
-        var workers = sp.GetService<AiProviderOptions>()?.Workers ?? AiPairWorkers.DefaultWorkers;
-        var outcomes = AiPairWorkers.CheckAllAsync(sp.GetRequiredService<IPairChecker>(),
-            pairs.Select(p => p.Request).ToList(), workers, ct);
+        var pairChecker = sp.GetRequiredService<IPairChecker>();
+        var outcomes = pairChecker.CheckAllAsync(pairs.Select(p => p.Request).ToList(), ct);
         await foreach (var (index, result, error) in outcomes)
         {
             var match = pairs[index].Match;
