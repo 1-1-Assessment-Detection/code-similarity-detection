@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Địa chỉ trang nhà phát triển, gắn vào trang lúc build (Railway tự truyền biến cùng tên của service)
+ARG DEVELOPER_URL
+ENV DEVELOPER_URL=$DEVELOPER_URL
 RUN npm run build
 
 FROM nginx:alpine
