@@ -73,7 +73,10 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         var db = sp.GetRequiredService<AppDbContext>();
 
         var scan = await db.Scans.Include(s => s.Submissions).FirstOrDefaultAsync(s => s.Id == scanId, ct);
-        if (scan == null || (scan.Source != ScanSource.Upload && scan.Status == Models.ScanStatus.Done)) return;
+        if (scan == null) return;
+        // API và bước khôi phục có thể cùng xếp hàng một lượt quét đã kết thúc.
+        if (scan.Source != ScanSource.Upload && scan.Status is Models.ScanStatus.Done or Models.ScanStatus.Failed)
+            return;
 
         var watch = Stopwatch.StartNew();
         logger.LogInformation("Bắt đầu lượt quét {PublicId} ({ScanId}, {Source}): {Submissions} bài",

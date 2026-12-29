@@ -151,6 +151,8 @@ public class ScanQueueTests(PostgresFixture pg)
         await harness.StartAsync();
         await harness.WaitForAsync(queued.Id, ScanStatus.Done);
         await harness.WaitForAsync(processing.Id, ScanStatus.Done);
+        // Khi khởi động, cùng mã quét có thể được cả API và worker đưa vào hàng đợi.
+        harness.Queue.Enqueue(failed.Id);
         // Gửi thêm một việc làm mốc: xong mốc này nghĩa là mọi việc nạp lại đã được xử lý
         var marker = WorkerData.NewScan();
         await db.SaveAsync(marker);
