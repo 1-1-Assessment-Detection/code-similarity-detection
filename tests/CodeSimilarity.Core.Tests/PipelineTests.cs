@@ -245,6 +245,17 @@ public class AnalysisPipelineTests
 public class TemplateImportTests
 {
     [Fact]
+    public async Task ExtraImportAndShortStatement_StillWarnsAboutWinnowing()
+    {
+        const string template = "import os\n";
+        var code = template + "import json\nprint(1)\n";
+        var output = await AnalysisPipeline.RunAsync([new("a", code)], template, "python");
+
+        Assert.Equal("a: chỉ có 6/8 token, bỏ qua Winnowing.", Assert.Single(output.Warnings));
+        Assert.Empty(output.Pairs);
+    }
+
+    [Fact]
     public async Task DuplicateImport_KeepsOriginalMatchWithoutFallback()
     {
         const string template = "import os\n";

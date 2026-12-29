@@ -89,6 +89,10 @@ public static class AnalysisPipeline
             }
             if (tokens.Count < K)
             {
+                // Chỉ còn khai báo thư viện sau khi che template thì không có thân bài để cảnh báo.
+                if (regionsByFile[file.Name].Count > 0 && template?.Imports.Count > 0 &&
+                    Tokenizer.TokenizeWithImports(code, language).Imports.Sum(i => i.Count) == tokens.Count)
+                    continue;
                 warnings.Add($"{file.Name}: chỉ có {tokens.Count}/{K} token, bỏ qua Winnowing.");
                 continue;
             }
