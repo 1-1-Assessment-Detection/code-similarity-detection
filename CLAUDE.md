@@ -18,14 +18,15 @@
 - docs/: chứa các tài liệu đặc tả về dự án, db,...
 - docs/api: chứa hợp đồng api thống nhất với nhóm 1.2 và cả của backend của hệ thống này 'có thể thay đổi'
 - assets/logo: logo và biểu tượng dùng chung của dự án, luôn lấy logo từ đây (xem README trong thư mục).
-- src/: chứa mã nguồn của dự án.
-- src/frontend: chứa mã nguồn của FE.
+- apps/: chứa mã nguồn của FE, gồm hai ứng dụng riêng.
+- apps/web: trang chính cho giảng viên (quét bài, xem báo cáo).
+- apps/developer: trang dành cho nhà phát triển (khóa API, mức dùng, tài liệu).
 - backend/: chứa mã nguồn của BE.
 
 ## Lệnh thường dùng
 <!-- Build, chạy, test, migrate DB, chạy FE -->
 - ```dotnet run``` dùng trong source backend
-- ```npm run dev``` dùng trong source frontend
+- ```npm run dev``` dùng trong apps/web (cổng 5173) hoặc apps/developer (cổng 5174)
 
 ## Hợp đồng API với Nhóm 1.2
 <!-- Endpoint, JSON mẫu, mã lỗi. Không được tự ý đổi -->
