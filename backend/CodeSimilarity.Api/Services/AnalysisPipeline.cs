@@ -141,26 +141,33 @@ public static class AnalysisPipeline
         IReadOnlyList<Token> SegmentTokens(string name)
         {
             if (!segments.TryGetValue(name, out var tokens))
-                segments[name] = tokens = SplitAtGaps(cleaned[name], removed[name].Blanked, name);
+                segments[name] = tokens = SplitAtTemplates(cleaned[name], regionsByFile[name], name);
             return tokens;
         }
 
-        bool IsContained(PairOutcome pair)
+        double? Containment(PairOutcome pair)
         {
             ct.ThrowIfCancellationRequested();
             int n = cleaned[pair.NameA].Count, m = cleaned[pair.NameB].Count;
-            if (Math.Min(n, m) < 32 || Math.Min(n, m) < .30 * Math.Max(n, m)) return false;
+            if (Math.Min(n, m) < 32 || Math.Min(n, m) < .30 * Math.Max(n, m)) return null;
             var a = ContainmentHashes(pair.NameA);
             var b = ContainmentHashes(pair.NameB);
             if (a.Count > b.Count) (a, b) = (b, a);
-            if (a.Count == 0 || (double)a.Count(b.Contains) / a.Count < selection.K6Containment) return false;
+            if (a.Count == 0) return null;
+            return (double)a.Count(b.Contains) / a.Count;
+        }
+
+        bool HasCoverage(PairOutcome pair)
+        {
+            ct.ThrowIfCancellationRequested();
+            int n = cleaned[pair.NameA].Count, m = cleaned[pair.NameB].Count;
             var matches = DuplicateSegmentFinder.Find(SegmentTokens(pair.NameA), SegmentTokens(pair.NameB));
             if (!matches.Any(s => s.TokenCount >= 32)) return false;
             int covered = matches.Sum(s => s.TokenCount);
             return (double)covered / Math.Min(n, m) >= .50 && (double)covered / Math.Max(n, m) >= .30;
         }
 
-        var aiCandidates = PairSelector.Select(pairs, groups, selection, IsContained, cleaned, cleanedCode, ct)
+        var aiCandidates = PairSelector.SelectWithContainment(pairs, groups, selection, Containment, HasCoverage, cleaned, cleanedCode, ct)
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
                 templateCode, language, classSubmissions))
@@ -169,16 +176,17 @@ public static class AnalysisPipeline
         return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);
     }
 
-    // Mỗi bài có dấu ngắt riêng để đoạn ghép không đi xuyên template hoặc comment đã che.
-    private static IReadOnlyList<Token> SplitAtGaps(IReadOnlyList<Token> tokens, List<CodeSpan> gaps, string name)
+    // K6 bỏ qua comment nhưng không nối hai đoạn nằm hai phía của template.
+    private static IReadOnlyList<Token> SplitAtTemplates(IReadOnlyList<Token> tokens, List<MaskRegion> regions, string name)
     {
-        if (gaps.Count == 0) return tokens;
+        if (regions.Count == 0) return tokens;
+        var ends = regions.Select(r => (r.EndLine, r.EndColumn)).Order().ToArray();
         var result = new List<Token>(tokens.Count);
         int next = 0;
         foreach (var token in tokens)
         {
             int before = next;
-            while (next < gaps.Count && (gaps[next].EndLine, gaps[next].EndColumn).CompareTo((token.Line, token.Column)) <= 0)
+            while (next < ends.Length && ends[next].CompareTo((token.Line, token.Column)) <= 0)
                 next++;
             if (next > before && result.Count > 0)
                 result.Add(new Token("gap", "\0" + name, token.Line, token.Column, token.Line, token.Column));
