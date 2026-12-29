@@ -18,7 +18,7 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     private const string Get = "GET /api/v1/similarity/scans/{scanId}";
     private static readonly DateTimeOffset Now = new(2026, 12, 24, 5, 0, 0, TimeSpan.Zero);
 
-    private HttpClient Client() => Factory(services: s => s.AddSingleton<TimeProvider>(new FixedTime(Now))).Client(null);
+    private HttpClient Client() => Factory(services: s => s.AddSingleton<TimeProvider>(new FixedTime(Now))).PortalClient(Db);
 
     private async Task<JsonElement> UsageAsync(string query = "") =>
         await (await Client().GetAsync($"/api/v1/portal/usage{query}")).JsonOf();

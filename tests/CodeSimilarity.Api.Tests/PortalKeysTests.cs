@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CodeSimilarity.Api.Tests;
 
-/// <summary>API quản lý khóa cho web Nhóm 1.2 (/api/v1/portal), chưa có đăng nhập nên gọi không cần X-API-Key.</summary>
+/// <summary>API quản lý khóa của trang nhà phát triển (/api/v1/portal).</summary>
 public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
 {
     private const string Portal = "/api/v1/portal";
@@ -24,7 +24,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Projects_AreListed()
     {
-        var json = await (await Factory().Client(null).GetAsync($"{Portal}/projects")).JsonOf();
+        var json = await (await Factory().PortalClient(Db).GetAsync($"{Portal}/projects")).JsonOf();
         Assert.Equal(["Dự án mặc định", "Nhóm 1.2"], json.EnumerateArray().Select(p => p.Text("name")));
         Assert.All(json.EnumerateArray(), p => Assert.Equal(["id", "name"], p.Keys()));
     }
@@ -32,7 +32,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Create_ReturnsSecretOnce_AndStoresOnlyHash()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var json = await CreateAsync(client, "  nhom-1.2-staging  ", await ProjectIdAsync("Nhóm 1.2"));
 
         var secret = json.Text("secret");
@@ -57,14 +57,14 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     public async Task Create_KeyWorksForScans()
     {
         var factory = Factory();
-        var secret = (await CreateAsync(factory.Client(null), "k", await ProjectIdAsync("Nhóm 1.2"))).Text("secret");
+        var secret = (await CreateAsync(factory.PortalClient(Db), "k", await ProjectIdAsync("Nhóm 1.2"))).Text("secret");
         await (await factory.Client(secret).GetAsync($"{Data.Base}/scans/scan_khongco")).AssertError(HttpStatusCode.NotFound, "not_found");
     }
 
     [Fact]
     public async Task Create_RejectsBadInput()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var project = await ProjectIdAsync("Nhóm 1.2");
         foreach (var (name, projectId) in new[] { ("", project), ("   ", project), (new string('x', 101), project), ("ok", Guid.NewGuid()) })
             await (await client.PostAsJsonAsync($"{Portal}/keys", new { name, project_id = projectId })).AssertError(HttpStatusCode.BadRequest, "bad_request");
@@ -76,7 +76,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Create_StopsAtLimit_UntilAKeyIsRevoked()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var nhom = await ProjectIdAsync("Nhóm 1.2");
         var first = (await CreateAsync(client, "k1", nhom)).GetProperty("key").Text("id");
         for (var i = 2; i <= 10; i++) await CreateAsync(client, $"k{i}", nhom);
@@ -92,7 +92,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Create_ParallelRequests_DoNotExceedLimit()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var nhom = await ProjectIdAsync("Nhóm 1.2");
         var replies = await Task.WhenAll(Enumerable.Range(1, 15)
             .Select(i => client.PostAsJsonAsync($"{Portal}/keys", new { name = $"k{i}", project_id = nhom })));
@@ -103,7 +103,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task List_FiltersByProject_AndHidesRevoked()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var nhom = await ProjectIdAsync("Nhóm 1.2");
         var revoked = (await CreateAsync(client, "a", nhom)).GetProperty("key").Text("id");
         var kept = (await CreateAsync(client, "b", nhom)).GetProperty("key").Text("id");
@@ -120,7 +120,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task List_IncludeRevoked_ReturnsRevokedKeysToo()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var nhom = await ProjectIdAsync("Nhóm 1.2");
         var revoked = (await CreateAsync(client, "a", nhom)).GetProperty("key").Text("id");
         await CreateAsync(client, "b", nhom);
@@ -134,7 +134,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Rename_ChangesName()
     {
-        var client = Factory().Client(null);
+        var client = Factory().PortalClient(Db);
         var nhom = await ProjectIdAsync("Nhóm 1.2");
         var id = (await CreateAsync(client, "cu", nhom)).GetProperty("key").Text("id");
 
@@ -151,7 +151,7 @@ public class PortalKeysTests(PostgresFixture pg) : ApiTestBase(pg)
     public async Task RevokedKey_IsRejectedOnNextRequest()
     {
         var factory = Factory();
-        var portal = factory.Client(null);
+        var portal = factory.PortalClient(Db);
         var created = await CreateAsync(portal, "k", await ProjectIdAsync("Nhóm 1.2"));
         var api = factory.Client(created.Text("secret"));
         var id = created.GetProperty("key").Text("id");

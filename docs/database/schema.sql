@@ -91,7 +91,9 @@ CREATE TABLE users (
     email          text        NOT NULL UNIQUE,            -- luôn lưu chữ thường
     email_verified boolean     NOT NULL DEFAULT false,
     password_hash  text        NULL,                       -- bcrypt; NULL nếu chỉ đăng nhập Google
-    created_at     timestamptz NOT NULL DEFAULT now()
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    -- developer / admin mới vào được trang nhà phát triển (004_user_role.sql)
+    role           text        NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'developer', 'admin'))
 );
 
 CREATE TABLE user_identities (

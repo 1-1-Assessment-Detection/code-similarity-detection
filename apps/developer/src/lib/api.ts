@@ -2,7 +2,15 @@ const NO_RESPONSE = 'Máy chủ chưa phản hồi. Kiểm tra kết nối mạn
 const TIMEOUT_MS = 30_000
 
 /** `message` lấy từ backend, hiện thẳng cho người dùng. */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** Mã HTTP; 0 = không nhận được trả lời. */
+  readonly status: number
+
+  constructor(message: string, status = 0) {
+    super(message)
+    this.status = status
+  }
+}
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
@@ -23,5 +31,8 @@ export async function request<T>(method: Method, path: string, body?: object): P
     throw new ApiError(NO_RESPONSE)
   }
   if (response.ok) return data as T
-  throw new ApiError((data as { message?: string } | null)?.message ?? NO_RESPONSE)
+  // Phiên hết hạn hoặc bị gỡ quyền giữa chừng: tải lại trang để SessionGate xét lại.
+  const lost = response.status === 401 || response.status === 403
+  if (lost && path.startsWith('portal/') && path !== 'portal/me') window.location.reload()
+  throw new ApiError((data as { message?: string } | null)?.message ?? NO_RESPONSE, response.status)
 }

@@ -46,7 +46,12 @@
 }
 
 .accountText {
+  flex: 1;
   min-width: 0;
+}
+
+.logout {
+  flex-shrink: 0;
 }
 
 .accountName,

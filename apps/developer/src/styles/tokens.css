@@ -3,6 +3,9 @@
  * Tên biến giữ theo Figma: "primary/base" -> --color-primary-base.
  */
 :root {
+  /* Màn đăng nhập, lấy từ apps/web */
+  --size-auth-form: 440px;
+
   color-scheme: light;
 
   /* Khung và nút */

@@ -172,7 +172,7 @@ public class AuthController(AppDbContext db, AuthCodeStore codes, EmailSender ma
 
         var identity = await db.UserIdentities.Include(i => i.User)
             .FirstOrDefaultAsync(i => i.Provider == Google && i.ProviderUserId == payload.Subject, ct);
-        if (identity != null) return await SignIn(identity.User);
+        if (identity != null) return await SignIn(identity.User, google: true);
 
         // Lần đầu dùng Google này: cần email đã xác thực để tạo hoặc liên kết tài khoản
         var email = NormalizeEmail(payload.Email);
@@ -203,7 +203,7 @@ public class AuthController(AppDbContext db, AuthCodeStore codes, EmailSender ma
 
         db.UserIdentities.Add(new UserIdentity { Id = Guid.NewGuid(), User = user, Provider = Google, ProviderUserId = payload.Subject });
         await db.SaveChangesAsync(ct);
-        return await SignIn(user);
+        return await SignIn(user, google: true);
     }
 
     private string? GoogleClientId =>
@@ -229,9 +229,9 @@ public class AuthController(AppDbContext db, AuthCodeStore codes, EmailSender ma
         return Ok(new MessageResponse(CodeSentMessage));
     }
 
-    private async Task<IActionResult> SignIn(User user)
+    private async Task<IActionResult> SignIn(User user, bool google = false)
     {
-        await Session.SignInAsync(HttpContext, user);
+        await Session.SignInAsync(HttpContext, user, google);
         return Ok(new SessionResponse(new UserDto(user.Id, user.Name, user.Email)));
     }
 

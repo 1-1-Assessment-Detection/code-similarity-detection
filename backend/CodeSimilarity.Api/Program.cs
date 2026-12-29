@@ -122,6 +122,7 @@ public class Program
 
         builder.Services.AddScoped<ApiKeyFilter>();
         builder.Services.AddScoped<ApiRequestLogFilter>();
+        builder.Services.AddScoped<PortalAccessFilter>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
         {

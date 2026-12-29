@@ -5,6 +5,10 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 
 :root {
+  /* Màn đăng nhập, lấy từ apps/web */
+  --tracking-display: -0.028em;
+  --text-title-auth: 600 2.5rem/2.875rem var(--font-sans);
+
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 

@@ -8,12 +8,16 @@ using System.Text.Json;
 using CodeSimilarity.AIHarness;
 using CodeSimilarity.Api.Models;
 using CodeSimilarity.Api.Services;
+using CodeSimilarity.Api.Services.Auth;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace CodeSimilarity.Api.Tests;
 
@@ -311,6 +315,35 @@ internal static class Data
         client.BaseAddress = new Uri("https://localhost");
         await (await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password })).JsonOf();
         return user.Id;
+    }
+
+    /// <summary>
+    /// Client đã có phiên đăng nhập của một tài khoản mới với role cho trước. Test không gọi được Google,
+    /// nên cookie phiên được tạo thẳng bằng khóa mã hóa của chính host đang chạy.
+    /// </summary>
+    public static HttpClient PortalClient(this ApiFactory factory, TestDatabase db,
+        string role = UserRoles.Developer, bool google = true)
+    {
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = $"{Guid.NewGuid():N}@example.com",
+            EmailVerified = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            Role = role,
+        };
+        using (var ctx = db.Context())
+        {
+            ctx.Users.Add(user);
+            ctx.SaveChanges();
+        }
+        var client = factory.Client(null);
+        client.BaseAddress = new Uri("https://localhost");
+        var cookie = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+        var ticket = new AuthenticationTicket(Session.Principal(user, google), CookieAuthenticationDefaults.AuthenticationScheme);
+        client.DefaultRequestHeaders.Add("Cookie", $"{cookie.Cookie.Name}={cookie.TicketDataFormat.Protect(ticket)}");
+        return client;
     }
 
     /// <summary>Đợi đến khi điều kiện đúng, có thời hạn.</summary>

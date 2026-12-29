@@ -1,6 +1,8 @@
 using CodeSimilarity.Api.Data;
 using CodeSimilarity.Api.Dtos;
+using CodeSimilarity.Api.Filters;
 using CodeSimilarity.Api.Models;
+using CodeSimilarity.Api.Services.Auth;
 using CodeSimilarity.Api.Services.Portal;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,16 +10,25 @@ using Microsoft.EntityFrameworkCore;
 namespace CodeSimilarity.Api.Controllers;
 
 /// <summary>
-/// API cho khu vực API của Nhóm 1.2 (web giảng viên, #/developer): dự án, khóa API, mức dùng. Không dùng X-API-Key.
-/// Chưa có đăng nhập (sẽ bổ sung sau), nên mọi endpoint quản trị gom ở đây để gắn bảo vệ một chỗ.
+/// API cho trang nhà phát triển (apps/developer): dự án, khóa API, mức dùng. Không dùng X-API-Key.
+/// Mọi endpoint ở đây đi qua <see cref="PortalAccessFilter"/>: đăng nhập Google và role developer hoặc admin.
 /// </summary>
 [ApiController]
 [Route("api/v1/portal")]
+[ServiceFilter(typeof(PortalAccessFilter))]
 public class PortalController(AppDbContext db, TimeProvider time) : ControllerBase
 {
     private const int MaxNameLength = 100;
     // Số khóa còn hiệu lực tối đa của một dự án (giao diện có hằng số cùng tên trong KeysPage.tsx)
     private const int MaxActiveKeys = 10;
+
+    // Trang nhà phát triển gọi khi mở: 200 = được vào, 401 = cần đăng nhập Google, 403 = chưa được cấp quyền
+    [HttpGet("me")]
+    public async Task<IActionResult> Me(CancellationToken ct)
+    {
+        var user = (await db.Users.FindAsync([User.UserId()!.Value], ct))!;
+        return Ok(new UserDto(user.Id, user.Name, user.Email));
+    }
 
     [HttpGet("projects")]
     public async Task<IActionResult> Projects(CancellationToken ct) =>
