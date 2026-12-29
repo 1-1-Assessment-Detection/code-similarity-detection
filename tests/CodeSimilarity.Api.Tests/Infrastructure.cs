@@ -317,12 +317,8 @@ internal static class Data
         return user.Id;
     }
 
-    /// <summary>
-    /// Client đã có phiên đăng nhập của một tài khoản mới với role cho trước. Test không gọi được Google,
-    /// nên cookie phiên được tạo thẳng bằng khóa mã hóa của chính host đang chạy.
-    /// </summary>
-    public static HttpClient PortalClient(this ApiFactory factory, TestDatabase db,
-        string role = UserRoles.Developer, bool google = true)
+    /// <summary>Gieo một tài khoản đã xác thực với role cho trước.</summary>
+    public static User SeedUser(this TestDatabase db, string role = UserRoles.Developer)
     {
         var user = new User
         {
@@ -332,11 +328,22 @@ internal static class Data
             CreatedAt = DateTimeOffset.UtcNow,
             Role = role,
         };
-        using (var ctx = db.Context())
-        {
-            ctx.Users.Add(user);
-            ctx.SaveChanges();
-        }
+        using var ctx = db.Context();
+        ctx.Users.Add(user);
+        ctx.SaveChanges();
+        return user;
+    }
+
+    /// <summary>Client đã có phiên đăng nhập của một tài khoản mới với role cho trước.</summary>
+    public static HttpClient PortalClient(this ApiFactory factory, TestDatabase db,
+        string role = UserRoles.Developer, bool google = true) => factory.PortalClient(db.SeedUser(role), google);
+
+    /// <summary>
+    /// Client đã có phiên đăng nhập của tài khoản này. Test không gọi được Google,
+    /// nên cookie phiên được tạo thẳng bằng khóa mã hóa của chính host đang chạy.
+    /// </summary>
+    public static HttpClient PortalClient(this ApiFactory factory, User user, bool google = true)
+    {
         var client = factory.Client(null);
         client.BaseAddress = new Uri("https://localhost");
         var cookie = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()

@@ -111,18 +111,11 @@ ALTER TABLE scans ADD COLUMN user_id uuid NULL REFERENCES users (id);
 
 CREATE INDEX ix_scans_user_id_created_at ON scans (user_id, created_at DESC);
 
--- Khóa API của Nhóm 1.2 và sổ ghi lượt gọi (002_api_keys.sql)
-CREATE TABLE api_projects (
-    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-    name       text        NOT NULL UNIQUE,
-    created_at timestamptz NOT NULL DEFAULT now()
-);
-INSERT INTO api_projects (name) VALUES ('Dự án mặc định'), ('Nhóm 1.2');
-
+-- Khóa API và sổ ghi lượt gọi (002_api_keys.sql, 005_api_keys_user_id.sql)
 CREATE TABLE api_keys (
     id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
     name         text        NOT NULL,
-    project_id   uuid        NOT NULL REFERENCES api_projects (id),
+    user_id      uuid        NULL REFERENCES users (id),  -- tài khoản sở hữu; NULL = khóa tạo trước 005
     public_id    text        NOT NULL UNIQUE,        -- mã theo dõi, hiện trên web
     key_hash     text        NOT NULL UNIQUE,        -- SHA-256 hex của khóa; không lưu khóa gốc
     prefix       text        NOT NULL,               -- 8 ký tự đầu, vd csd-7f3a
@@ -131,6 +124,8 @@ CREATE TABLE api_keys (
     last_used_at timestamptz NULL,
     revoked_at   timestamptz NULL                    -- khác NULL = đã thu hồi
 );
+
+CREATE INDEX ix_api_keys_user_id ON api_keys (user_id);
 
 CREATE TABLE api_requests (
     id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

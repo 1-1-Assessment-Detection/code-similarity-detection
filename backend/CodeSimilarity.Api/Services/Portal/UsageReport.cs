@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CodeSimilarity.Api.Services.Portal;
 
+/// <summary>Người đang xem số liệu. Admin xem thêm được lượt gọi không thuộc tài khoản nào.</summary>
+public record UsageViewer(Guid UserId, bool IsAdmin);
+
 /// <summary>
 /// Số liệu màn Usage: request theo sổ api_requests, bài nộp và token AI theo các lượt quét do API tạo.
 /// Gom theo giờ Việt Nam: "today" = từng giờ từ 00:00 hôm nay, "7d"/"30d" = từng ngày, tính cả hôm nay.
@@ -19,7 +22,7 @@ public static class UsageReport
     public static bool IsRange(string range) => range is "today" or "7d" or "30d";
 
     /// <param name="keyId">id khóa, hoặc <see cref="ApiKeys.LegacyId"/>; null = mọi khóa.</param>
-    public static async Task<UsageResponse> BuildAsync(AppDbContext db, string range, Guid? projectId, string? keyId,
+    public static async Task<UsageResponse> BuildAsync(AppDbContext db, UsageViewer viewer, string range, string? keyId,
         DateTimeOffset nowUtc, CancellationToken ct)
     {
         var hourly = range == "today";
@@ -29,8 +32,11 @@ public static class UsageReport
         var legacyOnly = keyId == ApiKeys.LegacyId;
         Guid? oneKey = Guid.TryParse(keyId, out var parsed) ? parsed : null;
 
-        var requestQuery = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc);
-        var scanQuery = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Api && s.CreatedAt >= fromUtc && s.CreatedAt < endUtc);
+        var visible = VisibleKeyIds(db, viewer);
+        var requestQuery = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc
+            && (visible.Contains(r.ApiKeyId) || (viewer.IsAdmin && r.ApiKeyId == null)));
+        var scanQuery = db.Scans.AsNoTracking().Where(s => s.Source == ScanSource.Api && s.CreatedAt >= fromUtc && s.CreatedAt < endUtc
+            && (visible.Contains(s.ApiKeyId) || (viewer.IsAdmin && s.ApiKeyId == null)));
         if (legacyOnly)
         {
             requestQuery = requestQuery.Where(r => r.ApiKeyId == null);
@@ -40,11 +46,6 @@ public static class UsageReport
         {
             requestQuery = requestQuery.Where(r => r.ApiKeyId == oneKey);
             scanQuery = scanQuery.Where(s => s.ApiKeyId == oneKey);
-        }
-        if (projectId != null)
-        {
-            requestQuery = requestQuery.Where(r => db.ApiKeys.Any(k => k.Id == r.ApiKeyId && k.ProjectId == projectId));
-            scanQuery = scanQuery.Where(s => db.ApiKeys.Any(k => k.Id == s.ApiKeyId && k.ProjectId == projectId));
         }
 
         var requests = await requestQuery.Select(r => new { r.ApiKeyId, r.Endpoint, r.StatusCode, r.CreatedAt }).ToListAsync(ct);
@@ -95,12 +96,14 @@ public static class UsageReport
 
     /// <summary>Nhật ký từng lượt gọi, mới nhất trước, mỗi lần một trang.</summary>
     /// <param name="before">Chỉ lấy các lượt có id nhỏ hơn (next của trang trước); null = trang đầu.</param>
-    public static async Task<RequestLogResponse> LogAsync(AppDbContext db, string range, string? keyId, bool errorsOnly,
-        long? before, DateTimeOffset nowUtc, CancellationToken ct)
+    public static async Task<RequestLogResponse> LogAsync(AppDbContext db, UsageViewer viewer, string range, string? keyId,
+        bool errorsOnly, long? before, DateTimeOffset nowUtc, CancellationToken ct)
     {
         var (from, today, _) = Period(range, nowUtc);
         var (fromUtc, endUtc) = (from.ToUniversalTime(), today.AddDays(1).ToUniversalTime());
-        var query = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc);
+        var visible = VisibleKeyIds(db, viewer);
+        var query = db.ApiRequests.AsNoTracking().Where(r => r.CreatedAt >= fromUtc && r.CreatedAt < endUtc
+            && (visible.Contains(r.ApiKeyId) || (viewer.IsAdmin && r.ApiKeyId == null)));
         if (keyId == ApiKeys.LegacyId) query = query.Where(r => r.ApiKeyId == null);
         else if (Guid.TryParse(keyId, out var key)) query = query.Where(r => r.ApiKeyId == key);
         if (errorsOnly) query = query.Where(r => r.StatusCode < 200 || r.StatusCode >= 300);
@@ -121,6 +124,10 @@ public static class UsageReport
         if (more) items.RemoveAt(LogPageSize);
         return new RequestLogResponse(items, more ? items[^1].Id : null);
     }
+
+    // Khóa mà người xem được thấy số liệu
+    private static IQueryable<Guid?> VisibleKeyIds(AppDbContext db, UsageViewer viewer) =>
+        db.ApiKeys.Where(k => k.UserId == viewer.UserId || (viewer.IsAdmin && k.UserId == null)).Select(k => (Guid?)k.Id);
 
     // Ngày đầu của khoảng và hôm nay (00:00 giờ Việt Nam)
     private static (DateTimeOffset From, DateTimeOffset Today, int Days) Period(string range, DateTimeOffset nowUtc)

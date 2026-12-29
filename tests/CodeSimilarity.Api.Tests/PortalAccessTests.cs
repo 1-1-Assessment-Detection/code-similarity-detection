@@ -12,7 +12,6 @@ public class PortalAccessTests(PostgresFixture pg) : ApiTestBase(pg)
 
     [Theory]
     [InlineData("me")]
-    [InlineData("projects")]
     [InlineData("keys")]
     [InlineData("usage")]
     [InlineData("requests")]
@@ -36,7 +35,7 @@ public class PortalAccessTests(PostgresFixture pg) : ApiTestBase(pg)
         var client = Factory().PortalClient(Db, UserRoles.User);
 
         await (await client.GetAsync($"{Portal}/keys")).AssertError(HttpStatusCode.Forbidden, "forbidden");
-        await (await client.PostAsJsonAsync($"{Portal}/keys", new { name = "k", project_id = Guid.NewGuid() }))
+        await (await client.PostAsJsonAsync($"{Portal}/keys", new { name = "k" }))
             .AssertError(HttpStatusCode.Forbidden, "forbidden");
     }
 

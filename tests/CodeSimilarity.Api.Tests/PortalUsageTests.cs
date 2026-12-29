@@ -18,10 +18,15 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     private const string Get = "GET /api/v1/similarity/scans/{scanId}";
     private static readonly DateTimeOffset Now = new(2026, 12, 24, 5, 0, 0, TimeSpan.Zero);
 
-    private HttpClient Client() => Factory(services: s => s.AddSingleton<TimeProvider>(new FixedTime(Now))).PortalClient(Db);
+    private User? _me;
+    // Người xem mặc định là admin để thấy cả lượt gọi của khóa cấu hình
+    private User Me => _me ??= Db.SeedUser(UserRoles.Admin);
 
-    private async Task<JsonElement> UsageAsync(string query = "") =>
-        await (await Client().GetAsync($"/api/v1/portal/usage{query}")).JsonOf();
+    private HttpClient Client(User? viewer = null) =>
+        Factory(services: s => s.AddSingleton<TimeProvider>(new FixedTime(Now))).PortalClient(viewer ?? Me);
+
+    private async Task<JsonElement> UsageAsync(string query = "", User? viewer = null) =>
+        await (await Client(viewer).GetAsync($"/api/v1/portal/usage{query}")).JsonOf();
 
     private async Task RequestsAsync(params (Guid? Key, string Endpoint, int Status, DateTimeOffset At)[] rows)
     {
@@ -52,7 +57,7 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Totals_CountRequestsSubmissionsAndTokens()
     {
-        var (_, key) = await Db.SeedKeyAsync();
+        var (_, key) = await Db.SeedKeyAsync(owner: Me);
         await RequestsAsync((key.Id, Create, 202, Now.AddHours(-1)), (key.Id, Create, 202, Now.AddHours(-2)),
             (key.Id, Get, 404, Now.AddMinutes(-5)), (key.Id, Get, 200, Now.AddDays(-1)));
         await ScanAsync(key.Id, ScanStatus.Done, 2, Tokens(100, 20), Now.AddHours(-1));
@@ -101,7 +106,7 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Buckets_HaveAiTokensPerKey()
     {
-        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        var (_, key) = await Db.SeedKeyAsync("may-chu", Me);
         await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(100, 20), Now.AddHours(-1));   // 11:00 VN
         await ScanAsync(key.Id, ScanStatus.Done, 1, Tokens(5, 0), Now.AddHours(-1));
         await ScanAsync(null, ScanStatus.Done, 1, Tokens(7, 0), Now.AddHours(-1));
@@ -131,37 +136,79 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
-    public async Task FiltersByKeyAndProject()
+    public async Task FiltersByKey()
     {
-        var (_, a) = await Db.SeedKeyAsync("a", "Nhóm 1.2");
-        var (_, b) = await Db.SeedKeyAsync("b", "Dự án mặc định");
+        var (_, a) = await Db.SeedKeyAsync("a", Me);
+        var (_, b) = await Db.SeedKeyAsync("b", Me);
         await RequestsAsync((a.Id, Get, 200, Now.AddHours(-1)), (b.Id, Get, 200, Now.AddHours(-1)), (null, Get, 200, Now.AddHours(-1)));
         await ScanAsync(a.Id, ScanStatus.Done, 1, Tokens(10, 0), Now.AddHours(-1));
         await ScanAsync(null, ScanStatus.Done, 1, Tokens(5, 0), Now.AddHours(-1));
-        Guid nhom;
-        await using (var ctx = Db.Context()) nhom = ctx.ApiProjects.Single(p => p.Name == "Nhóm 1.2").Id;
 
         int Requests(JsonElement j) => j.GetProperty("totals").GetProperty("requests").GetInt32();
         var byA = await UsageAsync($"?key_id={a.Id}");
         Assert.Equal(1, Requests(byA));
         Assert.Equal(10L, byA.GetProperty("totals").GetProperty("ai_tokens").GetInt64());
         Assert.Equal(1, Requests(await UsageAsync("?key_id=legacy")));
-        var byProject = await UsageAsync($"?project_id={nhom}");
-        Assert.Equal(1, Requests(byProject));
-        Assert.Equal(10L, byProject.GetProperty("totals").GetProperty("ai_tokens").GetInt64());
         Assert.Equal(3, Requests(await UsageAsync()));
     }
 
     [Fact]
     public async Task RevokedKey_StillShownInKeys()
     {
-        var (_, revoked) = await Db.SeedKeyAsync("cu", revokedAt: Now.AddHours(-3));
+        var (_, revoked) = await Db.SeedKeyAsync("cu", Me, revokedAt: Now.AddHours(-3));
         await RequestsAsync((revoked.Id, Get, 200, Now.AddHours(-4)), (null, Get, 200, Now.AddHours(-1)));
 
         var keys = (await UsageAsync()).GetProperty("keys").EnumerateArray()
             .ToDictionary(k => k.Text("id"), k => (k.Text("name"), k.GetProperty("revoked").GetBoolean()));
         Assert.Equal(("cu", true), keys[revoked.Id.ToString()]);
         Assert.Equal(("Khóa cũ (cấu hình)", false), keys["legacy"]);
+    }
+
+    // Mỗi người một khóa, thêm một khóa không chủ và một lượt gọi bằng khóa cấu hình; mỗi khóa dùng số token khác nhau
+    private async Task<(User Developer, Guid Own, Guid Others, Guid Ownerless)> SeedOwnersAsync()
+    {
+        var developer = Db.SeedUser();
+        var (_, own) = await Db.SeedKeyAsync("cua-toi", developer);
+        var (_, others) = await Db.SeedKeyAsync("cua-admin", Me);
+        var (_, ownerless) = await Db.SeedKeyAsync("khong-chu");
+        var rows = new (Guid? Key, int Tokens)[] { (own.Id, 1), (others.Id, 10), (ownerless.Id, 100), (null, 1000) };
+        foreach (var (key, tokens) in rows)
+        {
+            await RequestsAsync((key, Get, 200, Now.AddHours(-1)));
+            await ScanAsync(key, ScanStatus.Done, 1, Tokens(tokens, 0), Now.AddHours(-1));
+        }
+        return (developer, own.Id, others.Id, ownerless.Id);
+    }
+
+    private static (int, long) RequestsAndTokens(JsonElement usage) => (usage.GetProperty("totals").GetProperty("requests").GetInt32(),
+        usage.GetProperty("totals").GetProperty("ai_tokens").GetInt64());
+
+    [Fact]
+    public async Task Developer_SeesOnlyOwnKeys()
+    {
+        var (developer, own, others, _) = await SeedOwnersAsync();
+
+        var usage = await UsageAsync(viewer: developer);
+        Assert.Equal((1, 1L), RequestsAndTokens(usage));
+        Assert.Equal([own.ToString()], usage.GetProperty("keys").EnumerateArray().Select(k => k.Text("id")));
+        Assert.Equal((0, 0L), RequestsAndTokens(await UsageAsync($"?key_id={others}", developer)));
+        Assert.Equal((0, 0L), RequestsAndTokens(await UsageAsync("?key_id=legacy", developer)));
+
+        var log = await (await Client(developer).GetAsync("/api/v1/portal/requests")).JsonOf();
+        Assert.Equal(["cua-toi"], log.GetProperty("items").EnumerateArray().Select(i => i.Text("key_name")));
+    }
+
+    [Fact]
+    public async Task Admin_AlsoSeesCallsWithoutOwner_ButNotOtherAccounts()
+    {
+        var (_, own, _, _) = await SeedOwnersAsync();
+
+        // Me là admin: khóa của mình (10) + khóa không chủ (100) + khóa cấu hình (1000)
+        Assert.Equal((3, 1110L), RequestsAndTokens(await UsageAsync()));
+        Assert.Equal((0, 0L), RequestsAndTokens(await UsageAsync($"?key_id={own}")));
+        var log = await LogAsync();
+        Assert.Equal(["Khóa cũ (cấu hình)", "cua-admin", "khong-chu"],
+            log.GetProperty("items").EnumerateArray().Select(i => i.Text("key_name")).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -179,7 +226,7 @@ public class PortalUsageTests(PostgresFixture pg) : ApiTestBase(pg)
     [Fact]
     public async Task Requests_NewestFirst_FilteredByRangeKeyAndErrors()
     {
-        var (_, key) = await Db.SeedKeyAsync("may-chu");
+        var (_, key) = await Db.SeedKeyAsync("may-chu", Me);
         await RequestsAsync((key.Id, Get, 500, Now.AddDays(-1)));
         await RequestsAsync((key.Id, Create, 202, Now.AddHours(-3)));
         await RequestsAsync((key.Id, Get, 404, Now.AddHours(-2)));
