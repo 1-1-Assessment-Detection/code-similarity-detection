@@ -23,6 +23,9 @@ import { useReport } from './useReport'
 /** Từ mức này hai bài gần như giống hệt, xem chỗ khác nhau nhanh hơn. */
 const OPEN_DIFF_FROM = 80
 
+/** Tạm ẩn cách xem "Đoạn trùng", chỉ còn "Khác biệt". Đổi thành true để hiện lại. */
+const SHOW_MATCHES: boolean = false
+
 export function ComparePage() {
   const { left: leftNumber, right: rightNumber } = useParams()
   const { report, paths } = useReport()
@@ -47,8 +50,8 @@ function CompareView({ pair, left, right }: Sides) {
   const { scan, label, paths, maskText } = useReport()
   const navigate = useNavigate()
   const autoDiff = pair.similarity >= OPEN_DIFF_FROM
-  const [view, setView] = useState(autoDiff ? 'diff' : 'matches')
-  const [showNotice, setShowNotice] = useState(autoDiff)
+  const [view, setView] = useState(autoDiff || !SHOW_MATCHES ? 'diff' : 'matches')
+  const [showNotice, setShowNotice] = useState(autoDiff && SHOW_MATCHES)
   const [mark, setMark] = useState<'algo' | 'ai'>('algo')
 
   // AI chấm xong thì tải lại, vì lúc đó mới có các dòng AI chỉ ra.
@@ -66,6 +69,14 @@ function CompareView({ pair, left, right }: Sides) {
   const review = readAiReview(pair.source)
   const hasAiLines = Boolean(data?.a.ai_lines && data.b.ai_lines)
   const shownMark = hasAiLines ? mark : 'algo'
+  const verdict =
+    review.state === 'done' ? (
+      <AiVerdict state="done" level={review.level}>
+        {maskText(review.text)}
+      </AiVerdict>
+    ) : (
+      review.state !== 'skipped' && <AiVerdict state={review.state} />
+    )
 
   if (error) {
     return (
@@ -108,10 +119,12 @@ function CompareView({ pair, left, right }: Sides) {
 
       <Tabs value={view} onValueChange={setView} className={styles.view}>
         <div className={styles.toolbar}>
-          <TabList aria-label="Cách so sánh" className={reportStyles.tabs}>
-            <Tab value="matches">Đoạn trùng</Tab>
-            <Tab value="diff">Khác biệt</Tab>
-          </TabList>
+          {SHOW_MATCHES && (
+            <TabList aria-label="Cách so sánh" className={reportStyles.tabs}>
+              <Tab value="matches">Đoạn trùng</Tab>
+              <Tab value="diff">Khác biệt</Tab>
+            </TabList>
+          )}
           <IconButton
             outlined
             icon="arrow-left-right"
@@ -135,13 +148,7 @@ function CompareView({ pair, left, right }: Sides) {
         </div>
 
         <TabPanel value="matches" className={styles.panel}>
-          {review.state === 'done' ? (
-            <AiVerdict state="done" level={review.level}>
-              {maskText(review.text)}
-            </AiVerdict>
-          ) : (
-            review.state !== 'skipped' && <AiVerdict state={review.state} />
-          )}
+          {verdict}
           {data ? (
             <Matches data={data} left={left} right={right} mark={shownMark} />
           ) : (
@@ -150,6 +157,7 @@ function CompareView({ pair, left, right }: Sides) {
         </TabPanel>
 
         <TabPanel value="diff" className={styles.panel}>
+          {!SHOW_MATCHES && verdict}
           {showNotice && (
             <div className={styles.notice}>
               <Icon name="info" />
