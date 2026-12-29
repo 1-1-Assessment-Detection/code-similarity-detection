@@ -37,6 +37,11 @@ public static class AnalysisPipeline
         AiTemplateDetector? ai = null, PairSelectionOptions? selection = null, CancellationToken ct = default)
     {
         var warnings = new List<string>();
+#if FULL_CLI
+        // Chỉ bản biên dịch trong Layer1Benchmark dùng cấu hình thử nghiệm.
+        var K = TokenExperiment.K;
+        var W = TokenExperiment.W;
+#endif
         var skipped = new List<SkippedFile>();
 
         if (string.IsNullOrWhiteSpace(templateCode))
@@ -81,7 +86,11 @@ public static class AnalysisPipeline
             var code = Clean(file.Code, regionsByFile[file.Name], language);
             removed[file.Name] = (file.Code.Split('\n'), BlankedRuns(file.Code, code));
 
+#if FULL_CLI
+            var tokens = string.IsNullOrWhiteSpace(code) ? [] : TokenExperiment.Tokenize(code, language, TokenExperiment.Current);
+#else
             var tokens = string.IsNullOrWhiteSpace(code) ? [] : Tokenizer.Tokenize(code, language);
+#endif
             if (tokens.Count == 0)
             {
                 skipped.Add(new SkippedFile(file.Name, "Bài trống (chỉ có template/comment)"));
@@ -122,14 +131,64 @@ public static class AnalysisPipeline
             r => r.Value.Select(m => new CodeSpan(m.StartLine, m.StartColumn, m.EndLine, m.EndColumn)).ToList());
         // Code gốc cả lớp (chưa che template/xóa comment) để AI đếm một đoạn code có ở bao nhiêu bài
         var classSubmissions = files.Select(f => new SessionSubmission(f.Name, f.Code)).ToList();
-        // Bước 6: chọn các cặp vùng xám cần AI xem lại
-        var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions())
+        // Bước 6: giữ điểm và vùng trùng K8. Chỉ tính K6 khi còn chỗ sau khi chọn vùng xám.
+        var hashes = new Dictionary<string, HashSet<ulong>>();
+        var segments = new Dictionary<string, IReadOnlyList<Token>>();
+
+        HashSet<ulong> ContainmentHashes(string name)
+        {
+            if (!hashes.TryGetValue(name, out var set))
+                hashes[name] = set = WinnowingMatcher.GetFingerprints(cleaned[name], 6, 4).Select(f => f.Hash).ToHashSet();
+            return set;
+        }
+
+        IReadOnlyList<Token> SegmentTokens(string name)
+        {
+            if (!segments.TryGetValue(name, out var tokens))
+                segments[name] = tokens = SplitAtGaps(cleaned[name], removed[name].Blanked, name);
+            return tokens;
+        }
+
+        bool IsContained(PairOutcome pair)
+        {
+            ct.ThrowIfCancellationRequested();
+            int n = cleaned[pair.NameA].Count, m = cleaned[pair.NameB].Count;
+            if (Math.Min(n, m) < 32 || Math.Min(n, m) < .30 * Math.Max(n, m)) return false;
+            var a = ContainmentHashes(pair.NameA);
+            var b = ContainmentHashes(pair.NameB);
+            if (a.Count > b.Count) (a, b) = (b, a);
+            if (a.Count == 0 || (double)a.Count(b.Contains) / a.Count < .70) return false;
+            var matches = DuplicateSegmentFinder.Find(SegmentTokens(pair.NameA), SegmentTokens(pair.NameB));
+            if (!matches.Any(s => s.TokenCount >= 32)) return false;
+            int covered = matches.Sum(s => s.TokenCount);
+            return (double)covered / Math.Min(n, m) >= .50 && (double)covered / Math.Max(n, m) >= .30;
+        }
+
+        var aiCandidates = PairSelector.Select(pairs, groups, selection ?? new PairSelectionOptions(), IsContained)
             .Select(p => new PairCheckRequest(p.NameA, p.NameB, cleanedCode[p.NameA], cleanedCode[p.NameB],
                 Math.Round(p.Result.Jaccard * 100, 2), ToLineRanges(p.Result.SpansA), ToLineRanges(p.Result.SpansB),
                 templateCode, language, classSubmissions))
             .ToList();
 
         return new PipelineOutput(pairs, groups, skipped, warnings, aiSpans, aiCandidates);
+    }
+
+    // Mỗi bài có dấu ngắt riêng để đoạn ghép không đi xuyên template hoặc comment đã che.
+    private static IReadOnlyList<Token> SplitAtGaps(IReadOnlyList<Token> tokens, List<CodeSpan> gaps, string name)
+    {
+        if (gaps.Count == 0) return tokens;
+        var result = new List<Token>(tokens.Count);
+        int next = 0;
+        foreach (var token in tokens)
+        {
+            int before = next;
+            while (next < gaps.Count && (gaps[next].EndLine, gaps[next].EndColumn).CompareTo((token.Line, token.Column)) <= 0)
+                next++;
+            if (next > before && result.Count > 0)
+                result.Add(new Token("gap", "\0" + name, token.Line, token.Column, token.Line, token.Column));
+            result.Add(token);
+        }
+        return result;
     }
 
     // Tọa độ đoạn trùng -> khoảng dòng; đoạn kết thúc ở cột 0 thì dòng cuối thực ra là dòng trước đó

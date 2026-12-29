@@ -18,8 +18,77 @@ public static class DuplicateSegmentFinder
 {
     /// <summary>Đoạn trùng phải dài ít nhất bấy nhiêu token mới được báo, để tránh các đoạn ngắn trùng ngẫu nhiên.</summary>
     public const int MinSegmentTokens = 8;
+    private const int SeedK = 4;
+    private const int SeedW = 4;
+    private readonly record struct Run(int A, int B, int Length);
 
     public static List<DuplicateSegment> Find(IReadOnlyList<Token> a, IReadOnlyList<Token> b, int minTokens = MinSegmentTokens)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minTokens);
+        if (Math.Min(a.Count, b.Count) < minTokens) return [];
+        // Dưới K + W - 1, một đoạn trùng chưa chắc có fingerprint chung.
+        if (minTokens < SeedK + SeedW - 1 || (long)a.Count * b.Count <= 256)
+            return FindReference(a, b, minTokens);
+
+        var left = a.Select(Key).ToArray();
+        var right = b.Select(Key).ToArray();
+        if (left.AsSpan().SequenceEqual(right))
+            return [new DuplicateSegment(Span(a, 0, a.Count), Span(b, 0, b.Count), a.Count)];
+
+        var index = WinnowingMatcher.GetFingerprints(b, SeedK, SeedW).ToLookup(f => f.Hash, f => f.TokenIndex);
+        var ends = new Dictionary<int, int>();
+        var runs = new PriorityQueue<Run, (int, int, int)>();
+        void Offer(int i, int j, int length)
+        {
+            if (length >= minTokens) runs.Enqueue(new(i, j, length), (-length, i, j));
+        }
+        long limit = 4L * ((long)a.Count + b.Count);
+        foreach (var seed in WinnowingMatcher.GetFingerprints(a, SeedK, SeedW))
+        foreach (int j in index[seed.Hash])
+        {
+            int i = seed.TokenIndex;
+            int diagonal = i - j;
+            if (i < ends.GetValueOrDefault(diagonal)) continue;
+            if (!left.AsSpan(i, SeedK).SequenceEqual(right.AsSpan(j, SeedK))) continue;
+            int start = i, end = i + SeedK;
+            while (start > 0 && start > diagonal && left[start - 1] == right[start - diagonal - 1]) start--;
+            while (end < left.Length && end - diagonal < right.Length && left[end] == right[end - diagonal]) end++;
+            ends[diagonal] = end;
+            Offer(start, start - diagonal, end - start);
+            // Mã lặp dày đặc có thể sinh số đoạn bậc hai. Dùng bản ít bộ nhớ khi đó.
+            if (runs.Count > limit) return FindReference(a, b, minTokens);
+        }
+
+        var usedA = new bool[a.Count];
+        var usedB = new bool[b.Count];
+        var found = new List<Run>();
+        while (runs.TryDequeue(out var run, out _))
+        {
+            // Khi đoạn dài hơn đã chiếm một phần, đưa từng phần còn lại vào hàng đợi.
+            int start = 0;
+            for (int k = 0; k < run.Length; k++)
+            {
+                if (!usedA[run.A + k] && !usedB[run.B + k]) continue;
+                Offer(run.A + start, run.B + start, k - start);
+                start = k + 1;
+            }
+            if (start > 0)
+            {
+                Offer(run.A + start, run.B + start, run.Length - start);
+                if (runs.Count > limit) return FindReference(a, b, minTokens);
+                continue;
+            }
+            Array.Fill(usedA, true, run.A, run.Length);
+            Array.Fill(usedB, true, run.B, run.Length);
+            found.Add(run);
+            if (run.Length == Math.Min(a.Count, b.Count)) break;
+        }
+        return found.OrderBy(r => r.A).Select(r => new DuplicateSegment(
+            Span(a, r.A, r.Length), Span(b, r.B, r.Length), r.Length)).ToList();
+    }
+
+    internal static List<DuplicateSegment> FindReference(IReadOnlyList<Token> a, IReadOnlyList<Token> b,
+        int minTokens = MinSegmentTokens)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minTokens);
 
