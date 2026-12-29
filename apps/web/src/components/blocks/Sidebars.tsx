@@ -57,7 +57,8 @@ const resultItems: Item<ResultPage>[] = [
   { key: 'overview', icon: 'chart-column', label: 'Tổng quan' },
   { key: 'submissions', icon: 'file-code', label: 'So theo bài nộp' },
   { key: 'clusters', icon: 'users', label: 'So theo cluster' },
-  { key: 'graph', icon: 'waypoints', label: 'So theo graph' },
+  // Tạm ẩn, bỏ chú thích để hiện lại (cùng với menu trong ReportLayout).
+  // { key: 'graph', icon: 'waypoints', label: 'So theo graph' },
   { key: 'pairs', icon: 'list-ordered', label: 'So theo cặp' },
 ]
 

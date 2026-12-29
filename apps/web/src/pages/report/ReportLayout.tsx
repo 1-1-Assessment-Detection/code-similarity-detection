@@ -171,7 +171,8 @@ function ReportShell({ scanId }: { scanId: string }) {
           <NavItem to={base} icon="chart-column" label="Tổng quan" active={active === 'overview'} />
           <NavItem to={`${base}/submissions`} icon="file-code" label="So theo bài nộp" active={active === 'submissions'} />
           <NavItem to={`${base}/clusters`} icon="users" label="So theo cluster" active={active === 'clusters'} />
-          <NavItem to={`${base}/graph`} icon="waypoints" label="So theo graph" active={active === 'graph'} />
+          {/* Tạm ẩn, bỏ chú thích để hiện lại (cùng với thanh bên trong Sidebars). */}
+          {/* <NavItem to={`${base}/graph`} icon="waypoints" label="So theo graph" active={active === 'graph'} /> */}
           <NavItem to={`${base}/pairs`} icon="list-ordered" label="So theo cặp" active={active === 'pairs'} />
           <hr className={styles.menuRule} />
         </>
