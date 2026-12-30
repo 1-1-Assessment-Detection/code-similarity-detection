@@ -60,10 +60,14 @@ public class PromptLibraryTests
         const string format = "ĐỊNH DẠNG TRẢ LỜI";
         var v4Rules = v4.System[..v4.System.IndexOf(format)].Split('\n');
 
-        Assert.Equal(v2.User, v4.User);
+        // v4 ghi mã ngẫu nhiên ở user.txt thay vì system.txt để phần hướng dẫn dùng lại được bộ đệm
+        Assert.Equal(v2.User, v4.User.Replace("MÃ của lượt này: {NONCE}.\r\n", "").Replace("MÃ của lượt này: {NONCE}.\n", ""));
+        Assert.DoesNotContain("{NONCE}", v4.System);
         var next = 0;
         foreach (var line in v2.System[..v2.System.IndexOf(format)].Split('\n'))
         {
+            // Ba dòng v4 cố ý viết khác: hai dòng về mã ngẫu nhiên và dòng cách gọi công cụ đếm (gửi số dòng)
+            if (line.Contains("{NONCE}") || line.StartsWith("3. dem_tan_suat_ca_lop")) continue;
             next = Array.IndexOf(v4Rules, line, next) + 1;
             Assert.True(next > 0, $"v4 thiếu dòng của v2: {line}");
         }

@@ -334,14 +334,14 @@ public class PairCheckToolsExtraTests
     {
         var session = new ScanSessionContext("s", "a", SourceLanguage.Cpp, null,
             [new("1", "int a;"), new("2", "int b;"), new("3", "return 0;")]);
-        var tools = new PairCheckTools(PairCheckToolsTests.Request(), session);
-        JsonElement Run(string snippet) => JsonDocument.Parse(tools.Execute(ClassFrequencyTool.ToolName,
-            JsonSerializer.Serialize(new { code_snippet = snippet }))).RootElement;
+        var tools = new PairCheckTools(PairCheckToolsTests.Request() with { CodeA = "int a;\n// c\nwhile" }, session);
+        JsonElement Run(int line) => JsonDocument.Parse(tools.Execute(ClassFrequencyTool.ToolName,
+            JsonSerializer.Serialize(new { bai = "A", from_line = line, to_line = line }))).RootElement;
 
-        Assert.Equal(0.333, Run("int a;").GetProperty("ty_le").GetDouble());
-        Assert.Contains("rỗng", Run("// c").GetProperty("ghi_chu").GetString());
-        Assert.Contains("Không bài nào", Run("while").GetProperty("ghi_chu").GetString());
-        Assert.StartsWith("LỖI", tools.Execute(ClassFrequencyTool.ToolName, """{"code_snippet":5}"""));
+        Assert.Equal(0.333, Run(1).GetProperty("ty_le").GetDouble());
+        Assert.Contains("rỗng", Run(2).GetProperty("ghi_chu").GetString());
+        Assert.Contains("Không bài nào", Run(3).GetProperty("ghi_chu").GetString());
+        Assert.StartsWith("LỖI", tools.Execute(ClassFrequencyTool.ToolName, """{"bai":"A","from_line":"1","to_line":1}"""));
         Assert.StartsWith("LỖI", tools.Execute(ClassFrequencyTool.ToolName, ""));
     }
 

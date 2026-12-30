@@ -116,7 +116,7 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
                         jsonOutput: true, cancellationToken);
                     promptTokens += completion.Usage?.PromptTokens ?? 0;
                     completionTokens += completion.Usage?.CompletionTokens ?? 0;
-                    cacheHitTokens += completion.Usage?.PromptCacheHitTokens ?? 0;
+                    cacheHitTokens += completion.Usage?.CacheHitTokens ?? 0;
                     messages.Add(completion.Message);
 
                     if (completion.Message.ToolCalls is not { Count: > 0 } calls)
