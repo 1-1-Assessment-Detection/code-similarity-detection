@@ -1,0 +1,44 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-6);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-detail);
+  letter-spacing: var(--tracking-title-section);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-3);
+}

@@ -1,0 +1,91 @@
+/* relative để tiêu đề ẩn (absolute) không làm cả trang cuộn ngang. */
+.scroller {
+  position: relative;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+  text-align: start;
+}
+
+.table th {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: var(--border-thin) solid var(--color-ink-strong);
+  color: var(--color-ink-muted);
+  font: var(--text-caption-strong);
+  text-align: start;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr + tr td {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: 0;
+}
+
+/* Màn hình hẹp phải cuộn ngang thì cột thao tác vẫn nằm sát mép phải. */
+.table th:last-child,
+.table td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--color-bg-page);
+}
+
+.table .end {
+  text-align: end;
+}
+
+.table .indent {
+  padding-inline-start: var(--space-4);
+}
+
+/* Chiếm đủ chiều cao để hàng đang tải cao gần bằng hàng thật. */
+.bone {
+  width: var(--bone-width);
+  height: var(--size-bone);
+  margin-block: var(--space-3h);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-3);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+
+.tight {
+  gap: 0;
+}
+
+.main,
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strong {
+  font: var(--text-body-strong);
+}
+
+.sub {
+  color: var(--color-ink-muted);
+  font: var(--text-caption);
+}
+
+.mono {
+  font: var(--text-code-sm);
+}

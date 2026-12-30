@@ -1,0 +1,45 @@
+.container {
+  container: pagination / inline-size;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line-base);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.current {
+  min-width: var(--size-field);
+  color: var(--color-ink-strong);
+  text-align: center;
+}
+
+@container pagination (width < 480px) {
+  .pagination {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .pages {
+    justify-content: center;
+    gap: var(--space-2);
+    width: 100%;
+  }
+}

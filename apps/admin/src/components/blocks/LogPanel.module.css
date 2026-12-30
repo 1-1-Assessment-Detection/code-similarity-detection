@@ -1,0 +1,84 @@
+.panel {
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-graphite-base);
+  color: var(--color-graphite-ink);
+}
+
+.scroller {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 0;
+  max-height: var(--size-log);
+  padding-block: var(--space-3);
+  color-scheme: dark;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-1) var(--space-4);
+  text-align: start;
+}
+
+button.line:hover {
+  background: var(--color-graphite-raised);
+}
+
+/* Viền vẽ bằng bóng trong để chữ không nhích khi chọn dòng. */
+.line[aria-pressed='true'] {
+  background: var(--color-graphite-raised);
+  box-shadow: inset 0 0 0 var(--border-thin) var(--color-accent-light);
+}
+
+.line:focus-visible {
+  outline-color: var(--color-accent-light);
+  outline-offset: var(--focus-offset-inside);
+}
+
+.time,
+.level {
+  flex-shrink: 0;
+  width: var(--size-log-column);
+  color: var(--color-graphite-muted);
+}
+
+.time {
+  font: var(--text-code-sm);
+}
+
+.level {
+  font: var(--text-caption);
+}
+
+.warning {
+  color: var(--color-graphite-warning);
+}
+
+.error {
+  color: var(--color-graphite-error);
+}
+
+.message {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  font: var(--text-code);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.empty {
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-graphite-muted);
+  font: var(--text-body);
+}
+
+@media (width < 1200px) {
+  .panel {
+    flex-direction: column;
+  }
+}

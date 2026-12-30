@@ -1,0 +1,18 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-risk-review-soft);
+}
+
+.banner > svg {
+  color: var(--color-risk-review);
+}
+
+.text {
+  flex: 1;
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
