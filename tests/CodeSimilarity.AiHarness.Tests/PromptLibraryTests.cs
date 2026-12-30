@@ -66,8 +66,8 @@ public class PromptLibraryTests
         var next = 0;
         foreach (var line in v2.System[..v2.System.IndexOf(format)].Split('\n'))
         {
-            // Ba dòng v4 cố ý viết khác: hai dòng về mã ngẫu nhiên và dòng cách gọi công cụ đếm (gửi số dòng)
-            if (line.Contains("{NONCE}") || line.StartsWith("3. dem_tan_suat_ca_lop")) continue;
+            // Hai dòng về mã ngẫu nhiên v4 cố ý viết khác
+            if (line.Contains("{NONCE}")) continue;
             next = Array.IndexOf(v4Rules, line, next) + 1;
             Assert.True(next > 0, $"v4 thiếu dòng của v2: {line}");
         }
