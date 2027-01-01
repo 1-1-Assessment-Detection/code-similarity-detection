@@ -119,6 +119,8 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         return Ok(BuildResponse(scan, scan.Submissions, scan.PairMatches, min));
     }
 
+    private static string ZipKey(string scanId) => $"scans/{scanId}.zip";
+
     // Lưu file zip gốc lên R2 với tên scans/{scan_id}.zip. Đây chỉ là bản lưu thêm (bài đã nằm trong DB),
     // nên lỗi thì ghi log chứ không làm hỏng lượt quét.
     private async Task StoreZipAsync(string scanId, MemoryStream zip)
@@ -133,7 +135,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             }
             zip.Position = 0;
             // Kết quả đã lưu DB rồi: người dùng đóng trang giữa chừng thì vẫn lưu nốt file
-            await storage.UploadAsync($"scans/{scanId}.zip", zip, "application/zip", CancellationToken.None);
+            await storage.UploadAsync(ZipKey(scanId), zip, "application/zip", CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -197,6 +199,33 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
             same ? seg.AInB : seg.BInA, same ? seg.BInA : seg.AInB,
             new CompareFileDto(fa.ExternalId, Display(fa.ExternalId, fa.SourceCode), same ? seg.A : seg.B, same ? seg.AiA : seg.AiB),
             new CompareFileDto(fb.ExternalId, Display(fb.ExternalId, fb.SourceCode), same ? seg.B : seg.A, same ? seg.AiB : seg.AiA)));
+    }
+
+    // GET /{scanId}/zip: tải lại file zip gốc. Lượt quét của Nhóm 1.2 và lượt quét mà R2 không lưu được thì không có file.
+    [HttpGet("{scanId}/zip")]
+    public async Task<IActionResult> DownloadZip(string scanId, CancellationToken ct)
+    {
+        var scan = await VisibleScans()
+            .Where(s => s.PublicId == scanId)
+            .Select(s => new { s.PublicId, s.AssignmentId }).FirstOrDefaultAsync(ct);
+        if (scan == null) return NotFound(new ErrorResponse("not_found", $"Không tìm thấy scan_id '{scanId}'."));
+
+        (Stream Content, long Length)? zip;
+        try
+        {
+            zip = storage == null ? null : await storage.OpenReadAsync(ZipKey(scan.PublicId), ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Không đọc được file zip của {ScanId} từ R2", scan.PublicId);
+            return StatusCode(503, new ErrorResponse("service_unavailable", "Kho lưu tệp đang gặp lỗi. Vui lòng thử lại sau."));
+        }
+        if (zip is not { } file) return NotFound(new ErrorResponse("not_found", "Lượt quét này không có tệp ZIP để tải lại."));
+
+        // Có độ dài thì trình duyệt mới biết file bị đứt giữa chừng, thay vì lưu một file zip hỏng
+        Response.ContentLength = file.Length;
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, "application/zip", $"{scan.AssignmentId ?? scan.PublicId}.zip");
     }
 
     // GET: lịch sử quét của người đang đăng nhập, mới nhất trước
