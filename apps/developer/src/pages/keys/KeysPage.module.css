@@ -39,3 +39,9 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+
+@media (width < 768px) {
+  .empty {
+    padding: var(--space-8) var(--space-6);
+  }
+}
