@@ -251,7 +251,7 @@ public class TemplateImportTests
         const string code = template + template;
         Assert.Equal("         \nimport os\n", AnalysisPipeline.CleanForDisplay(code, template, "python"));
         var result = await AnalysisPipeline.RunAsync([new("a", code)], template, "python");
-        Assert.Empty(result.Warnings);
+        Assert.Equal("a: chỉ có 2/8 token, bỏ qua Winnowing.", Assert.Single(result.Warnings));
         Assert.Empty(result.Skipped);
     }
 
@@ -293,7 +293,9 @@ public class TemplateImportTests
 
         // Sau khi che, phần sinh viên thêm còn dưới 8 token, không đủ để báo một cặp trùng.
         var output = await AnalysisPipeline.RunAsync([new("a", code), new("b", code)], template, language);
-        Assert.Empty(output.Warnings);
+        var left = Tokenizer.Tokenize(extra, language).Count;
+        Assert.InRange(left, 1, 7);
+        Assert.Equal(new[] { "a", "b" }.Select(name => $"{name}: chỉ có {left}/8 token, bỏ qua Winnowing."), output.Warnings);
         Assert.Empty(output.Skipped);
         Assert.Empty(output.Pairs);
     }
