@@ -66,7 +66,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
         PipelineOutput output;
         try
         {
-            output = await AnalysisPipeline.RunAsync(zip.Submissions, zip.TemplateCode, zip.Language, ai, pairSelection.Value, ct);
+            output = await AnalysisPipeline.RunAsync(zip.Submissions, zip.TemplateCode, zip.Language, ai, pairSelection.Value, ScanSource.Upload, ct);
             logger.LogInformation("Vùng xám: {Count} cặp cần AI xem lại", output.AiCandidates.Count);
         }
         catch (Exception ex)

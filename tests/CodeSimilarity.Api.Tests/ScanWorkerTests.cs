@@ -285,6 +285,43 @@ public class ScanProcessingTests(PostgresFixture pg)
         Assert.Equal(first.PairMatches.Single().Id, again.PairMatches.Single().Id);
     }
 
+    // Lượt quét JSON không có file zip, nên cảnh báo phải nhắc trường template_code
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \n")]
+    public async Task MissingTemplate_WarnsAboutTemplateCode_NotZip(string? template)
+    {
+        var warning = Assert.Single(await WarningsAsync(template));
+
+        Assert.Contains("template_code", warning);
+        Assert.DoesNotContain("zip", warning, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("template.py", warning);
+    }
+
+    [Fact]
+    public async Task TemplateFoundInEverySubmission_HasNoWarning()
+    {
+        Assert.Empty(await WarningsAsync(Data.Sum));
+    }
+
+    private async Task<string[]> WarningsAsync(string? template)
+    {
+        await using var db = await pg.CreateDatabaseAsync();
+        var scan = Data.Scan();
+        scan.TemplateCode = template;
+        scan.AddSubmission("a", Data.Sum + Data.Unrelated);
+        scan.AddSubmission("b", Data.Sum + Data.Unrelated);
+        await using var harness = new WorkerHarness(db);
+        await db.SaveAsync(scan);
+
+        await harness.StartAsync();
+        await harness.WaitForAsync(scan.Id, ScanStatus.Done);
+
+        var config = JsonDocument.Parse((await harness.LoadAsync(scan.Id)).PipelineConfig!).RootElement;
+        return config.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()!).ToArray();
+    }
+
     [Fact]
     public async Task HostedWorker_EndToEnd_PostThenGet_CppAndPython()
     {
