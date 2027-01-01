@@ -39,6 +39,8 @@ type ScanUploadFormProps = {
   onAgreedChange: (agreed: boolean) => void
   onFileSelect: (file: File) => void
   onSubmit: () => void
+  /** Chưa biết ai đang quét nên chưa gửi được: khóa nút và ghi lý do. */
+  checkingSession?: boolean
   /** Chỉ để xem trước trạng thái đang kéo tệp. */
   defaultDragging?: boolean
 }
@@ -54,6 +56,7 @@ export function ScanUploadForm({
   onAgreedChange,
   onFileSelect,
   onSubmit,
+  checkingSession = false,
   defaultDragging = false,
 }: ScanUploadFormProps) {
   const [dragging, setDragging] = useState(defaultDragging)
@@ -96,6 +99,7 @@ export function ScanUploadForm({
   }
 
   const isEmpty = !file && !error
+  const isFilled = Boolean(file) && agreed && !error
 
   return (
     <Card>
@@ -188,9 +192,9 @@ export function ScanUploadForm({
           size="lg"
           icon="folder-search"
           className={styles.submit}
-          disabled={!file || !agreed || Boolean(error)}
+          disabled={!isFilled || checkingSession}
         >
-          Bắt đầu quét
+          {isFilled && checkingSession ? 'Đang kiểm tra đăng nhập' : 'Bắt đầu quét'}
         </Button>
       </form>
     </Card>
