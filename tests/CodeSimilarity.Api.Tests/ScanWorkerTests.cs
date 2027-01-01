@@ -493,12 +493,14 @@ public class ScanFailureTests(PostgresFixture pg)
     {
         await using var db = await pg.CreateDatabaseAsync();
         await using var harness = new WorkerHarness(db, options: new FaultyOptions(1));
-        await harness.StartAsync();
+        // Lưu scan lỗi trước khi chạy để bước nạp lại lúc khởi động đưa đúng nó vào hàng đợi, thứ tự luôn cố định
         var bad = WorkerData.NewScan();
-        var good = WorkerData.NewScan();
-        await db.SaveAsync(bad, good);
+        await db.SaveAsync(bad);
+        await harness.StartAsync();
+        await harness.WaitForAsync(bad.Id, ScanStatus.Failed);
 
-        harness.Queue.Enqueue(bad.Id);
+        var good = WorkerData.NewScan();
+        await db.SaveAsync(good);
         harness.Queue.Enqueue(good.Id);
         await harness.WaitForAsync(good.Id, ScanStatus.Done);
 
@@ -532,12 +534,14 @@ public class ScanFailureTests(PostgresFixture pg)
         await using var db = await pg.CreateDatabaseAsync();
         // Scope 1: nạp lại lúc khởi động, 2: xử lý scan lỗi, 3: ghi trạng thái failed
         await using var harness = new WorkerHarness(db, options: new FaultyOptions(1), failingScope: n => n == 3);
-        await harness.StartAsync();
+        // Lưu scan lỗi trước khi chạy để bước nạp lại lúc khởi động đưa đúng nó vào hàng đợi, thứ tự luôn cố định
         var bad = WorkerData.NewScan();
-        var good = WorkerData.NewScan();
-        await db.SaveAsync(bad, good);
+        await db.SaveAsync(bad);
+        await harness.StartAsync();
+        await Data.WaitUntilAsync(() => Task.FromResult(harness.Logs.Contains("Không ghi được trạng thái failed")), "lỗi ghi trạng thái");
 
-        harness.Queue.Enqueue(bad.Id);
+        var good = WorkerData.NewScan();
+        await db.SaveAsync(good);
         harness.Queue.Enqueue(good.Id);
         await harness.WaitForAsync(good.Id, ScanStatus.Done);
 
