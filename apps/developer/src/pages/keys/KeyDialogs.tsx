@@ -3,6 +3,8 @@ import { Button } from '../../components/ui/Button'
 import { Dialog, DialogActions } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
 import { useCopy } from '../../lib/copy'
+import { shortId } from '../../lib/format'
+import type { ApiKey } from '../../lib/keys'
 import { useSubmit } from '../../lib/useSubmit'
 import styles from './KeyDialogs.module.css'
 
@@ -91,16 +93,17 @@ export function SecretDialog({ secret, onClose }: { secret: string; onClose: () 
   )
 }
 
-type RevokeDialogProps = { name: string; onConfirm: () => Promise<void>; onClose: () => void }
+type RevokeDialogProps = { apiKey: ApiKey; onConfirm: () => Promise<void>; onClose: () => void }
 
-export function RevokeDialog({ name, onConfirm, onClose }: RevokeDialogProps) {
+export function RevokeDialog({ apiKey, onConfirm, onClose }: RevokeDialogProps) {
   const cancelButton = useRef<HTMLButtonElement>(null)
   const { pending, error, submit } = useSubmit()
 
   return (
     <Dialog
-      title={`Thu hồi khóa ${name}?`}
-      description="Khóa ngừng hoạt động ngay và không khôi phục được. Hệ thống nào còn dùng khóa này sẽ bị từ chối mọi yêu cầu."
+      title={`Thu hồi khóa ${apiKey.name}?`}
+      // Tên khóa có thể trùng nên phải nêu cả mã theo dõi.
+      description={`Khóa có mã theo dõi ${shortId(apiKey.public_id)} sẽ ngừng hoạt động ngay và không khôi phục được. Hệ thống nào còn dùng khóa này sẽ bị từ chối mọi yêu cầu.`}
       size="md"
       initialFocus={cancelButton}
       persistent

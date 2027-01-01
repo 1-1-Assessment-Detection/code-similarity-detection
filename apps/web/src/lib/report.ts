@@ -153,6 +153,8 @@ export function findClusters(pairs: Pair[], threshold: number): Cluster[] {
  * bỏ tên tệp nếu bài nào cũng như nhau ("SV07/main.py" thành "SV07"). Trùng tên thì giữ nguyên.
  */
 export function shortenNames(names: string[]): Map<string, string> {
+  // Không có tên nào thì vòng lặp tìm thư mục chung bên dưới không bao giờ dừng.
+  if (names.length === 0) return new Map()
   const paths = names.map((name) => name.split('/'))
   const first = paths[0] ?? []
   let shared = 0

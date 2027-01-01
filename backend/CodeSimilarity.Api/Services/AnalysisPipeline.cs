@@ -1,5 +1,6 @@
 using CodeSimilarity.AIHarness;
 using CodeSimilarity.AIHarness.Models;
+using CodeSimilarity.Api.Models;
 using CodeSimilarity.CodeTokenizer;
 using CodeSimilarity.Helper;
 using CodeSimilarity.Matching;
@@ -33,15 +34,20 @@ public static class AnalysisPipeline
 
     /// <param name="language">"cpp" hoặc "python"</param>
     /// <param name="ai">Có thể null (chưa cấu hình AI). Chỉ dùng khi thuật toán không tìm thấy template trong bài.</param>
+    /// <param name="source">Nơi gửi bài, để cảnh báo thiếu template chỉ đúng chỗ cần bổ sung.</param>
     public static async Task<PipelineOutput> RunAsync(IReadOnlyList<InputFile> files, string? templateCode, string language,
-        AiTemplateDetector? ai = null, PairSelectionOptions? selection = null, CancellationToken ct = default)
+        AiTemplateDetector? ai = null, PairSelectionOptions? selection = null, ScanSource source = ScanSource.Upload,
+        CancellationToken ct = default)
     {
         var warnings = new List<string>();
         var skipped = new List<SkippedFile>();
 
         if (string.IsNullOrWhiteSpace(templateCode))
         {
-            warnings.Add("Zip không có file template (đặt tên template.cpp hoặc template.py). Phần code khung của đề sẽ bị tính là trùng.");
+            var missing = source == ScanSource.Upload
+                ? "Zip không có file template (đặt tên template.cpp hoặc template.py)."
+                : "Yêu cầu quét không có mã khung (gửi kèm trong trường template_code).";
+            warnings.Add($"{missing} Phần code khung của đề sẽ bị tính là trùng.");
         }
 
         // Bước 2: tách token của template

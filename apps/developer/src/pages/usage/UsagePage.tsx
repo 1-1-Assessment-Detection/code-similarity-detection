@@ -17,7 +17,7 @@ import {
   type UsageRange,
 } from '../../lib/usage'
 import { useSubmit } from '../../lib/useSubmit'
-import { chartOf, keyLabel, type ChartMode } from './chartData'
+import { chartOf, keyCode, keyLabel, type ChartMode } from './chartData'
 import { UsageChart } from './UsageChart'
 import styles from './UsagePage.module.css'
 
@@ -62,7 +62,18 @@ function saveFile(file: Blob, name: string) {
   URL.revokeObjectURL(link.href)
 }
 
-type Loaded = { usage: Usage; keys: ApiKey[] }
+type Loaded = {
+  usage: Usage
+  keys: ApiKey[]
+  /** Khóa cấu hình và khóa không có chủ (chỉ admin thấy): không nằm trong `keys`, chỉ biết qua số liệu. */
+  otherKeys: Usage['keys']
+}
+
+/** Giữ cả khóa đã thấy lần trước, vì khi lọc thì số liệu chỉ còn khóa đang chọn. */
+const findOtherKeys = (usage: Usage, keys: ApiKey[], seen: Usage['keys'] = []) => [
+  ...seen,
+  ...usage.keys.filter(({ id }) => ![...keys, ...seen].some((key) => key.id === id)),
+]
 
 export function UsagePage() {
   // Mỗi lần đặt bộ lọc là một object mới, nên đặt lại đúng giá trị cũ vẫn tải lại số liệu.
@@ -78,7 +89,11 @@ export function UsagePage() {
     Promise.all([usageApi.get(filter), keysApi.listAll()]).then(
       ([usage, keys]) => {
         if (!active) return
-        setLoaded({ usage, keys })
+        setLoaded((last) => ({
+          usage,
+          keys,
+          otherKeys: findOtherKeys(usage, keys, last?.otherKeys),
+        }))
         setSettled({ filter, failed: false })
       },
       () => {
@@ -91,10 +106,13 @@ export function UsagePage() {
   }, [filter])
 
   async function exportCsv() {
-    saveFile(await usageApi.exportCsv(filter), `nhat-ky-api-${filter.range}.csv`)
+    const { range, keyId } = filter
+    const key = keyId ? `-${keyCode(keyId, allKeys)}` : ''
+    saveFile(await usageApi.exportCsv(filter), `nhat-ky-api-${range}${key}.csv`)
   }
 
   const loading = settled?.filter !== filter
+  const allKeys = loaded?.keys ?? []
 
   function renderContent() {
     if (!loading && settled.failed) {
@@ -136,9 +154,13 @@ export function UsagePage() {
           label="Khóa API"
           options={[
             { value: all, label: 'Tất cả' },
-            ...(loaded?.keys ?? []).map(({ id, name, revoked_at }) => ({
+            ...allKeys.map(({ id, name, revoked_at }) => ({
               value: id,
-              label: keyLabel(name, revoked_at !== null),
+              label: keyLabel({ id, name, revoked: revoked_at !== null }, allKeys),
+            })),
+            ...(loaded?.otherKeys ?? []).map((key) => ({
+              value: key.id,
+              label: keyLabel(key, allKeys),
             })),
           ]}
           value={filter.keyId ?? all}
@@ -167,7 +189,7 @@ export function UsagePage() {
   )
 }
 
-function UsageReport({ usage, keys }: Loaded) {
+function UsageReport({ usage, keys }: Pick<Loaded, 'usage' | 'keys'>) {
   const [mode, setMode] = useState<ChartMode>('key')
   const byHour = usage.bucket === 'hour'
   const title = `Yêu cầu API theo ${byHour ? 'giờ' : 'ngày'}`

@@ -285,6 +285,43 @@ public class ScanProcessingTests(PostgresFixture pg)
         Assert.Equal(first.PairMatches.Single().Id, again.PairMatches.Single().Id);
     }
 
+    // Lượt quét JSON không có file zip, nên cảnh báo phải nhắc trường template_code
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \n")]
+    public async Task MissingTemplate_WarnsAboutTemplateCode_NotZip(string? template)
+    {
+        var warning = Assert.Single(await WarningsAsync(template));
+
+        Assert.Contains("template_code", warning);
+        Assert.DoesNotContain("zip", warning, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("template.py", warning);
+    }
+
+    [Fact]
+    public async Task TemplateFoundInEverySubmission_HasNoWarning()
+    {
+        Assert.Empty(await WarningsAsync(Data.Sum));
+    }
+
+    private async Task<string[]> WarningsAsync(string? template)
+    {
+        await using var db = await pg.CreateDatabaseAsync();
+        var scan = Data.Scan();
+        scan.TemplateCode = template;
+        scan.AddSubmission("a", Data.Sum + Data.Unrelated);
+        scan.AddSubmission("b", Data.Sum + Data.Unrelated);
+        await using var harness = new WorkerHarness(db);
+        await db.SaveAsync(scan);
+
+        await harness.StartAsync();
+        await harness.WaitForAsync(scan.Id, ScanStatus.Done);
+
+        var config = JsonDocument.Parse((await harness.LoadAsync(scan.Id)).PipelineConfig!).RootElement;
+        return config.GetProperty("warnings").EnumerateArray().Select(w => w.GetString()!).ToArray();
+    }
+
     [Fact]
     public async Task HostedWorker_EndToEnd_PostThenGet_CppAndPython()
     {
@@ -456,12 +493,14 @@ public class ScanFailureTests(PostgresFixture pg)
     {
         await using var db = await pg.CreateDatabaseAsync();
         await using var harness = new WorkerHarness(db, options: new FaultyOptions(1));
-        await harness.StartAsync();
+        // Lưu scan lỗi trước khi chạy để bước nạp lại lúc khởi động đưa đúng nó vào hàng đợi, thứ tự luôn cố định
         var bad = WorkerData.NewScan();
-        var good = WorkerData.NewScan();
-        await db.SaveAsync(bad, good);
+        await db.SaveAsync(bad);
+        await harness.StartAsync();
+        await harness.WaitForAsync(bad.Id, ScanStatus.Failed);
 
-        harness.Queue.Enqueue(bad.Id);
+        var good = WorkerData.NewScan();
+        await db.SaveAsync(good);
         harness.Queue.Enqueue(good.Id);
         await harness.WaitForAsync(good.Id, ScanStatus.Done);
 
@@ -495,12 +534,14 @@ public class ScanFailureTests(PostgresFixture pg)
         await using var db = await pg.CreateDatabaseAsync();
         // Scope 1: nạp lại lúc khởi động, 2: xử lý scan lỗi, 3: ghi trạng thái failed
         await using var harness = new WorkerHarness(db, options: new FaultyOptions(1), failingScope: n => n == 3);
-        await harness.StartAsync();
+        // Lưu scan lỗi trước khi chạy để bước nạp lại lúc khởi động đưa đúng nó vào hàng đợi, thứ tự luôn cố định
         var bad = WorkerData.NewScan();
-        var good = WorkerData.NewScan();
-        await db.SaveAsync(bad, good);
+        await db.SaveAsync(bad);
+        await harness.StartAsync();
+        await Data.WaitUntilAsync(() => Task.FromResult(harness.Logs.Contains("Không ghi được trạng thái failed")), "lỗi ghi trạng thái");
 
-        harness.Queue.Enqueue(bad.Id);
+        var good = WorkerData.NewScan();
+        await db.SaveAsync(good);
         harness.Queue.Enqueue(good.Id);
         await harness.WaitForAsync(good.Id, ScanStatus.Done);
 

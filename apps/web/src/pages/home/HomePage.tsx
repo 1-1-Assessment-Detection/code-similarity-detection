@@ -97,6 +97,7 @@ export function HomePage() {
               onLanguageChange={setLanguage}
               agreed={agreed}
               onAgreedChange={setAgreed}
+              checkingSession={status === 'loading'}
               onFileSelect={(selected) => {
                 scanRun.clear()
                 void select(selected)

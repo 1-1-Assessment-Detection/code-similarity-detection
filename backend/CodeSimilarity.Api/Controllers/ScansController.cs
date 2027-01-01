@@ -102,7 +102,8 @@ public class ScansController(AppDbContext db, ScanQueue queue, IConfiguration co
                 .Where(p => p.SubmissionAId == sub.Id || p.SubmissionBId == sub.Id)
                 .OrderByDescending(p => p.Layer1Score)
                 .FirstOrDefault();
-            var reportUrl = $"{baseUrl}/{sub.ExternalId}";
+            // Mã bài do bên gửi đặt, có thể chứa "/" hay "#"
+            var reportUrl = $"{baseUrl}/{Uri.EscapeDataString(sub.ExternalId)}";
             if (best == null)
             {
                 // Bài không trùng với bài nào vẫn có trong kết quả để nhóm 1.2 đối chiếu đủ danh sách

@@ -21,10 +21,16 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        // Giá trị từ biến môi trường, đọc trước khi các file bên dưới đè lên
+        var reportBaseUrl = builder.Configuration["ReportBaseUrl"];
+
         // File cấu hình nằm ở backend/ (thư mục cha của project này)
         var configDir = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, ".."));
         builder.Configuration.AddJsonFile(Path.Combine(configDir, "appsettings.json"), optional: true, reloadOnChange: true);
         builder.Configuration.AddJsonFile(Path.Combine(configDir, $"appsettings.{builder.Environment.EnvironmentName}.json"), optional: true, reloadOnChange: true);
+        // docker-compose truyền chuỗi rỗng khi chưa điền REPORT_BASE_URL, lúc đó vẫn dùng địa chỉ trong file
+        if (!string.IsNullOrWhiteSpace(reportBaseUrl))
+            builder.Configuration.AddInMemoryCollection([new("ReportBaseUrl", reportBaseUrl)]);
 
         // Add services to the container.
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
