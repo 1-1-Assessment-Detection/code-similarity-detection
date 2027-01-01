@@ -17,7 +17,7 @@ import {
   type UsageRange,
 } from '../../lib/usage'
 import { useSubmit } from '../../lib/useSubmit'
-import { chartOf, keyLabel, type ChartMode } from './chartData'
+import { chartOf, keyCode, keyLabel, type ChartMode } from './chartData'
 import { UsageChart } from './UsageChart'
 import styles from './UsagePage.module.css'
 
@@ -91,10 +91,13 @@ export function UsagePage() {
   }, [filter])
 
   async function exportCsv() {
-    saveFile(await usageApi.exportCsv(filter), `nhat-ky-api-${filter.range}.csv`)
+    const { range, keyId } = filter
+    const key = keyId ? `-${keyCode(keyId, allKeys)}` : ''
+    saveFile(await usageApi.exportCsv(filter), `nhat-ky-api-${range}${key}.csv`)
   }
 
   const loading = settled?.filter !== filter
+  const allKeys = loaded?.keys ?? []
 
   function renderContent() {
     if (!loading && settled.failed) {
@@ -136,9 +139,9 @@ export function UsagePage() {
           label="Khóa API"
           options={[
             { value: all, label: 'Tất cả' },
-            ...(loaded?.keys ?? []).map(({ id, name, revoked_at }) => ({
+            ...allKeys.map(({ id, name, revoked_at }) => ({
               value: id,
-              label: keyLabel(name, revoked_at !== null),
+              label: keyLabel({ id, name, revoked: revoked_at !== null }, allKeys),
             })),
           ]}
           value={filter.keyId ?? all}
