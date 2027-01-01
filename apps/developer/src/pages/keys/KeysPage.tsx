@@ -137,7 +137,7 @@ export function KeysPage() {
       )}
       {dialog?.type === 'revoke' && (
         <RevokeDialog
-          name={dialog.apiKey.name}
+          apiKey={dialog.apiKey}
           onConfirm={() => change(keysApi.revoke(dialog.apiKey.id))}
           onClose={close}
         />
