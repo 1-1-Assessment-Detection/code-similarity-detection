@@ -1,8 +1,9 @@
-import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { createContext, Fragment, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorPanel } from '../../components/blocks/ErrorPanel'
 import { Button } from '../../components/ui/Button'
 import { ApiError } from '../../lib/api'
 import { authApi, type User } from '../../lib/auth'
+import { tellOtherWindows, useOtherWindows, useWindowReturn } from '../../lib/windows'
 import styles from './Auth.module.css'
 import { AuthScreen } from './AuthScreen'
 import { GoogleSignIn } from './GoogleSignIn'
@@ -43,17 +44,38 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [failure, setFailure] = useState<string>()
 
-  const refresh = useCallback(() => readState().then(setState), [])
+  // Nhiều lần hỏi chồng nhau thì chỉ lấy lần cuối, để câu trả lời cũ không hiện lại tài khoản đã đăng xuất.
+  const lastAsk = useRef(0)
+  const refresh = useCallback(async () => {
+    const ask = ++lastAsk.current
+    const next = await readState()
+    if (ask !== lastAsk.current) return
+    // Mất mạng thoáng qua lúc hỏi lại thì giữ trang đang mở.
+    setState((current) => (next.status === 'error' && current.status === 'ready' ? current : next))
+  }, [])
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
+  /** Phiên vừa đổi: ẩn ngay số liệu đang hiện rồi mới hỏi lại. */
+  function startOver() {
+    setState({ status: 'loading' })
+    return refresh()
+  }
+
+  useOtherWindows('session', () => void startOver())
+  // Phiên có thể đã hết hạn lúc cửa sổ nằm nền. Vẫn đúng tài khoản thì trang và hộp thoại đang mở giữ nguyên.
+  useWindowReturn(() => {
+    if (state.status === 'ready') void refresh()
+  })
+
   async function run(action: () => Promise<unknown>) {
     setFailure(undefined)
     try {
       await action()
-      await refresh()
+      tellOtherWindows('session')
+      await startOver()
     } catch (error) {
       setFailure((error as ApiError).message)
     }
@@ -102,5 +124,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
     )
   }
 
-  return <SessionContext value={{ user: state.user, logout }}>{children}</SessionContext>
+  return (
+    <SessionContext value={{ user: state.user, logout }}>
+      {/* Đổi tài khoản thì dựng lại từ đầu, không mang theo số liệu của tài khoản trước. */}
+      <Fragment key={state.user.id}>{children}</Fragment>
+    </SessionContext>
+  )
 }
