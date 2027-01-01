@@ -62,7 +62,18 @@ function saveFile(file: Blob, name: string) {
   URL.revokeObjectURL(link.href)
 }
 
-type Loaded = { usage: Usage; keys: ApiKey[] }
+type Loaded = {
+  usage: Usage
+  keys: ApiKey[]
+  /** Khóa cấu hình và khóa không có chủ (chỉ admin thấy): không nằm trong `keys`, chỉ biết qua số liệu. */
+  otherKeys: Usage['keys']
+}
+
+/** Giữ cả khóa đã thấy lần trước, vì khi lọc thì số liệu chỉ còn khóa đang chọn. */
+const findOtherKeys = (usage: Usage, keys: ApiKey[], seen: Usage['keys'] = []) => [
+  ...seen,
+  ...usage.keys.filter(({ id }) => ![...keys, ...seen].some((key) => key.id === id)),
+]
 
 export function UsagePage() {
   // Mỗi lần đặt bộ lọc là một object mới, nên đặt lại đúng giá trị cũ vẫn tải lại số liệu.
@@ -78,7 +89,11 @@ export function UsagePage() {
     Promise.all([usageApi.get(filter), keysApi.listAll()]).then(
       ([usage, keys]) => {
         if (!active) return
-        setLoaded({ usage, keys })
+        setLoaded((last) => ({
+          usage,
+          keys,
+          otherKeys: findOtherKeys(usage, keys, last?.otherKeys),
+        }))
         setSettled({ filter, failed: false })
       },
       () => {
@@ -143,6 +158,10 @@ export function UsagePage() {
               value: id,
               label: keyLabel({ id, name, revoked: revoked_at !== null }, allKeys),
             })),
+            ...(loaded?.otherKeys ?? []).map((key) => ({
+              value: key.id,
+              label: keyLabel(key, allKeys),
+            })),
           ]}
           value={filter.keyId ?? all}
           onValueChange={(id) => setFilter({ ...filter, keyId: id === all ? undefined : id })}
@@ -170,7 +189,7 @@ export function UsagePage() {
   )
 }
 
-function UsageReport({ usage, keys }: Loaded) {
+function UsageReport({ usage, keys }: Pick<Loaded, 'usage' | 'keys'>) {
   const [mode, setMode] = useState<ChartMode>('key')
   const byHour = usage.bucket === 'hour'
   const title = `Yêu cầu API theo ${byHour ? 'giờ' : 'ngày'}`
