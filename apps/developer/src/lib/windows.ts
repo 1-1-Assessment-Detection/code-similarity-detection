@@ -3,8 +3,8 @@ import { useEffect, useEffectEvent } from 'react'
 /** Nhắn giữa các cửa sổ đang mở trang này trong cùng trình duyệt. Cửa sổ gửi không tự nhận lại tin của mình. */
 const channel = new BroadcastChannel('csd-developer')
 
-/** "session" = vừa đăng nhập hoặc đăng xuất. */
-type Topic = 'session'
+/** "session" = vừa đăng nhập hoặc đăng xuất, "keys" = vừa tạo, đổi tên hoặc thu hồi khóa. */
+type Topic = 'session' | 'keys'
 
 export const tellOtherWindows = (topic: Topic) => channel.postMessage(topic)
 
