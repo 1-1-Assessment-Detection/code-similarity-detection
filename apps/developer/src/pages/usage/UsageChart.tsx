@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { cx } from '../../lib/cx'
 import styles from './UsageChart.module.css'
 
@@ -19,8 +19,8 @@ type UsageChartProps = {
   columns: ChartColumn[]
 }
 
-/** Cột nằm quá mức này thì chú thích chuyển sang bên trái để không tràn ra ngoài. */
-const flipFrom = 0.75
+/** Cột nằm ở nửa phải thì chú thích chuyển sang bên trái để không tràn ra ngoài. */
+const flipFrom = 0.5
 /** Nhiều cột hơn mức này thì chỉ ghi nhãn vài mốc cách đều. */
 const maxLabels = 7
 const spacedLabels = 4
@@ -46,11 +46,17 @@ function labelledColumns(count: number) {
 export function UsageChart({ caption, timeHeader, series, columns }: UsageChartProps) {
   const [hovered, setHovered] = useState<string>()
 
-  const bars = columns.map((column) => {
+  const bars = columns.map((column, index) => {
     const parts = series
       .map((item) => ({ ...item, value: column.requests[item.id] ?? 0 }))
       .filter(({ value }) => value > 0)
-    return { ...column, parts, total: parts.reduce((total, { value }) => total + value, 0) }
+    return {
+      ...column,
+      /** Giữa cột nằm ở đâu trên trục ngang, từ 0 tới 1. */
+      position: (index + 0.5) / columns.length,
+      parts,
+      total: parts.reduce((total, { value }) => total + value, 0),
+    }
   })
   const max = axisMax(Math.max(0, ...bars.map(({ total }) => total)))
   const labelled = labelledColumns(columns.length)
@@ -65,7 +71,7 @@ export function UsageChart({ caption, timeHeader, series, columns }: UsageChartP
           </div>
         ))}
         <div className={styles.bands}>
-          {bars.map(({ id, label, parts, total }, index) => (
+          {bars.map(({ id, label, position, parts, total }, index) => (
             <div
               key={id}
               className={styles.band}
@@ -89,10 +95,8 @@ export function UsageChart({ caption, timeHeader, series, columns }: UsageChartP
               {labelled.includes(index) && <span className={styles.hour}>{label}</span>}
               {total > 0 && hovered === id && (
                 <div
-                  className={cx(
-                    styles.tooltip,
-                    (index + 0.5) / columns.length > flipFrom && styles.flipped,
-                  )}
+                  className={cx(styles.tooltip, position > flipFrom && styles.flipped)}
+                  style={{ '--position': position } as CSSProperties}
                 >
                   <p className={styles.tooltipTitle}>
                     {label}, {plain.format(total)} yêu cầu
@@ -120,32 +124,35 @@ export function UsageChart({ caption, timeHeader, series, columns }: UsageChartP
         ))}
       </ul>
 
-      {/* Trình đọc màn hình đọc bảng này thay cho hình cột. */}
-      <table className="visually-hidden">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{timeHeader}</th>
-            {series.map(({ id, name }) => (
-              <th key={id} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {bars
-            .filter(({ total }) => total > 0)
-            .map(({ id, label, requests }) => (
-              <tr key={id}>
-                <th scope="row">{label}</th>
-                {series.map((item) => (
-                  <td key={item.id}>{requests[item.id] ?? 0}</td>
-                ))}
-              </tr>
-            ))}
-        </tbody>
-      </table>
+      {/* Trình đọc màn hình đọc bảng này thay cho hình cột. Phải ẩn bằng khung bọc ngoài, vì bảng
+          luôn nở theo nội dung, tự ẩn thì vẫn kéo trang rộng ra. */}
+      <div className="visually-hidden">
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{timeHeader}</th>
+              {series.map(({ id, name }) => (
+                <th key={id} scope="col">
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {bars
+              .filter(({ total }) => total > 0)
+              .map(({ id, label, requests }) => (
+                <tr key={id}>
+                  <th scope="row">{label}</th>
+                  {series.map((item) => (
+                    <td key={item.id}>{requests[item.id] ?? 0}</td>
+                  ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
