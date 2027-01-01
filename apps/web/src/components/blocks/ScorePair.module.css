@@ -1,0 +1,22 @@
+.scores {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.scores > div + div {
+  padding-left: var(--space-6);
+  border-left: var(--border-thin) solid var(--color-line-strong);
+}
+
+.scores dt {
+  color: var(--color-ink-base);
+  font: var(--text-label-strong);
+}
+
+.value {
+  color: var(--color-ink-strong);
+  font: var(--text-score);
+  /* Hai số phải nằm vừa một hàng trên điện thoại */
+  font-size: clamp(2.25rem, 11vw, 3rem);
+  letter-spacing: var(--tracking-title-scan);
+}

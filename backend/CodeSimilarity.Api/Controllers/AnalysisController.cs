@@ -271,7 +271,7 @@ public class AnalysisController(AppDbContext db, ILogger<AnalysisController> log
                 var seg = ReadSegments(p.Segments);
                 return new AnalysisPairDto(names[p.SubmissionAId], names[p.SubmissionBId], (double)p.Layer1Score,
                     seg.AInB, seg.BInA, seg.A, seg.B,
-                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(),
+                    p.AiStatus.ToString().ToLowerInvariant(), p.RiskLevel?.ToString().ToLowerInvariant(), p.AiScore,
                     // Trả nguyên văn câu trả lời của AI; không có log (bản giả lập) thì dùng phần giải thích đã lưu
                     p.AiStatus == AiStatus.Done ? rawOutputs?.GetValueOrDefault(p.Id) ?? p.AiExplanation : p.AiExplanation);
             }).ToList();

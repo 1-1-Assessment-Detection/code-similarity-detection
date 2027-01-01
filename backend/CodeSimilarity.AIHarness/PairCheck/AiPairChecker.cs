@@ -21,7 +21,7 @@ public sealed record AiAttemptLog(
 public sealed record PairCheckRun(PairCheckResult Result, IReadOnlyList<AiAttemptLog> Attempts);
 
 /// <summary>
-/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON (v2: 3 trường; v3, v4: 4 trường) và phải qua Self-check.
+/// AI Lớp 2: AI chấm một cặp bài vùng xám, tự gọi công cụ tra cứu, trả JSON (v2: 3 trường; v3, v4: 4 trường; v5: 5 trường) và phải qua Self-check.
 /// Sai thì gửi lỗi lại cho AI, tối đa <see cref="MaxAttempts"/> lần; vẫn sai hoặc lỗi mạng thì Success = false.
 /// </summary>
 /// <param name="promptVersion">Thư mục prompt trong Prompts/PairCheck/ (mặc định bản đang dùng).</param>
@@ -43,11 +43,11 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
         Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}.
         """;
 
-    // Bản cho prompt có thêm dòng bài B (v3, v4)
+    // Bản cho prompt có thêm dòng bài B (từ v3)
     private const string RetryMessageWithLinesB = """
         Câu trả lời trước của bạn không qua bước kiểm tra tự động:
         {ERRORS}
-        Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, matched_lines, matched_lines_b, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}; matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến {LINES_B}.
+        Hãy sửa các lỗi trên và trả lời lại bằng MỘT đối tượng JSON hợp lệ, đúng định dạng yêu cầu (risk_level, {PERCENT_FIELD}matched_lines, matched_lines_b, ai_explanation). Lưu ý: matched_lines là số dòng của Bài A, nằm trong khoảng 1 đến {LINES_A}; matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến {LINES_B}.
         """;
 
     /// <summary>Thông báo khi AI chấm medium/high nhưng chưa gọi công cụ đếm tần suất.</summary>
@@ -86,6 +86,7 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
             ["SIMILARITY"] = request.Similarity.ToString("0.##", CultureInfo.InvariantCulture),
             ["LINES_A"] = linesA.Length.ToString(),
             ["LINES_B"] = linesB.Length.ToString(),
+            ["PERCENT_FIELD"] = _prompt.HasPercent ? "similarity_percent, " : "",
             ["CODE_A"] = Numbered(linesA),
             ["CODE_B"] = Numbered(linesB),
         };
@@ -151,7 +152,7 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
                 return new PairCheckRun(KeepOrFail(uncounted, attemptNo, error), log);
             }
 
-            var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB);
+            var errors = SelfCheck.Validate(raw, linesA.Length, linesB.Length, _prompt.HasLinesB, _prompt.HasPercent);
             var parsed = errors.Count == 0 ? Parse(raw, request, attemptNo) : null;
             counted |= toolLog.Any(t => t.Name == ClassFrequencyTool.ToolName && !t.Result.StartsWith("LỖI"));
             if (parsed is { RiskLevel: not "low" } && canCount && !counted && uncounted == null && attemptNo < MaxAttempts
@@ -182,7 +183,8 @@ public sealed class AiPairChecker(AiProviderClient client, string promptVersion 
         // v2 chỉ có dòng bài A: dòng bài B lấy theo đoạn giống của Lớp 1
         var matchedB = _prompt.HasLinesB ? Ranges(root.GetProperty("matched_lines_b")) : request.SegmentsB;
         return new PairCheckResult(true, root.GetProperty("risk_level").GetString()!, Ranges(root.GetProperty("matched_lines")),
-            matchedB, root.GetProperty("ai_explanation").GetString()!, _prompt.Version, attempts);
+            matchedB, root.GetProperty("ai_explanation").GetString()!, _prompt.Version, attempts,
+            SimilarityPercent: _prompt.HasPercent ? root.GetProperty("similarity_percent").GetInt32() : null);
     }
 
     private static List<LineRange> Ranges(JsonElement lines) => lines.EnumerateArray()

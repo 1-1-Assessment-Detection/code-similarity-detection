@@ -76,6 +76,25 @@ public class PromptLibraryTests
         Assert.Contains("\"matched_lines_b\"", v4.System[v4.System.IndexOf(format)..]);
     }
 
+    // v5 = v4 giữ nguyên luật chọn mức, chỉ bỏ điểm thuật toán và thêm phần chấm phần trăm
+    [Fact]
+    public void PairCheckV5_KeepsEveryV4Rule()
+    {
+        var v4 = PairCheckPrompt.Load("v4");
+        var v5 = PairCheckPrompt.Load("v5");
+        const string format = "ĐỊNH DẠNG TRẢ LỜI";
+
+        var missing = v4.System[..v4.System.IndexOf(format)].Split('\n').Except(v5.System.Split('\n'));
+
+        Assert.StartsWith("- Bạn được biết thêm điểm tương đồng Lớp 1", Assert.Single(missing));
+        Assert.Equal(v4.User.Replace(" Điểm tương đồng Lớp 1: {SIMILARITY}%.", ""), v5.User);
+    }
+
+    // Bài ngắn toàn hàm quen thuộc, chỉ đổi tên: thiếu quy tắc này thì cùng một cặp lúc ra high, lúc ra low
+    [Fact]
+    public void PairCheckV5_JudgesTheWholeChainOfFunctions() =>
+        Assert.Contains("xét cả chuỗi, không xét rời từng hàm", PairCheckPrompt.Load("v5").System);
+
     [Fact]
     public void PairCheckV2_DoesNotAskForLinesB() => Assert.False(PairCheckPrompt.Load("v2").HasLinesB);
 
@@ -84,6 +103,7 @@ public class PromptLibraryTests
     [InlineData("v2", false)]
     [InlineData("v3", true)]
     [InlineData("v4", true)]
+    [InlineData("v5", true)]
     public void EveryPairCheckVersion_Loads(string version, bool hasLinesB)
     {
         var prompt = PairCheckPrompt.Load(version);

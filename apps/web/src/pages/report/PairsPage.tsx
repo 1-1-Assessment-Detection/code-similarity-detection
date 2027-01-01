@@ -82,7 +82,10 @@ export function PairsPage() {
                       <p className={styles.strong}>
                         {label(pair.a.name)} và {label(pair.b.name)}
                       </p>
-                      <p className={styles.label}>{formatPercent(pair.similarity)} giống nhau</p>
+                      <p className={styles.label}>
+                        Thuật toán {formatPercent(pair.similarity)}
+                        {pair.source.ai_score !== null && ` · AI ${pair.source.ai_score}%`}
+                      </p>
                     </>
                   ),
                 },
@@ -118,7 +121,7 @@ export function PairTable({ pairs, empty, pageSize = 20 }: { pairs: Pair[]; empt
     <div className={cx(styles.tableCard, styles.rowLinks)}>
       <Table
         caption="Các cặp bài giống nhau"
-        minWidth={960}
+        minWidth={1048}
         rows={visible}
         rowKey={(pair) => `${pair.a.number}-${pair.b.number}`}
         columns={linkRows(pairColumns, (pair) => paths.compare(pair.a, pair.b), ['left', 'right'])}

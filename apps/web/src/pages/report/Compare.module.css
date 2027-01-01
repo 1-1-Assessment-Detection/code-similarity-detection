@@ -20,7 +20,7 @@
 
 .heading {
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-3) var(--space-10);
 }
 
 .title {
@@ -28,16 +28,6 @@
   font: var(--text-title-scan);
   letter-spacing: var(--tracking-title-scan);
   overflow-wrap: anywhere;
-}
-
-.score {
-  font: var(--text-score);
-  letter-spacing: var(--tracking-title-scan);
-}
-
-.scoreUnit {
-  color: var(--color-ink-muted);
-  font: var(--text-body-lg);
 }
 
 .marks {

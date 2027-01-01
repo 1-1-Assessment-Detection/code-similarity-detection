@@ -10,13 +10,13 @@ namespace CodeSimilarity.AiHarness.Tests;
 public class AiPairCheckerTests
 {
     // Định dạng của bản prompt đang dùng (có dòng bài B): bài A có 4 dòng, bài B có 3 dòng
-    private const string Valid = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
-    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+    private const string Valid = """{"risk_level":"high","similarity_percent":91,"matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
+    private const string BadLines = """{"risk_level":"high","similarity_percent":91,"matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
 
     private static PairCheckRequest Request() => PairCheckToolsTests.Request();
 
-    // Prompt v3 cũng đòi thêm dòng của bài B (cùng định dạng Valid)
-    private const string ValidV3 = Valid;
+    // Prompt v3, v4 có dòng của bài B nhưng chưa có số phần trăm
+    private const string ValidV3 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":1,"to_line":3}],"ai_explanation":"Bài A và Bài B trùng gần nguyên văn, chỉ đổi tên biến."}""";
     private const string BadLinesV3 = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":3}],"matched_lines_b":[{"from_line":2,"to_line":9}],"ai_explanation":"Bài A và Bài B giống nhau."}""";
 
     // v2 chỉ có 3 trường, không có dòng bài B
@@ -56,6 +56,52 @@ public class AiPairCheckerTests
         var retry = Last(Messages(fake, 1)).GetProperty("content").GetString()!;
         Assert.Contains("matched_lines_b[1]", retry);
         Assert.Contains("matched_lines_b là số dòng của Bài B, nằm trong khoảng 1 đến 3", retry);
+    }
+
+    [Fact]
+    public async Task V5_ReturnsPercentFromAi()
+    {
+        var fake = new FakeAiProvider().Reply(Valid);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v5").CheckAsync(Request());
+
+        Assert.Equal(91, result.SimilarityPercent);
+    }
+
+    [Fact]
+    public async Task V4_HasNoPercent()
+    {
+        var fake = new FakeAiProvider().Reply(ValidV3);
+
+        var result = await new AiPairChecker(fake.CreateClient(), "v4").CheckAsync(Request());
+
+        Assert.True(result.Success);
+        Assert.Null(result.SimilarityPercent);
+    }
+
+    [Fact]
+    public async Task V5_PercentNotMatchingLevel_IsSentBack()
+    {
+        var fake = new FakeAiProvider().Reply(Valid.Replace("91", "30")).Reply(Valid);
+
+        var run = await new AiPairChecker(fake.CreateClient(), "v5").RunAsync(Request());
+
+        Assert.Equal(91, run.Result.SimilarityPercent);
+        Assert.Equal(2, run.Result.Attempts);
+        var retry = Last(Messages(fake, 1)).GetProperty("content").GetString()!;
+        Assert.Contains("\"similarity_percent\" = 30", retry);
+        Assert.Contains("(risk_level, similarity_percent, matched_lines, matched_lines_b, ai_explanation)", retry);
+    }
+
+    // AI phải tự chấm: thấy điểm thuật toán thì dễ chấm theo, so sánh hai số mất ý nghĩa
+    [Fact]
+    public async Task V5_DoesNotShowLayer1ScoreToAi()
+    {
+        var fake = new FakeAiProvider().Reply(Valid);
+
+        await new AiPairChecker(fake.CreateClient(), "v5").RunAsync(Request() with { Similarity = 63.47 });
+
+        Assert.DoesNotContain("63.47", Messages(fake, 0).ToString());
     }
 
     private static JsonElement Messages(FakeAiProvider fake, int request) => fake.Requests[request].RootElement.GetProperty("messages");
@@ -226,10 +272,10 @@ public class AiPairCheckerTests
         Assert.Equal(3, fake.Requests[0].RootElement.GetProperty("tools").GetArrayLength());
     }
 
-    private const string Low = """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
+    private const string Low = """{"risk_level":"low","similarity_percent":10,"matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
 
     // Bằng chứng chỉ là 1/4 dòng của bài A (Valid thì phủ 2/4 dòng)
-    private const string HighOnePart = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":2}],"matched_lines_b":[{"from_line":1,"to_line":1}],"ai_explanation":"Bài A và Bài B trùng một đoạn."}""";
+    private const string HighOnePart = """{"risk_level":"high","similarity_percent":80,"matched_lines":[{"from_line":2,"to_line":2}],"matched_lines_b":[{"from_line":1,"to_line":1}],"ai_explanation":"Bài A và Bài B trùng một đoạn."}""";
 
     private static ScanSessionContext ClassOfThree() => new("scan", "problem_1", SourceLanguage.Cpp, null,
         [new SessionSubmission("A.cpp", "int a;"), new SessionSubmission("B.cpp", "int b;"), new SessionSubmission("C.cpp", "int c;")]);
@@ -277,7 +323,7 @@ public class AiPairCheckerTests
     [InlineData("high", "")]
     public async Task OtherUncountedAnswers_AreStillSentBack(string risk, string linesA)
     {
-        var answer = $$"""{"risk_level":"{{risk}}","matched_lines":[{{linesA}}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B trùng một đoạn."}""";
+        var answer = $$"""{"risk_level":"{{risk}}","similarity_percent":{{(risk == "high" ? 80 : 60)}},"matched_lines":[{{linesA}}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B trùng một đoạn."}""";
         var fake = new FakeAiProvider().Reply(answer).Reply(answer);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
@@ -364,8 +410,8 @@ public class AiPairCheckerRegistrationTests
 
 public class AiPairCheckerApiPathTests
 {
-    private const string Valid = """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
-    private const string BadLines = """{"risk_level":"high","matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B giống nhau."}""";
+    private const string Valid = """{"risk_level":"low","similarity_percent":10,"matched_lines":[],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B khác nhau."}""";
+    private const string BadLines = """{"risk_level":"high","similarity_percent":91,"matched_lines":[{"from_line":2,"to_line":99}],"matched_lines_b":[],"ai_explanation":"Bài A và Bài B giống nhau."}""";
 
     [Fact]
     public async Task CheckAsync_RequestWithClassSubmissions_OffersFrequencyTool()

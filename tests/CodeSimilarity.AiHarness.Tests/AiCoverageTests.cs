@@ -189,7 +189,8 @@ public class PromptExtraTests
             var fake = new FakeAiProvider().Reply("""{"risk_level":"low","matched_lines":[],"ai_explanation":"Khác nhau."}""");
             var request = PairCheckToolsTests.Request() with { Similarity = 62.5, CodeA = "int a;\rint b;\r\n" };
 
-            await new AiPairChecker(fake.CreateClient()).RunAsync(request);
+            // v4 là bản cuối còn cho AI xem điểm thuật toán
+            await new AiPairChecker(fake.CreateClient(), "v4").RunAsync(request);
 
             var user = fake.Requests[0].RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!;
             Assert.Contains("Lớp 1: 62.5%", user);
@@ -205,7 +206,7 @@ public class PromptExtraTests
 /// <summary>A04: vòng lặp chấm cặp.</summary>
 public class AiPairCheckerExtraTests
 {
-    private const string Valid = """{"risk_level":"medium","matched_lines":[{"from_line":1,"to_line":1}],"matched_lines_b":[{"from_line":2,"to_line":2}],"ai_explanation":"Giống một đoạn."}""";
+    private const string Valid = """{"risk_level":"medium","similarity_percent":55,"matched_lines":[{"from_line":1,"to_line":1}],"matched_lines_b":[{"from_line":2,"to_line":2}],"ai_explanation":"Giống một đoạn."}""";
 
     private sealed class Throwing(Func<CancellationToken, Exception> error) : HttpMessageHandler
     {

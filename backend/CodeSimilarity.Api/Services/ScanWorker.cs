@@ -186,6 +186,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
             if (result?.Success == true)
             {
                 match.RiskLevel = Enum.TryParse<Models.RiskLevel>(result.RiskLevel, true, out var risk) ? risk : match.RiskLevel;
+                match.AiScore = result.SimilarityPercent;
                 match.AiExplanation = result.Explanation;
                 AnalysisController.SetAiLines(match, result.MatchedLinesA, result.MatchedLinesB);
             }

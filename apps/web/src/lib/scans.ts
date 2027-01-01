@@ -21,6 +21,8 @@ export type ScanPair = {
   segments_b: CodeRange[]
   ai_status: 'skipped' | 'pending' | 'done' | 'failed'
   risk_level: 'low' | 'medium' | 'high' | null
+  /** Phần trăm chép do AI tự chấm, từ 0 đến 100. null khi AI chưa chấm phần trăm. */
+  ai_score: number | null
   ai_explanation: string | null
 }
 

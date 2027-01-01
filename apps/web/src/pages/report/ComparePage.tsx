@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { AiVerdict } from '../../components/blocks/AiVerdict'
 import { CodePair, CodePane, CodePaneSkeleton, DiffPane } from '../../components/blocks/CodePane'
 import { MessagePanel } from '../../components/blocks/MessagePanel'
+import { ScorePair } from '../../components/blocks/ScorePair'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { IconButton } from '../../components/ui/IconButton'
@@ -16,7 +17,6 @@ import { useRequest } from '../../lib/useRequest'
 import { cx } from '../../lib/cx'
 import styles from './Compare.module.css'
 import { NotInReport } from './NotInReport'
-import { Risk } from './parts'
 import reportStyles from './Report.module.css'
 import { useReport } from './useReport'
 
@@ -47,7 +47,7 @@ export function ComparePage() {
 type Sides = { pair: Pair; left: Submission; right: Submission }
 
 function CompareView({ pair, left, right }: Sides) {
-  const { scan, label, paths, maskText } = useReport()
+  const { scan, label, paths, maskText, threshold } = useReport()
   const navigate = useNavigate()
   const autoDiff = pair.similarity >= OPEN_DIFF_FROM
   const [view, setView] = useState(autoDiff || !SHOW_MATCHES ? 'diff' : 'matches')
@@ -101,9 +101,7 @@ function CompareView({ pair, left, right }: Sides) {
         <header className={styles.header}>
           <div className={styles.heading}>
             <h1 className={styles.title}>{title}</h1>
-            <p className={styles.score}>{formatPercent(pair.similarity)}</p>
-            <p className={styles.scoreUnit}>giống nhau</p>
-            <Risk value={pair.similarity} />
+            <ScorePair pair={pair} threshold={threshold} />
           </div>
           {view === 'matches' && hasAiLines && (
             <div className={styles.marks}>
