@@ -38,6 +38,13 @@ export function AiLevel({ pair }: { pair: Pair }) {
   return <span className={styles.muted}>{text}</span>
 }
 
+/** Phần trăm do AI tự chấm, đặt cạnh "Độ giống" của thuật toán để so sánh. */
+function AiScore({ pair }: { pair: Pair }) {
+  const score = pair.source.ai_score
+  if (score === null) return <span className={styles.muted}>–</span>
+  return <span className={styles.labelStrong}>{score}%</span>
+}
+
 export const pairColumns: Column<Pair>[] = [
   { key: 'left', header: 'Bài bên trái', width: 132, cell: (pair) => <PairName pair={pair} submission={pair.a} /> },
   { key: 'right', header: 'Bài bên phải', cell: (pair) => <PairName pair={pair} submission={pair.b} /> },
@@ -48,6 +55,7 @@ export const pairColumns: Column<Pair>[] = [
     sorted: 'descending',
     cell: (pair) => <Score short value={pair.similarity} />,
   },
+  { key: 'aiScore', header: 'AI chấm', width: 88, cell: (pair) => <AiScore pair={pair} /> },
   { key: 'longest', header: 'Đoạn dài nhất', width: 116, cell: (pair) => <span className={styles.soft}>{pair.longest} dòng</span> },
   { key: 'total', header: 'Tổng trùng khớp', width: 128, cell: (pair) => <span className={styles.soft}>{pair.total} dòng</span> },
   { key: 'risk', header: 'Mức nghi vấn', width: 116, cell: (pair) => <Risk value={pair.similarity} /> },

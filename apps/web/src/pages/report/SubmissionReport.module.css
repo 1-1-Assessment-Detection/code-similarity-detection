@@ -9,18 +9,8 @@
   color: var(--color-ink-base);
 }
 
-.score > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.score > div > p {
-  color: var(--color-ink-strong);
-  font: var(--text-score-lg);
-  letter-spacing: var(--tracking-display);
+.score > p {
+  margin-top: var(--space-4);
 }
 
 .disclaimer {
@@ -31,9 +21,5 @@
 @media (width < 1000px) {
   .summary {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .score > div > p {
-    font: var(--text-score);
   }
 }

@@ -4,14 +4,13 @@ import { AiVerdict } from '../../components/blocks/AiVerdict'
 import { CodePair, CodePane, CodePaneSkeleton } from '../../components/blocks/CodePane'
 import { MessagePanel } from '../../components/blocks/MessagePanel'
 import { PageHeader } from '../../components/blocks/PageHeader'
-import { RiskBadge } from '../../components/ui/Badges'
+import { ScorePair } from '../../components/blocks/ScorePair'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { formatPercent } from '../../lib/format'
 import {
   buildReport,
   DEFAULT_THRESHOLD,
   HIGH,
-  levelOf,
   readAiReview,
   shortenNames,
   toLineSpans,
@@ -145,10 +144,7 @@ function Closest({ scan, pair, submissionId, label, children }: ClosestProps) {
     <>
       <div className={styles.summary}>
         <div className={styles.score}>
-          <div>
-            <p>{formatPercent(pair.similarity)}</p>
-            <RiskBadge level={levelOf(pair.similarity, DEFAULT_THRESHOLD)} />
-          </div>
+          <ScorePair pair={pair} threshold={DEFAULT_THRESHOLD} />
           <p>
             Giống nhất với bài của {otherLabel}. {children}
           </p>
