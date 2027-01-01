@@ -1,4 +1,4 @@
-﻿using CodeSimilarity.CodeTokenizer;
+using CodeSimilarity.CodeTokenizer;
 using CodeSimilarity.Matching;
 using Tokenizer = CodeSimilarity.CodeTokenizer.CodeTokenizer;
 
@@ -43,6 +43,7 @@ public static class PairSelector
     {
         if (options.MaxPairs <= 0 || options.MinSimilarity >= options.MaxSimilarity) return [];
 
+        ct.ThrowIfCancellationRequested();
         var groups = identicalGroups.SelectMany(g => g.SubmissionIds.Select(id => (id, g)))
             .ToDictionary(x => x.id, x => x.g);
         bool Eligible(PairOutcome p) => p.NameA != p.NameB && p.Result.Jaccard * 100 < options.MaxSimilarity &&
@@ -51,12 +52,31 @@ public static class PairSelector
         // AI Harness đặt MinSimilarity = 0 để lấy toàn bộ cặp, kể cả khi không có tầng 2.
         bool twoTiers = options.MinSimilarity > 0 && (tokens != null || containment != null);
         int first = twoTiers ? Math.Min(options.MaxPairs, options.MaxTier1Pairs) : options.MaxPairs;
-        var pool = pairs.Where(Eligible).DistinctBy(p => string.CompareOrdinal(p.NameA, p.NameB) < 0
+        var all = pairs as IReadOnlyList<PairOutcome> ?? pairs.ToList();
+        var pool = all.Where(Eligible).DistinctBy(p => string.CompareOrdinal(p.NameA, p.NameB) < 0
             ? (p.NameA, p.NameB) : (p.NameB, p.NameA)).ToList();
-        var gray = pool.Where(p => p.Result.Jaccard * 100 >= options.MinSimilarity)
-            .OrderByDescending(p => p.Result.Jaccard).Take(options.MaxPairs).ToList();
+        var ranked = pool.Where(p => p.Result.Jaccard * 100 >= options.MinSimilarity)
+            .OrderByDescending(p => p.Result.Jaccard).ToList();
+        if (!twoTiers) return ranked.Take(first).ToList();
+
+        var gray = ranked;
+        if (first > 0 && ranked.Count > first)
+        {
+            // Đếm trước khi cắt danh sách để không tạo ra cơ hội duy nhất giả.
+            var counts = ranked.Select(p => p.NameA).Concat(ranked.Select(p => p.NameB)).CountBy(id => id).ToDictionary();
+            gray = ranked.OrderByDescending(p => counts[p.NameA] == 1 || counts[p.NameB] == 1).ToList();
+        }
         var selected = gray.Take(first).ToList();
-        if (!twoTiers || selected.Count == options.MaxPairs) return selected;
+
+        List<PairOutcome> Finish()
+        {
+            ct.ThrowIfCancellationRequested();
+            if (first >= 10 && ranked.Count > first)
+                ImproveCoverage(all, ranked, selected, first / 10, options.MaxSimilarity, ct);
+            return selected;
+        }
+
+        if (selected.Count == options.MaxPairs) return Finish();
 
         // P1: bảo toàn hai hạn ngạch trước, sau đó ưu tiên phần vùng xám còn dư.
         int remaining = options.MaxPairs - selected.Count;
@@ -66,7 +86,7 @@ public static class PairSelector
         if (limit == 0)
         {
             selected.AddRange(gray.Skip(first).Take(Math.Min(extraGray, remaining)));
-            return selected;
+            return Finish();
         }
 
         var low = pool.Where(p => p.Result.Jaccard * 100 < options.MinSimilarity)
@@ -74,7 +94,7 @@ public static class PairSelector
             .ThenBy(p => p.NameB, StringComparer.Ordinal).ToList();
         var sources = new Sources();
         if (tokens != null && low.Count > 0)
-            FindSources(low, tokens, cleanedCode, options, sources, ct);
+            FindSources(low, all, tokens, cleanedCode, options, sources, ct);
 
         var second = low.Where(sources.Primary.Contains).Take(limit).ToList();
         // Chỉ dò đoạn trùng của nhóm K6 sát ngưỡng khi P1 còn dư suất.
@@ -98,7 +118,7 @@ public static class PairSelector
         selected.AddRange(second.Take(reserved));
         selected.AddRange(gray.Skip(first).Take(Math.Min(extraGray, options.MaxPairs - selected.Count)));
         selected.AddRange(second.Skip(reserved));
-        if (!options.UseSpareSlots || selected.Count == options.MaxPairs) return selected;
+        if (!options.UseSpareSlots || selected.Count == options.MaxPairs) return Finish();
 
         sources.Fallback.ExceptWith(second);
         selected.AddRange(low.Where(p => sources.Fallback.Contains(p) || (nearK6.Contains(p) && hasCoverage(p)))
@@ -107,7 +127,49 @@ public static class PairSelector
             AddUnseen(selected, sources.Alternatives, options.MaxPairs, ct);
         if (selected.Count < options.MaxPairs && sources.Reserve.Count > 0)
             selected.AddRange(sources.Reserve.Except(selected).Take(options.MaxPairs - selected.Count));
-        return selected;
+        return Finish();
+    }
+
+    // Chỉ đổi cặp có cả hai đầu đã được phủ độc lập bằng điểm cao.
+    private static void ImproveCoverage(IReadOnlyList<PairOutcome> all, List<PairOutcome> ranked,
+        List<PairOutcome> selected, int limit, double threshold, CancellationToken ct)
+    {
+        var covered = new HashSet<string>();
+        foreach (var pair in all)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (pair.NameA == pair.NameB || pair.Result.Jaccard * 100 < threshold) continue;
+            covered.Add(pair.NameA);
+            covered.Add(pair.NameB);
+        }
+
+        var positions = new Dictionary<PairOutcome, int>();
+        for (int i = 0; i < selected.Count; i++)
+        {
+            var pair = selected[i];
+            if (covered.Contains(pair.NameA) && covered.Contains(pair.NameB))
+                positions.Add(pair, i);
+        }
+        if (positions.Count == 0) return;
+
+        var slots = ranked.AsEnumerable().Reverse().Where(positions.ContainsKey)
+            .Take(limit).Select(p => positions[p]).ToArray();
+        if (slots.Length == 0) return;
+        foreach (var pair in selected)
+        {
+            covered.Add(pair.NameA);
+            covered.Add(pair.NameB);
+        }
+        int next = 0;
+        foreach (var pair in ranked)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (covered.Contains(pair.NameA) && covered.Contains(pair.NameB)) continue;
+            selected[slots[next++]] = pair;
+            covered.Add(pair.NameA);
+            covered.Add(pair.NameB);
+            if (next == slots.Length) break;
+        }
     }
 
     // P3: chỉ xét nguồn khác đã qua điều kiện L4. Cập nhật độ phủ sau mỗi lần chọn.
@@ -137,7 +199,7 @@ public static class PairSelector
         public List<PairOutcome> Reserve { get; } = [];
     }
 
-    private static void FindSources(List<PairOutcome> low,
+    private static void FindSources(List<PairOutcome> low, IReadOnlyList<PairOutcome> all,
         IReadOnlyDictionary<string, IReadOnlyList<Token>> tokens, IReadOnlyDictionary<string, string>? code,
         PairSelectionOptions options, Sources sources, CancellationToken ct)
     {
@@ -170,7 +232,7 @@ public static class PairSelector
                 siblings.Add(name);
         }
 
-        var best = new Dictionary<string, string>();
+        var candidates = new List<(PairOutcome Pair, string Variant, string Source)>();
         var near = new Dictionary<string, string>();
         var reserve = new Dictionary<string, PairOutcome>();
         foreach (var p in low)
@@ -192,16 +254,61 @@ public static class PairSelector
                 continue;
             }
 
-            // Danh sách đã giảm dần theo điểm. Giữ các bản nguồn giống hệt nhau cho từng cặp sinh viên.
-            var matches = primary ? best : near;
-            if (matches.TryAdd(variant, source) || (code != null && code[source] == code[matches[variant]]))
-                (primary ? sources.Primary : sources.Fallback).Add(p);
-            else if (options.UseSpareSlots)
+            if (primary)
+                candidates.Add((p, variant, source));
+            else if (near.TryAdd(variant, source) || (code != null && code[source] == code[near[variant]]))
+                sources.Fallback.Add(p);
+            else
                 sources.Alternatives.Add(p);
+        }
+
+        var best = ChooseSources(candidates, all, options.MinSimilarity, ct);
+        foreach (var (pair, variant, source) in candidates)
+        {
+            if (source == best[variant] || (code != null && code[source] == code[best[variant]]))
+                sources.Primary.Add(pair);
+            else if (options.UseSpareSlots)
+                sources.Alternatives.Add(pair);
         }
         foreach (var (variant, pair) in reserve)
             if (!best.ContainsKey(variant) && !near.ContainsKey(variant))
                 sources.Reserve.Add(pair);
+    }
+
+    private static Dictionary<string, string> ChooseSources(
+        List<(PairOutcome Pair, string Variant, string Source)> candidates,
+        IReadOnlyList<PairOutcome> all, double threshold, CancellationToken ct)
+    {
+        // Giữ thứ tự điểm gốc khi thiếu bằng chứng hoặc khi hòa.
+        var lists = candidates.GroupBy(x => x.Variant)
+            .ToDictionary(g => g.Key, g => g.Take(8).Select(x => x.Source).ToArray());
+        var best = lists.ToDictionary(x => x.Key, x => x.Value[0]);
+        var scores = new Dictionary<(string, string), double>();
+        foreach (var list in lists.Values)
+        {
+            if (list.Length < 3) continue;
+            foreach (var a in list)
+            foreach (var b in list)
+                if (a != b) scores.TryAdd((a, b), 0);
+        }
+        if (scores.Count == 0) return best;
+
+        // Tận dụng cả điểm >= 85% đã tính, không chạy lại Winnowing.
+        foreach (var pair in all)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (scores.ContainsKey((pair.NameA, pair.NameB)))
+                scores[(pair.NameA, pair.NameB)] = scores[(pair.NameB, pair.NameA)] = pair.Result.Jaccard;
+        }
+        foreach (var (variant, list) in lists)
+        {
+            if (list.Length < 3) continue;
+            var ranks = list.Select(a => (Id: a, Min: list.Where(b => b != a)
+                .Min(b => scores[(a, b)]))).ToArray();
+            if (ranks.All(x => x.Min * 100 >= threshold))
+                best[variant] = ranks.MaxBy(x => x.Min).Id;
+        }
+        return best;
     }
 
     // Tín hiệu ở cấp dòng, không suy luận luồng dữ liệu hoặc thay đổi token tính điểm.

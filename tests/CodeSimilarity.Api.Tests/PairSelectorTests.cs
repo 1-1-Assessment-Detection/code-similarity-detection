@@ -7,6 +7,53 @@ namespace CodeSimilarity.Api.Tests;
 
 public class PairSelectorTests
 {
+    [Fact]
+    public void Gray_OnlyChanceOutranksClusterWithoutChangingOrientation()
+    {
+        var rare = Pair("z", "a", .50);
+        PairOutcome[] pairs = [Pair("a", "b", .84), Pair("a", "c", .78), Pair("c", "b", .76),
+            rare, Pair("a", "z", .50)];
+        var options = new PairSelectionOptions { MaxPairs = 1, MaxTier1Pairs = 1 };
+        Assert.Same(rare, Assert.Single(PairSelector.Select(pairs, [], options, _ => false)));
+        options.MinSimilarity = 0;
+        Assert.Same(pairs[0], Assert.Single(PairSelector.Select(pairs, [], options, _ => false)));
+    }
+
+    [Theory]
+    [InlineData(.85, true)]
+    [InlineData(.40, false)]
+    public void Gray_OnlyReplaceIndependentlyCoveredPairs(double score, bool replace)
+    {
+        var pairs = Enumerable.Range(0, 10).Select(i => Pair($"p{i}", "hub", .8 - i * .01)).ToList();
+        var extra = Pair("outside", "other", .60);
+        pairs.AddRange([extra, Pair("hub", "h", .9), Pair("p9", "h", score)]);
+        var options = new PairSelectionOptions { MaxPairs = 10, MaxTier1Pairs = 10 };
+        var selected = PairSelector.Select(pairs, [], options, _ => false);
+        Assert.Equal(10, selected.Count);
+        Assert.Equal(replace, selected.Contains(extra));
+        if (replace) Assert.DoesNotContain(pairs[9], selected);
+    }
+
+    [Theory]
+    [InlineData(.50, "z")]
+    [InlineData(.499, "y")]
+    public void Structural_RequiresMutualEvidenceToChangeSource(double edge, string expected)
+    {
+        var files = Files();
+        files["w"] = files["y"];
+        PairOutcome[] pairs = [Pair("x", "y", .35), Pair("x", "z", .20), Pair("x", "w", .18),
+            Pair("y", "z", .7), Pair("w", "y", edge), Pair("z", "w", .8)];
+        var options = new PairSelectionOptions { MaxTier1Pairs = 0, MaxPairs = 1, UseSpareSlots = false };
+        Assert.Equal(expected, Assert.Single(PairSelector.Select(pairs, [], options, tokens: files)).NameB);
+    }
+
+    [Fact]
+    public void Gray_CancellationStopsBeforeRanking()
+    {
+        Assert.Throws<OperationCanceledException>(() => PairSelector.Select(
+            [Pair("a", "b", .7)], [], new(), _ => false, ct: new CancellationToken(true)));
+    }
+
     private static PairOutcome Pair(string a, string b, double j, double containment = 0) =>
         new(a, b, new WinnowingResult(j, containment, 0, 1, [], []));
 
@@ -132,6 +179,17 @@ public class PairSelectorTests
         Assert.Empty(PairSelector.Select([pair], [new(IdenticalKind.Exact, ["x", "y"])], new(), _ => true, files));
         files["y"] = files["y"].Take(24).ToArray();
         Assert.Empty(PairSelector.Select([pair], [], new(), tokens: files));
+    }
+
+    [Fact]
+    public void Tier2_HigherContainmentCanOutrankTheOriginalSource()
+    {
+        var files = Files();
+        var original = Pair("x", "y", .20, .24);
+        var alternative = Pair("z", "x", .16, .42);
+        var options = new PairSelectionOptions { MaxPairs = 1, UseSpareSlots = false };
+        Assert.Equal([original], PairSelector.Select([original], [], options, tokens: files));
+        Assert.Equal([alternative], PairSelector.Select([original, alternative], [], options, tokens: files));
     }
 
     [Fact]
