@@ -6,6 +6,7 @@ import { NO_RESPONSE } from '../../lib/api'
 import { scansApi } from '../../lib/scans'
 import { useSession } from '../../lib/session'
 import { shareUrl, useCopyLink } from '../../lib/shareLink'
+import { useZipDownload } from '../../lib/useZipDownload'
 
 type Popup = 'share' | 'private' | 'offline' | 'download'
 
@@ -15,10 +16,6 @@ const notices = {
     text: 'Lượt quét này lưu trong tài khoản nên chỉ mình bạn xem được. Máy chủ chưa hỗ trợ mở quyền xem cho người khác.',
   },
   offline: { title: 'Chưa kiểm tra được quyền xem', text: NO_RESPONSE },
-  download: {
-    title: 'Chưa tải lại được tệp ZIP',
-    text: 'Máy chủ chưa hỗ trợ tải lại tệp bài nộp đã gửi.',
-  },
 }
 
 /** Nút chia sẻ và tải ZIP của trang kết quả. */
@@ -26,6 +23,7 @@ export function useReportSharing(scanId: string, name: string) {
   const { user } = useSession()
   const [popup, setPopup] = useState<Popup>()
   const { copied, setCopied, copy } = useCopyLink()
+  const zip = useZipDownload()
   const popupProps = (key: Popup) => ({
     open: popup === key,
     onOpenChange: (open: boolean) => setPopup(open ? key : undefined),
@@ -41,6 +39,10 @@ export function useReportSharing(scanId: string, name: string) {
     }
   }
 
+  async function download() {
+    if (!(await zip.download(scanId, name))) setPopup('download')
+  }
+
   const url = shareUrl(scanId)
   const dialogs = (
     <>
@@ -50,6 +52,9 @@ export function useReportSharing(scanId: string, name: string) {
         url={url}
         onCopy={() => void copy(url).then(() => setPopup(undefined))}
       />
+      <NoticeDialog {...popupProps('download')} title="Chưa tải được tệp ZIP">
+        {zip.failure}
+      </NoticeDialog>
       {(Object.keys(notices) as (keyof typeof notices)[]).map((key) => (
         <NoticeDialog key={key} {...popupProps(key)} title={notices[key].title}>
           {notices[key].text}
@@ -63,5 +68,10 @@ export function useReportSharing(scanId: string, name: string) {
     </>
   )
 
-  return { dialogs, share: () => void share(), download: () => setPopup('download') }
+  return {
+    dialogs,
+    share: () => void share(),
+    download: () => void download(),
+    downloading: zip.downloading,
+  }
 }

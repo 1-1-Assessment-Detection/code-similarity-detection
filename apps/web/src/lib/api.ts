@@ -33,3 +33,16 @@ export async function request<T>(path: string, body?: object): Promise<T> {
   if (ok) return data as T
   throw toApiError(data)
 }
+
+/** Lấy một tệp. Khi lỗi, backend trả JSON nên đọc riêng để không lẫn vào nội dung tệp. */
+export async function requestFile(path: string): Promise<Blob> {
+  let failure: unknown
+  try {
+    const response = await fetch(`/api/v1/${path}`)
+    if (response.ok) return await response.blob()
+    failure = await response.json()
+  } catch {
+    throw new ApiError('no_response', NO_RESPONSE)
+  }
+  throw toApiError(failure)
+}

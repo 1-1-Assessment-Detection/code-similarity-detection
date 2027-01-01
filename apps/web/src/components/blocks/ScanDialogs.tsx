@@ -13,6 +13,7 @@ type ScanDetailDialogProps = OpenProps & {
   name: string
   time: string
   state: 'done' | 'scanning' | 'failed'
+  downloading?: boolean
   onDelete: () => void
   onShare: () => void
   onDownload: () => void
@@ -30,6 +31,7 @@ export function ScanDetailDialog({
   name,
   time,
   state,
+  downloading = false,
   onDelete,
   onShare,
   onDownload,
@@ -52,7 +54,12 @@ export function ScanDetailDialog({
             <Button variant="text" icon="share-2" disabled={state !== 'done'} onClick={onShare}>
               Chia sẻ
             </Button>
-            <Button variant="text" icon="download" onClick={onDownload}>
+            <Button
+              variant="text"
+              icon={downloading ? 'loader-circle' : 'download'}
+              disabled={state !== 'done' || downloading}
+              onClick={onDownload}
+            >
               Tải tệp ZIP
             </Button>
           </div>
