@@ -1,3 +1,4 @@
+import { shortId } from '../../lib/format'
 import type { ApiKey } from '../../lib/keys'
 import type { Usage } from '../../lib/usage'
 import type { ChartColumn, ChartSeries } from './UsageChart'
@@ -13,8 +14,18 @@ const colorAt = (index: number) =>
     ? `var(--color-chart-${index + 1})`
     : `oklch(55% 0.14 ${Math.round((index * 137.5) % 360)})`
 
-export const keyLabel = (name: string, revoked: boolean) =>
-  revoked ? `${name} (đã thu hồi)` : name
+/** Mã của nhóm số liệu gộp từ khóa cấu hình trên máy chủ, khớp LegacyId trong ApiKeys.cs. */
+const legacyId = 'legacy'
+
+/** Mã theo dõi của khóa. Khóa không thuộc tài khoản nào thì không có trong danh sách, dùng tạm id. */
+export const keyCode = (id: string, allKeys: ApiKey[]) =>
+  allKeys.find((key) => key.id === id)?.public_id ?? id
+
+/** Hai khóa được phép trùng tên, nên nhãn luôn kèm mã theo dõi. */
+export function keyLabel({ id, name, revoked }: Usage['keys'][number], allKeys: ApiKey[]) {
+  const label = id === legacyId ? name : `${name} · ${shortId(keyCode(id, allKeys))}`
+  return revoked ? `${label} (đã thu hồi)` : label
+}
 
 /**
  * Màu đi theo khóa: xếp theo mọi khóa của tài khoản, cũ nhất trước, nên đổi bộ lọc không làm khóa đổi màu.
@@ -24,7 +35,7 @@ function keySeries(usage: Usage, allKeys: ApiKey[]): ChartSeries[] {
   const order = allKeys.map(({ id }) => id).reverse()
   for (const { id } of usage.keys) if (!order.includes(id)) order.push(id)
   return usage.keys
-    .map(({ id, name, revoked }) => ({ id, name: keyLabel(name, revoked), index: order.indexOf(id) }))
+    .map((key) => ({ id: key.id, name: keyLabel(key, allKeys), index: order.indexOf(key.id) }))
     .sort((a, b) => a.index - b.index)
     .map(({ id, name, index }) => ({ id, name, color: colorAt(index) }))
 }

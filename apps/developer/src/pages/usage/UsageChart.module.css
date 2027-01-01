@@ -3,6 +3,7 @@
   position: relative;
   height: var(--size-chart);
   margin: var(--space-3) var(--space-12) var(--size-chart-hours) 0;
+  container-type: inline-size;
 }
 
 /* Nhãn trục nằm giữa đường kẻ, đường kẻ dày 1px nằm ngay dưới mốc giá trị. */
@@ -76,6 +77,7 @@
   gap: var(--space-1);
   width: max-content;
   min-width: var(--size-chart-tooltip);
+  max-width: calc(50cqw - 25px);
   padding: var(--space-2) var(--space-3);
   border: var(--border-thin) solid var(--color-line-control);
   border-radius: var(--radius-control);
@@ -87,6 +89,17 @@
 .flipped {
   right: calc(50% + 25px);
   left: auto;
+}
+
+/* Biểu đồ hẹp, hai bên cột không đủ chỗ: chú thích đè lên cột và trượt dần theo vị trí cột, nên
+   luôn nằm trong biểu đồ. */
+@container (width < 560px) {
+  .tooltip {
+    right: auto;
+    left: 50%;
+    max-width: calc(100cqw - var(--size-chart-axis));
+    transform: translateX(calc(var(--position) * -100%));
+  }
 }
 
 .tooltipTitle {
@@ -104,6 +117,7 @@
 
 .tooltipName {
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .tooltipValue {
@@ -130,4 +144,5 @@
   gap: var(--space-2);
   color: var(--color-ink-base);
   font: var(--text-label);
+  overflow-wrap: anywhere;
 }
