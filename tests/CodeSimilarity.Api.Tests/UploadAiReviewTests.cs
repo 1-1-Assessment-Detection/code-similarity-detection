@@ -42,16 +42,18 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
         var log = new AiAttemptLog(2, "v2", [], raw, null, 10, 5, 100);
         var rejected = new AiAttemptLog(1, "v2", [], "câu trả lời sai", "lỗi", 10, 5, 100);
         var checker = new StubChecker((_, _) => Task.FromResult(
-            new PairCheckResult(true, "low", [], [], "AI giải thích", "v2", 1, AttemptLogs: [rejected, log])));
+            new PairCheckResult(true, "low", [], [], "AI giải thích", "v2", 1, AttemptLogs: [rejected, log], SimilarityPercent: 23)));
         var client = AiFactory(checker, runWorker: true).Client();
 
         var created = await UploadAsync(client);
         var pair = Assert.Single(created.GetProperty("pairs").EnumerateArray());
         Assert.Equal("pending", pair.Text("ai_status"));
         Assert.Equal(JsonValueKind.Null, pair.GetProperty("ai_explanation").ValueKind);
+        Assert.Equal(JsonValueKind.Null, pair.GetProperty("ai_score").ValueKind);
 
         var done = Assert.Single((await WaitForAiAsync(client, created.Text("scan_id"))).GetProperty("pairs").EnumerateArray());
         Assert.Equal(("done", "low", raw), (done.Text("ai_status"), done.Text("risk_level"), done.Text("ai_explanation")));
+        Assert.Equal(23, done.GetProperty("ai_score").GetInt32());
 
         var request = Assert.Single(checker.Requests);
         Assert.NotEmpty(request.SegmentsA);
@@ -96,7 +98,7 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
     public async Task AiUsageOfAllParallelPairs_IsAddedToTheScan()
     {
         var ai = new StubAi(_ => Task.FromResult(StubAi.Content(
-            """{"risk_level":"low","matched_lines":[],"matched_lines_b":[],"ai_explanation":"Hai bài chỉ giống ở phần quen thuộc."}""")));
+            """{"risk_level":"low","similarity_percent":10,"matched_lines":[],"matched_lines_b":[],"ai_explanation":"Hai bài chỉ giống ở phần quen thuộc."}""")));
         var client = Factory(runWorker: true, aiKey: "test-ai-key", services: s =>
         {
             s.AddHttpClient<AiProviderClient>().ConfigurePrimaryHttpMessageHandler(() => ai);
@@ -123,7 +125,9 @@ public class UploadAiReviewTests(PostgresFixture pg) : ApiTestBase(pg)
         var result = await WaitForAiAsync(client, created.Text("scan_id"));
 
         Assert.Equal("done", result.Text("status"));
-        Assert.Equal("failed", Assert.Single(result.GetProperty("pairs").EnumerateArray()).Text("ai_status"));
+        var pair = Assert.Single(result.GetProperty("pairs").EnumerateArray());
+        Assert.Equal("failed", pair.Text("ai_status"));
+        Assert.Equal(JsonValueKind.Null, pair.GetProperty("ai_score").ValueKind);
     }
 
     [Fact]

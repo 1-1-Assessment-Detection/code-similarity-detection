@@ -30,11 +30,14 @@ CREATE TABLE pair_matches (
   segments jsonb DEFAULT '[]'::jsonb NOT NULL,
   ai_status ai_status DEFAULT 'skipped'::ai_status NOT NULL,
   risk_level risk_level,
+  -- % chép do AI tự chấm, NULL = AI chưa chấm (006_pair_matches_ai_score.sql)
+  ai_score integer,
   ai_explanation text,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   updated_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "PK_pair_matches" PRIMARY KEY (id),
-  CONSTRAINT "CK_pair_matches_submission_order" CHECK ((submission_a_id < submission_b_id))
+  CONSTRAINT "CK_pair_matches_submission_order" CHECK ((submission_a_id < submission_b_id)),
+  CONSTRAINT "CK_pair_matches_ai_score" CHECK (ai_score BETWEEN 0 AND 100)
 );
 
 CREATE TABLE scans (

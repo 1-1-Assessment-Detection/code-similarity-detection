@@ -258,7 +258,7 @@ public class AiLinesTests(PostgresFixture pg) : ApiTestBase(pg)
                 ai_explanation = "AI nói",
             });
             return Task.FromResult(new PairCheckResult(success, "high", [la], [lb], "AI nói", "v4", 1,
-                AttemptLogs: [new AiAttemptLog(1, "v4", [], raw, null, 1, 1, 1)]));
+                AttemptLogs: [new AiAttemptLog(1, "v4", [], raw, null, 1, 1, 1)], SimilarityPercent: 77));
         });
         await using var worker = new WorkerHarness(Db, checker, WorkerData.SelectAll);
         await worker.StartAsync();
@@ -305,6 +305,7 @@ public class AiLinesTests(PostgresFixture pg) : ApiTestBase(pg)
         var json = await (await Factory().Client().GetAsync($"{Data.Base}/analyze/{scan.PublicId}?min_similarity=0")).JsonOf();
 
         var pair = Assert.Single(json.GetProperty("pairs").EnumerateArray());
+        Assert.Equal(77, pair.GetProperty("ai_score").GetInt32());
         using var raw = JsonDocument.Parse(pair.Text("ai_explanation"));
         LineRange a = AiLine(pair.Text("submission_a")), b = AiLine(pair.Text("submission_b"));
         Assert.Equal([(a.FromLine, a.ToLine)], Ranges(raw.RootElement.GetProperty("matched_lines")));

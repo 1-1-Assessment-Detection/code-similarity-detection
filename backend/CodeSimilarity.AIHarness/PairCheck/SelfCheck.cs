@@ -13,8 +13,10 @@ public static class SelfCheck
     /// <summary>Trả danh sách lỗi (tiếng Việt, đủ rõ để gửi lại cho AI); rỗng = hợp lệ.</summary>
     /// <param name="lineCountA">Số dòng bài A: matched_lines luôn là dòng của bài A.</param>
     /// <param name="lineCountB">Số dòng bài B, dùng khi kiểm matched_lines_b.</param>
-    /// <param name="requireLinesB">true khi prompt yêu cầu thêm trường matched_lines_b (dòng của bài B, có ở prompt v3 và v4).</param>
-    public static IReadOnlyList<string> Validate(string aiJson, int lineCountA, int lineCountB, bool requireLinesB = false)
+    /// <param name="requireLinesB">true khi prompt yêu cầu thêm trường matched_lines_b (dòng của bài B, có từ prompt v3).</param>
+    /// <param name="requirePercent">true khi prompt yêu cầu thêm trường similarity_percent (có từ prompt v5).</param>
+    public static IReadOnlyList<string> Validate(string aiJson, int lineCountA, int lineCountB, bool requireLinesB = false,
+        bool requirePercent = false)
     {
         if (string.IsNullOrWhiteSpace(aiJson)) return ["Câu trả lời rỗng."];
 
@@ -29,6 +31,7 @@ public static class SelfCheck
 
             var errors = new List<string>();
             string[] fields = requireLinesB ? [.. Fields, "matched_lines_b"] : Fields;
+            if (requirePercent) fields = [.. fields, "similarity_percent"];
             var names = root.EnumerateObject().Select(p => p.Name).ToList();
             foreach (var missing in fields.Except(names)) errors.Add($"Thiếu trường \"{missing}\".");
             foreach (var extra in names.Distinct().Except(fields)) errors.Add($"Thừa trường \"{extra}\".");
@@ -36,6 +39,9 @@ public static class SelfCheck
             if (root.TryGetProperty("risk_level", out var risk)
                 && (risk.ValueKind != JsonValueKind.String || !RiskLevels.Contains(risk.GetString())))
                 errors.Add("\"risk_level\" phải là \"low\", \"medium\" hoặc \"high\".");
+
+            if (requirePercent && root.TryGetProperty("similarity_percent", out var percent))
+                CheckPercent(percent, risk, errors);
 
             if (root.TryGetProperty("matched_lines", out var lines))
                 CheckMatchedLines(lines, "matched_lines", lineCountA, "A", errors);
@@ -48,6 +54,21 @@ public static class SelfCheck
 
             return errors;
         }
+    }
+
+    // Số phần trăm phải khớp mức nghi vấn, để giảng viên không gặp cảnh "mức cao" mà chỉ 30%
+    private static void CheckPercent(JsonElement percent, JsonElement risk, List<string> errors)
+    {
+        if (percent.ValueKind != JsonValueKind.Number || !percent.TryGetInt32(out var value) || value is < 0 or > 100)
+        {
+            errors.Add("\"similarity_percent\" phải là số nguyên từ 0 đến 100.");
+            return;
+        }
+
+        var expected = value >= 70 ? "high" : value >= 50 ? "medium" : "low";
+        // Mức sai định dạng đã có lỗi riêng
+        if (risk.ValueKind == JsonValueKind.String && RiskLevels.Contains(risk.GetString()) && risk.GetString() != expected)
+            errors.Add($"\"similarity_percent\" = {value} không khớp mức \"{risk.GetString()}\" (low: 0-49, medium: 50-69, high: 70-100). Hãy xem lại bằng chứng rồi sửa cho khớp.");
     }
 
     private static void CheckMatchedLines(JsonElement lines, string field, int lineCount, string side, List<string> errors)

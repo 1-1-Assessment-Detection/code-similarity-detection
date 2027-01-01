@@ -28,11 +28,13 @@ public record PairCheckRequest(
 /// <param name="Explanation">Tiếng Việt.</param>
 /// <param name="Attempts">Số lần đã gọi AI (tối đa 3).</param>
 /// <param name="AttemptLogs">Log từng lần gọi AI, mỗi phần tử ứng với một dòng bảng ai_attempts; null nếu không gọi AI thật.</param>
+/// <param name="SimilarityPercent">Phần trăm chép (0-100) do AI tự chấm, không dựa vào điểm Lớp 1; null nếu prompt không hỏi (trước v5).</param>
 public record PairCheckResult(
     bool Success, string RiskLevel,
     IReadOnlyList<LineRange> MatchedLinesA, IReadOnlyList<LineRange> MatchedLinesB,
     string Explanation, string PromptVersion, int Attempts, string? Error = null,
-    IReadOnlyList<AiAttemptLog>? AttemptLogs = null);
+    IReadOnlyList<AiAttemptLog>? AttemptLogs = null,
+    int? SimilarityPercent = null);
 
 public interface IPairChecker
 {

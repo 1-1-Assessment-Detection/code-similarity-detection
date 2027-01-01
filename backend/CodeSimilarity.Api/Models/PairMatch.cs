@@ -11,6 +11,7 @@ public class PairMatch
     public string Segments { get; set; } = "[]";         // jsonb, danh sách đoạn trùng
     public AiStatus AiStatus { get; set; } = AiStatus.Skipped;
     public RiskLevel? RiskLevel { get; set; }
+    public int? AiScore { get; set; }                     // % chép do AI tự chấm (0-100), null nếu AI chưa chấm
     public string? AiExplanation { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

@@ -295,4 +295,39 @@ public class SelfCheckTests
         var error = Assert.Single(Validate(JsonWithB("[]")));
         Assert.Equal("Thừa trường \"matched_lines_b\".", error);
     }
+
+    // similarity_percent (prompt v5): số nguyên 0-100 và phải khớp mức nghi vấn
+    private static IReadOnlyList<string> ValidatePercent(string risk, string? percent) => SelfCheck.Validate(
+        "{\"risk_level\":\"" + risk + "\"," + (percent == null ? "" : $"\"similarity_percent\":{percent},")
+        + "\"matched_lines\":[],\"ai_explanation\":\"ổn\"}", LinesA, LinesB, requirePercent: true);
+
+    [Theory]
+    [InlineData("low", "0")]
+    [InlineData("low", "49")]
+    [InlineData("medium", "50")]
+    [InlineData("medium", "69")]
+    [InlineData("high", "70")]
+    [InlineData("high", "100")]
+    public void Percent_InsideItsLevel_IsValid(string risk, string percent) => Assert.Empty(ValidatePercent(risk, percent));
+
+    [Theory]
+    [InlineData("low", "50")]
+    [InlineData("medium", "49")]
+    [InlineData("medium", "70")]
+    [InlineData("high", "69")]
+    public void Percent_OutsideItsLevel_IsRejected(string risk, string percent) =>
+        Assert.Contains("không khớp", Assert.Single(ValidatePercent(risk, percent)));
+
+    [Theory]
+    [InlineData("high", "101")]
+    [InlineData("low", "-1")]
+    [InlineData("high", "90.5")]
+    [InlineData("high", "\"90\"")]
+    [InlineData("high", "null")]
+    public void Percent_NotAnIntegerFrom0To100_IsRejected(string risk, string percent) =>
+        Assert.Contains("số nguyên từ 0 đến 100", Assert.Single(ValidatePercent(risk, percent)));
+
+    [Fact]
+    public void Percent_Missing_IsRejected() =>
+        Assert.Equal("Thiếu trường \"similarity_percent\".", Assert.Single(ValidatePercent("high", null)));
 }

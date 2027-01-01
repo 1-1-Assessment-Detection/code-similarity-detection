@@ -19,9 +19,11 @@ public record AnalysisPairDto(
     [property: JsonPropertyName("segments_a")] List<SpanDto> SegmentsA,
     [property: JsonPropertyName("segments_b")] List<SpanDto> SegmentsB,
     // ai_status: skipped (không gửi AI) | pending (đang chờ) | done | failed. risk_level, ai_explanation chỉ có khi done.
+    // ai_score: % chép do AI tự chấm (0-100), để so với similarity của thuật toán; null nếu AI chưa chấm phần trăm.
     // ai_explanation ở API này là nguyên văn câu trả lời của AI (thường là chuỗi JSON).
     [property: JsonPropertyName("ai_status")] string AiStatus,
     [property: JsonPropertyName("risk_level")] string? RiskLevel,
+    [property: JsonPropertyName("ai_score")] int? AiScore,
     [property: JsonPropertyName("ai_explanation")] string? AiExplanation);
 
 public record IdenticalGroupDto(

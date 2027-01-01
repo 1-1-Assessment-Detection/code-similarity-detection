@@ -23,13 +23,16 @@ public static class PromptLibrary
 
 /// <summary>Bộ prompt AI Lớp 2 của một phiên bản, nằm ở Prompts/PairCheck/{version}/.</summary>
 /// <param name="System">system.txt: vai trò, định nghĩa mức nghi vấn, định dạng JSON.</param>
-/// <param name="User">user.txt: chỗ chèn {NONCE}, {LANGUAGE}, {SIMILARITY}, {LINES_A}, {LINES_B}, {CODE_A}, {CODE_B}.</param>
+/// <param name="User">user.txt: chỗ chèn {NONCE}, {LANGUAGE}, {SIMILARITY} (v5 không còn), {LINES_A}, {LINES_B}, {CODE_A}, {CODE_B}.</param>
 public sealed record PairCheckPrompt(string Version, string System, string User)
 {
-    public const string CurrentVersion = "v4";
+    public const string CurrentVersion = "v5";
 
-    /// <summary>Prompt có yêu cầu AI trả thêm dòng của bài B (trường "matched_lines_b", có ở v3 và v4) hay không.</summary>
+    /// <summary>Prompt có yêu cầu AI trả thêm dòng của bài B (trường "matched_lines_b", có từ v3) hay không.</summary>
     public bool HasLinesB => System.Contains("\"matched_lines_b\"");
+
+    /// <summary>Prompt có yêu cầu AI tự chấm phần trăm (trường "similarity_percent", có từ v5) hay không.</summary>
+    public bool HasPercent => System.Contains("\"similarity_percent\"");
 
     public static PairCheckPrompt Load(string version) => new(version,
         PromptLibrary.Load($"PairCheck/{version}/system.txt"),
