@@ -64,14 +64,17 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         NpgsqlConnection.ClearAllPools();
+        if (_server != null)
+        {
+            // Tắt server tạm là xóa cả thư mục; xóa từng database dễ quá giờ khi máy tải nặng và làm sót thư mục.
+            await _server.StopAsync();
+            await _server.DisposeAsync();
+            return;
+        }
+
         foreach (var name in _databases)
             await ExecuteAsync(_admin, $"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
         await ExecuteAsync(_admin, $"DROP DATABASE IF EXISTS {Template}");
-        if (_server != null)
-        {
-            await _server.StopAsync();
-            await _server.DisposeAsync();
-        }
     }
 }
 

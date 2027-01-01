@@ -70,8 +70,9 @@ public class PairCheckToolsTests
     [Fact]
     public void ClassFrequency_AlsoInOtherSubmissions_ReturnsCountAndRatio()
     {
-        // "a + b" có ở bài A và bài C
-        var result = Parse(new PairCheckTools(Request(), Class()).Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"a + b;"}"""));
+        // Dòng 3 của bài A có thêm ở bài C
+        var session = Class() with { Submissions = [.. Class().Submissions.Where(s => s.SubmissionId != "C.cpp"), new("C.cpp", "int c = a + b;")] };
+        var result = Parse(new PairCheckTools(Request(), session).Execute(ClassFrequencyTool.ToolName, """{"bai":"A","from_line":3,"to_line":3}"""));
 
         Assert.Equal(1, result.GetProperty("so_bai_khac_chua_doan_nay").GetInt32());
         Assert.Equal(2, result.GetProperty("so_bai_chua_doan_nay").GetInt32());
@@ -87,7 +88,7 @@ public class PairCheckToolsTests
         var session = new ScanSessionContext("scan-1", "problem_1", SourceLanguage.Cpp, null,
             [new SessionSubmission("A.cpp", CodeA), new SessionSubmission("B.cpp", CodeA), new SessionSubmission("C.cpp", "print(1);")]);
 
-        var result = Parse(new PairCheckTools(pair, session).Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"int c = a + b;"}"""));
+        var result = Parse(new PairCheckTools(pair, session).Execute(ClassFrequencyTool.ToolName, """{"bai":"B","from_line":3,"to_line":3}"""));
 
         Assert.Equal(0, result.GetProperty("so_bai_khac_chua_doan_nay").GetInt32());
         Assert.False(result.TryGetProperty("ty_le", out _));
@@ -97,6 +98,11 @@ public class PairCheckToolsTests
     [Theory]
     [InlineData("dem_tan_suat_ca_lop", "{not json")]
     [InlineData("dem_tan_suat_ca_lop", "{}")]
+    [InlineData("dem_tan_suat_ca_lop", "[]")]
+    [InlineData("dem_tan_suat_ca_lop", """{"bai":"C","from_line":1,"to_line":1}""")]
+    [InlineData("dem_tan_suat_ca_lop", """{"bai":"A","from_line":0,"to_line":1}""")]
+    [InlineData("dem_tan_suat_ca_lop", """{"bai":"A","from_line":3,"to_line":2}""")]
+    [InlineData("dem_tan_suat_ca_lop", """{"bai":"B","from_line":1,"to_line":4}""")]
     [InlineData("tool_khong_ton_tai", "{}")]
     public void BadCalls_ReturnErrorTextInsteadOfThrowing(string name, string args)
     {
@@ -107,7 +113,7 @@ public class PairCheckToolsTests
     [Fact]
     public void ClassFrequency_WithoutClassData_ReturnsError()
     {
-        var text = new PairCheckTools(Request(), null).Execute(ClassFrequencyTool.ToolName, """{"code_snippet":"x"}""");
+        var text = new PairCheckTools(Request(), null).Execute(ClassFrequencyTool.ToolName, """{"bai":"A","from_line":1,"to_line":1}""");
         Assert.StartsWith("LỖI", text);
     }
 }

@@ -112,6 +112,14 @@ public class AiPairCheckerTests
     }
 
     [Fact]
+    public void Usage_ReadsCacheHitTokens_OpenAiStyle()
+    {
+        var usage = JsonSerializer.Deserialize<Usage>(
+            """{"prompt_tokens":100,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":64}}""")!;
+        Assert.Equal(64, usage.CacheHitTokens);
+    }
+
+    [Fact]
     public async Task Prompt_HasNumberedCode_AndNoLeftoverPlaceholders()
     {
         var fake = new FakeAiProvider().Reply(Valid);
@@ -121,6 +129,11 @@ public class AiPairCheckerTests
         var system = messages[0].GetProperty("content").GetString()!;
         var user = messages[1].GetProperty("content").GetString()!;
         Assert.DoesNotContain("{NONCE}", system);
+        // Phần hướng dẫn phải giống hệt nhau giữa các cặp thì dịch vụ AI mới dùng lại được bộ đệm
+        Assert.Equal(PairCheckPrompt.Load(PairCheckPrompt.CurrentVersion).System, system);
+        var nonce = System.Text.RegularExpressions.Regex.Match(user, "MÃ của lượt này: ([0-9a-f]{12})").Groups[1].Value;
+        Assert.Contains($"<submission_a_{nonce}>", user);
+        Assert.True(user.IndexOf("MÃ của lượt này", StringComparison.Ordinal) < user.IndexOf("<submission_a_", StringComparison.Ordinal));
         foreach (var placeholder in new[] { "{NONCE}", "{LANGUAGE}", "{SIMILARITY}", "{LINES_A}", "{LINES_B}", "{CODE_A}", "{CODE_B}" })
             Assert.DoesNotContain(placeholder, user);
         Assert.Contains("Bài A có 4 dòng, Bài B có 3 dòng", user);
@@ -225,7 +238,7 @@ public class AiPairCheckerTests
     public async Task HighWithoutCountingFrequency_IsSentBackOnce()
     {
         var fake = new FakeAiProvider().Reply(HighOnePart)
-            .CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(Low);
+            .CallTool("call_1", ClassFrequencyTool.ToolName, """{"bai":"A","from_line":1,"to_line":1}""").Reply(Low);
 
         var run = await new AiPairChecker(fake.CreateClient()).RunAsync(Request(), ClassOfThree());
 
@@ -300,7 +313,7 @@ public class AiPairCheckerTests
     [Fact]
     public async Task FrequencyAlreadyCounted_OrLow_IsNotSentBack()
     {
-        var counted = new FakeAiProvider().CallTool("call_1", ClassFrequencyTool.ToolName, """{"code_snippet":"int a;"}""").Reply(HighOnePart);
+        var counted = new FakeAiProvider().CallTool("call_1", ClassFrequencyTool.ToolName, """{"bai":"A","from_line":1,"to_line":1}""").Reply(HighOnePart);
         var low = new FakeAiProvider().Reply(Low);
 
         Assert.Single((await new AiPairChecker(counted.CreateClient()).RunAsync(Request(), ClassOfThree())).Attempts);

@@ -14,7 +14,7 @@ INPUT
 TOOLS (use them before reaching a verdict)
 1. xem_doan_giong: the segments that Layer 1 marked as similar in Submission A and Submission B. Always call this tool first. When quoting variable names or statements, take them from the actual code, not from memory.
 2. xem_code_mau_giang_vien: the template code the instructor gave to the whole class. Anything taken from the template is never evidence.
-3. dem_tan_suat_ca_lop (only when provided): counts how many submissions in the whole class contain a code snippet. Call it for each snippet that looks distinctive, passing the code exactly as written in the submission (without the "N: " prefix).
+3. dem_tan_suat_ca_lop (only when provided): counts how many submissions in the whole class contain a code snippet. Call it for each snippet that looks distinctive, passing "bai" (A or B) and the first and last line numbers of the snippet; do not copy the code.
 Do not call the same tool again with the same input.
 
 WHAT IS NOT EVIDENCE OF COPYING

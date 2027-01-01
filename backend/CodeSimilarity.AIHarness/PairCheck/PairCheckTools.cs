@@ -41,7 +41,7 @@ public sealed class PairCheckTools
         {
             definitions.Add(ToolDefinition.Create(ClassFrequencyTool.ToolName,
                 "Đếm xem một đoạn code xuất hiện trong bao nhiêu bài của cả lớp. Đoạn có ở nhiều bài là cách viết phổ biến, không phải bằng chứng sao chép.",
-                """{"type":"object","properties":{"code_snippet":{"type":"string","description":"Đoạn code cần đếm, chép nguyên văn từ bài A hoặc bài B (không kèm số dòng)."}},"required":["code_snippet"]}"""));
+                """{"type":"object","properties":{"bai":{"type":"string","enum":["A","B"],"description":"Đoạn cần đếm nằm ở bài nào."},"from_line":{"type":"integer","description":"Dòng đầu của đoạn."},"to_line":{"type":"integer","description":"Dòng cuối của đoạn."}},"required":["bai","from_line","to_line"]}"""));
         }
         Definitions = definitions;
     }
@@ -118,11 +118,20 @@ public sealed class PairCheckTools
             return "LỖI: phiên quét này không có dữ liệu cả lớp để đếm tần suất.";
 
         using var args = JsonDocument.Parse(string.IsNullOrWhiteSpace(argumentsJson) ? "{}" : argumentsJson);
-        if (!args.RootElement.TryGetProperty("code_snippet", out var snippetElement) || snippetElement.ValueKind != JsonValueKind.String)
-            return "LỖI: thiếu tham số \"code_snippet\" (chuỗi).";
+        var root = args.RootElement;
+        // AI chỉ gửi số dòng, không chép lại code: chữ AI viết ra là phần tốn thời gian nhất
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("bai", out var side) || side.ValueKind != JsonValueKind.String || side.GetString() is not ("A" or "B")
+            || !root.TryGetProperty("from_line", out var f) || f.ValueKind != JsonValueKind.Number || !f.TryGetInt32(out var from)
+            || !root.TryGetProperty("to_line", out var t) || t.ValueKind != JsonValueKind.Number || !t.TryGetInt32(out var to))
+            return "LỖI: cần đủ \"bai\" (\"A\" hoặc \"B\"), \"from_line\" và \"to_line\" (số nguyên).";
+
+        var lines = LineBreak.Split(side.GetString() == "A" ? _request.CodeA : _request.CodeB);
+        if (from < 1 || from > to || to > lines.Length)
+            return $"LỖI: khoảng dòng {from}..{to} sai, phải có 1 <= from_line <= to_line <= {lines.Length}.";
 
         _frequencyIndex ??= new ClassFrequencyTool().Prepare(_class);
-        var result = _frequencyIndex.Count(snippetElement.GetString());
+        var result = _frequencyIndex.Count(string.Join("\n", lines[(from - 1)..to]));
         var others = result.MatchedSubmissionIds.Count(id => id != _request.NameA && id != _request.NameB);
 
         // Đoạn chỉ có ở hai bài đang so: không đưa tỷ lệ, vì lớp ít bài thì 2 bài đã vượt mốc 30% và AI tưởng là phổ biến
@@ -143,7 +152,7 @@ public sealed class PairCheckTools
             ghi_chu = result.Status switch
             {
                 FrequencyQueryStatus.EmptySnippet => "Đoạn code rỗng hoặc chỉ có khoảng trắng/comment.",
-                FrequencyQueryStatus.NotFound => "Không bài nào chứa đoạn này (kiểm tra lại đã chép đúng code chưa).",
+                FrequencyQueryStatus.NotFound => "Không bài nào chứa đoạn này (đoạn có thể vắt qua chỗ code mẫu đã bị xóa, hãy thử đoạn ngắn hơn).",
                 _ => "Số bài đã tính cả bài A và bài B nếu chúng chứa đoạn này.",
             },
         }, Json);

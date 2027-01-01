@@ -14,7 +14,7 @@ DỮ LIỆU ĐẦU VÀO
 CÔNG CỤ (dùng trước khi kết luận)
 1. xem_doan_giong: các đoạn mà Lớp 1 đánh dấu là giống nhau trong Bài A và Bài B. Luôn gọi công cụ này trước tiên. Khi trích tên biến hay câu lệnh, lấy từ code thật, không dựa vào trí nhớ.
 2. xem_code_mau_giang_vien: code mẫu giảng viên phát cho cả lớp. Phần nào lấy từ code mẫu thì không bao giờ là bằng chứng.
-3. dem_tan_suat_ca_lop (chỉ khi được cung cấp): đếm số bài trong cả lớp có chứa một đoạn code. Gọi cho từng đoạn trông có vẻ đặc thù, truyền đúng nguyên văn code trong bài (không kèm tiền tố "N: ").
+3. dem_tan_suat_ca_lop (chỉ khi được cung cấp): đếm số bài trong cả lớp có chứa một đoạn code. Gọi cho từng đoạn trông có vẻ đặc thù, truyền "bai" (A hoặc B) cùng số dòng đầu và cuối của đoạn, không chép lại code.
 Không gọi lại cùng một công cụ với cùng một đầu vào.
 
 NHỮNG GÌ KHÔNG PHẢI BẰNG CHỨNG SAO CHÉP

@@ -168,9 +168,11 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
     private async IAsyncEnumerable<PairMatch> CheckPairsAsync(IServiceProvider sp, AppDbContext db, Scan scan,
         IReadOnlyList<(PairCheckRequest Request, PairMatch Match)> pairs, [EnumeratorCancellation] CancellationToken ct)
     {
-        var workers = sp.GetService<AiProviderOptions>()?.Workers ?? AiPairWorkers.DefaultWorkers;
-        var outcomes = AiPairWorkers.CheckAllAsync(sp.GetRequiredService<IPairChecker>(),
-            pairs.Select(p => p.Request).ToList(), workers, ct);
+        if (pairs.Count > 0) logger.LogInformation("{PublicId}: AI đang đánh giá {Total} cặp", scan.PublicId, pairs.Count);
+        var nearlyDone = (int)Math.Ceiling(pairs.Count * 0.8);
+        var finished = 0;
+        var pairChecker = sp.GetRequiredService<IPairChecker>();
+        var outcomes = pairChecker.CheckAllAsync(pairs.Select(p => p.Request).ToList(), ct);
         await foreach (var (index, result, error) in outcomes)
         {
             var match = pairs[index].Match;
@@ -187,6 +189,8 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
                 match.AiExplanation = result.Explanation;
                 AnalysisController.SetAiLines(match, result.MatchedLinesA, result.MatchedLinesB);
             }
+            if (++finished == nearlyDone && finished < pairs.Count)
+                logger.LogInformation("{PublicId}: gần xong, AI đã đánh giá {Finished}/{Total} cặp", scan.PublicId, finished, pairs.Count);
             yield return match;
         }
     }

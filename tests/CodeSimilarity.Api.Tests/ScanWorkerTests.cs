@@ -442,10 +442,10 @@ public class RiskTests(PostgresFixture pg)
 [Collection(PostgresCollection.Name)]
 public class ScanLogTests(PostgresFixture pg)
 {
-    private async Task<(Scan Scan, List<(LogLevel Level, string Message)> Logs)> RunAsync(StubChecker checker)
+    private async Task<(Scan Scan, List<(LogLevel Level, string Message)> Logs)> RunAsync(StubChecker checker, Scan? scan = null)
     {
         await using var db = await pg.CreateDatabaseAsync();
-        var scan = WorkerData.NewScan();
+        scan ??= WorkerData.NewScan();
         await using var harness = new WorkerHarness(db, checker, WorkerData.SelectAll);
         await db.SaveAsync(scan);
         await harness.StartAsync();
@@ -460,6 +460,22 @@ public class ScanLogTests(PostgresFixture pg)
 
         Assert.Contains(logs, l => l.Message.StartsWith($"Bắt đầu lượt quét {scan.PublicId} ({scan.Id}, Api): 3 bài"));
         Assert.Contains(logs, l => l.Message.StartsWith($"Xong lượt quét {scan.PublicId}: ") && l.Message.Contains("AI chấm được 1 cặp, lỗi 0 cặp"));
+        Assert.Contains(logs, l => l.Message == $"{scan.PublicId}: AI đang đánh giá 1 cặp");
+        Assert.DoesNotContain(logs, l => l.Message.Contains("gần xong"));
+    }
+
+    // 4 bài -> 6 cặp: báo một lần khi được 5/6 cặp (từ 80%)
+    [Fact]
+    public async Task Scan_LogsNearlyDoneOnce()
+    {
+        var scan = Data.Scan(ScanStatus.Processing);
+        for (var i = 0; i < 4; i++) scan.AddSubmission($"s{i}", Data.Sum + string.Concat(Enumerable.Repeat("print(1)\n", i)));
+
+        var (_, logs) = await RunAsync(StubChecker.Returns(true), scan);
+
+        var messages = logs.Select(l => l.Message).ToList();
+        Assert.Contains($"{scan.PublicId}: AI đang đánh giá 6 cặp", messages);
+        Assert.Single(messages, m => m == $"{scan.PublicId}: gần xong, AI đã đánh giá 5/6 cặp");
     }
 
     [Theory]
