@@ -144,16 +144,33 @@ public static class AnalysisPipeline
             .Select(s => new LineRange(s.StartLine, s.EndColumn == 0 ? s.EndLine - 1 : s.EndLine))
             .ToList();
 
-    // Dùng chung khi quét và mở lại bài.
+    /// <summary>
+    /// Tìm vùng template dùng chung khi quét và mở lại bài. TokenMatcher đề xuất vùng khớp,
+    /// AST kiểm chứng biên để không lấy nhầm dấu đóng của khối sinh viên.
+    /// </summary>
     private static List<MaskRegion> FindRegions(string code, TokenizedSource? template,
         string language, string? templateCode)
     {
         if (template == null || template.Tokens.Count == 0) return [];
 
         var submission = Tokenizer.TokenizeWithImports(code, language);
+        // Template là dữ liệu tham chiếu. Khi chỉ bài nộp bị lỗi, vẫn tìm phần khớp có thể xác minh.
+        if (template.HasSyntaxError) return [];
         var regions = TokenMatcher.FindTemplateRegions(template.Tokens, submission.Tokens);
-        if (regions.Count > 0 && template.Imports.Count > 0 && submission.Imports.Count > 0)
-            return MatchImports(template, submission, regions);
+        var hasFrames = template.Boundaries.Any(n => n.Body != null);
+        // Không có khung mẫu để kiểm tra biên trong bài lỗi thì giữ cơ chế dự phòng hiện có.
+        if (submission.HasSyntaxError && !hasFrames) return [];
+        if (hasFrames || regions.Count > 0 && template.Imports.Count > 0 && submission.Imports.Count > 0)
+        {
+            var masked = new bool[submission.Tokens.Count];
+            foreach (var r in regions)
+                Array.Fill(masked, true, r.StartTokenIndex, r.EndTokenIndex - r.StartTokenIndex + 1);
+            if (hasFrames)
+                TemplateBoundaryDetector.Apply(template, submission, masked);
+            if (masked.Contains(true) && template.Imports.Count > 0 && submission.Imports.Count > 0)
+                MatchImports(template, submission, masked);
+            return ToMaskRegions(submission.Tokens, masked);
+        }
 
         if (regions.Count != 0 || template.Tokens.Count > MaxShortTemplateTokens || templateCode == null)
             return regions.Select(r => new MaskRegion(r.StartLine, r.StartColumn, r.EndLine, r.EndColumn)).ToList();
@@ -163,13 +180,9 @@ public static class AnalysisPipeline
     }
 
     // Giữ kết quả TokenMatcher cho phần code ngoài các khai báo thư viện.
-    private static List<MaskRegion> MatchImports(TokenizedSource template, TokenizedSource submission,
-        List<TemplateRegion> regions)
+    private static void MatchImports(TokenizedSource template, TokenizedSource submission, bool[] masked)
     {
         var tokens = submission.Tokens;
-        var masked = new bool[tokens.Count];
-        foreach (var r in regions)
-            Array.Fill(masked, true, r.StartTokenIndex, r.EndTokenIndex - r.StartTokenIndex + 1);
 
         var templateCounts = template.Imports.CountBy(i => i.Text).ToDictionary();
         var studentCounts = submission.Imports.CountBy(i => i.Text).ToDictionary();
@@ -186,7 +199,10 @@ public static class AnalysisPipeline
 
         if (tokens[submission.Imports[0].Start].Text is "import" or "from")
             PreserveMixedImportLines(submission, masked);
+    }
 
+    private static List<MaskRegion> ToMaskRegions(List<Token> tokens, bool[] masked)
+    {
         // Gom các token liên tiếp đã đánh dấu thành vùng cần che.
         var result = new List<MaskRegion>();
         for (var i = 0; i < tokens.Count; i++)
