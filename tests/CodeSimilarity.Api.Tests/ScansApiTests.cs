@@ -151,6 +151,42 @@ public class GetScanTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.All(sample.EnumerateObject(), p => Assert.Equal(p.Value.ValueKind, results["A"].GetProperty(p.Name).ValueKind));
     }
 
+    // Mã bài do Nhóm 1.2 đặt, có thể chứa ký tự mang nghĩa riêng trong địa chỉ web
+    [Theory]
+    [InlineData("SV01/bai 1#2?x=50%", "SV01%2Fbai%201%232%3Fx%3D50%25")]
+    [InlineData("Bài_1-A.py~", "B%C3%A0i_1-A.py~")]
+    [InlineData("sub_001", "sub_001")]
+    public async Task ReportUrl_EncodesSubmissionId(string id, string encoded)
+    {
+        var scan = Data.Scan(ScanStatus.Done);
+        scan.AddPair(scan.AddSubmission(id), scan.AddSubmission("B"), 50);
+        await Db.SaveAsync(scan);
+
+        var json = await (await Factory(reportBaseUrl: "https://web.test/reports").Client().GetAsync($"{Data.Base}/scans/{scan.PublicId}")).JsonOf();
+
+        var result = json.GetProperty("results").EnumerateArray().Single(r => r.Text("submission_id") == id);
+        Assert.Equal($"https://web.test/reports/{scan.PublicId}/{encoded}", result.Text("report_url"));
+    }
+
+    // docker-compose truyền chuỗi rỗng khi .env chưa điền REPORT_BASE_URL
+    [Theory]
+    [InlineData("https://env.test/reports", "https://env.test/reports")]
+    [InlineData("", "https://file.test/reports")]
+    public async Task ReportBaseUrl_FromEnvironment_BeatsConfigFile_UnlessEmpty(string fromEnvironment, string expectedBase)
+    {
+        var scan = Data.Scan(ScanStatus.Done);
+        scan.AddSubmission("A");
+        await Db.SaveAsync(scan);
+        var factory = Factory(reportBaseUrl: "https://file.test/reports")
+            .WithWebHostBuilder(b => b.UseSetting("ReportBaseUrl", fromEnvironment));
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-API-Key", ApiFactory.Key);
+
+        var json = await (await client.GetAsync($"{Data.Base}/scans/{scan.PublicId}")).JsonOf();
+
+        Assert.Equal($"{expectedBase}/{scan.PublicId}/A", Assert.Single(json.GetProperty("results").EnumerateArray()).Text("report_url"));
+    }
+
     private record PairSide(int Start, int End, int EndColumn);
 
     private static (double, string, string, string) Summary(JsonElement r) => (r.GetProperty("max_similarity").GetDouble(),
