@@ -1,0 +1,134 @@
+.list {
+  border-top: var(--border-thin) solid var(--color-ink-strong);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--size-resource-stat) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-5);
+}
+
+.row + .row {
+  border-top: var(--border-thin) solid var(--color-line-base);
+}
+
+.name {
+  color: var(--color-ink-strong);
+  font: var(--text-body-strong);
+}
+
+.amount {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-ink-base);
+}
+
+.used {
+  color: var(--color-ink-strong);
+  font: var(--text-number);
+  letter-spacing: var(--tracking-title-section);
+}
+
+.high {
+  color: var(--color-risk-review);
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bar {
+  display: flex;
+  gap: var(--space-half);
+  overflow: hidden;
+  height: var(--size-resource-bar);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-3);
+}
+
+.bar > span {
+  flex-basis: 0;
+}
+
+.api {
+  background: var(--color-chart-1);
+}
+
+.db {
+  background: var(--color-chart-2);
+}
+
+.images {
+  background: var(--color-accent-edge);
+}
+
+.containers {
+  background: var(--color-glyph-3);
+}
+
+.system {
+  background: var(--color-line-control);
+}
+
+.footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1h);
+}
+
+.swatch {
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  border-radius: var(--radius-swatch);
+}
+
+.legendValue {
+  color: var(--color-ink-strong);
+  font: var(--text-label-strong);
+}
+
+.free {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.boneStat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2h);
+}
+
+.boneNumber,
+.boneBar {
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-3);
+}
+
+.boneNumber {
+  width: var(--size-bone-number);
+  height: var(--size-avatar);
+}
+
+.boneBar {
+  height: var(--size-resource-bar);
+}

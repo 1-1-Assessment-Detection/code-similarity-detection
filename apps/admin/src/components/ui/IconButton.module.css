@@ -1,0 +1,31 @@
+.button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--color-ink-base);
+}
+
+.sm {
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+}
+
+.md {
+  width: var(--size-control-icon);
+  height: var(--size-control-icon);
+}
+
+.button:hover {
+  background: var(--color-primary-soft);
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}
+
+.button:disabled {
+  background: none;
+  color: var(--color-line-control);
+}

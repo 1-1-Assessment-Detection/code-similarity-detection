@@ -5,6 +5,7 @@ import { NoticeDialog } from '../../components/ui/NoticeDialog'
 import { Toast } from '../../components/ui/Toast'
 import { formatTimeLong } from '../../lib/format'
 import { shareUrl, useCopyLink } from '../../lib/shareLink'
+import { useZipDownload } from '../../lib/useZipDownload'
 import type { ScanEntry } from './useScanList'
 
 const notices = {
@@ -20,13 +21,9 @@ const notices = {
     title: 'Chưa chia sẻ được lượt quét',
     text: 'Lượt quét lưu trong tài khoản hiện chỉ mình bạn xem được. Máy chủ chưa hỗ trợ mở quyền xem cho người khác.',
   },
-  download: {
-    title: 'Chưa tải lại được tệp ZIP',
-    text: 'Máy chủ chưa hỗ trợ tải lại tệp bài nộp đã gửi.',
-  },
 }
 
-type Popup = 'detail' | 'share' | 'delete' | keyof typeof notices
+type Popup = 'detail' | 'share' | 'delete' | 'download' | keyof typeof notices
 type OpenPopup = { item: ScanEntry; popup: Popup; fromDetail: boolean }
 
 type ScanDialogsProps = {
@@ -41,6 +38,7 @@ type ScanDialogsProps = {
 export function useScanDialogs({ isGuest, onView, onRescan, onRemove }: ScanDialogsProps) {
   const [opened, setOpened] = useState<OpenPopup>()
   const { copied, setCopied, copy } = useCopyLink()
+  const zip = useZipDownload()
 
   const show = (item: ScanEntry, popup: Popup) =>
     setOpened({ item, popup, fromDetail: opened?.popup === 'detail' })
@@ -50,6 +48,16 @@ export function useScanDialogs({ isGuest, onView, onRescan, onRemove }: ScanDial
   const share = (item: ScanEntry) => show(item, isGuest ? 'share' : 'shareAccount')
   const remove = (item: ScanEntry) =>
     show(item, item.state === 'scanning' ? 'deleteRunning' : isGuest ? 'delete' : 'deleteAccount')
+
+  async function download(item: ScanEntry) {
+    if (await zip.download(item.id, item.name)) return
+    // Trong lúc tải, người dùng có thể đã đóng hộp chi tiết hoặc mở hộp khác.
+    setOpened((current) => ({
+      item,
+      popup: 'download',
+      fromDetail: current?.popup === 'detail' && current.item.id === item.id,
+    }))
+  }
 
   const popupProps = (popup: Popup) => ({
     open: opened?.popup === popup,
@@ -68,9 +76,10 @@ export function useScanDialogs({ isGuest, onView, onRescan, onRemove }: ScanDial
             name={item.name}
             time={formatTimeLong(item.createdAt)}
             state={item.state === 'waiting' ? 'scanning' : item.state}
+            downloading={zip.downloading}
             onDelete={() => remove(item)}
             onShare={() => share(item)}
-            onDownload={() => show(item, 'download')}
+            onDownload={() => void download(item)}
             onViewResult={() => onView(item)}
             onRescan={() => {
               setOpened(undefined)
@@ -93,6 +102,9 @@ export function useScanDialogs({ isGuest, onView, onRescan, onRemove }: ScanDial
               onRemove(item)
             }}
           />
+          <NoticeDialog {...popupProps('download')} title="Chưa tải được tệp ZIP">
+            {zip.failure}
+          </NoticeDialog>
           {(Object.keys(notices) as (keyof typeof notices)[]).map((key) => (
             <NoticeDialog key={key} {...popupProps(key)} title={notices[key].title}>
               {notices[key].text}

@@ -1,0 +1,67 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  background: var(--color-overlay);
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+  width: var(--size-dialog);
+  max-width: calc(100vw - 2 * var(--space-6));
+  /* Canh giữa bằng margin thay cho transform, để hộp thoại không rơi vào nửa pixel làm nhòe chữ. */
+  height: fit-content;
+  max-height: calc(100dvh - 2 * var(--space-6));
+  margin: auto;
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-panel);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-base);
+}
+
+.danger {
+  background: var(--color-risk-critical-soft);
+  color: var(--color-risk-critical);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title-section);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

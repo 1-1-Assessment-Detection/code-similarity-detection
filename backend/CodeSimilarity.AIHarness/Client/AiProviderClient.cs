@@ -33,6 +33,9 @@ public class AiProviderClient
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
     }
 
+    /// <summary>Số cặp chấm cùng lúc, lấy từ cấu hình AIProvider:Workers.</summary>
+    public int Workers => _options.Workers;
+
     /// <summary>Gọi ngay trước khi gửi: (system prompt, user prompt). Dùng để debug/log.</summary>
     public Action<string, string>? OnRequest { get; set; }
 
@@ -220,7 +223,15 @@ public sealed record FunctionDefinition(
 public sealed record Usage(
     [property: JsonPropertyName("prompt_tokens")] int PromptTokens,
     [property: JsonPropertyName("completion_tokens")] int CompletionTokens,
-    [property: JsonPropertyName("prompt_cache_hit_tokens")] int PromptCacheHitTokens = 0);
+    [property: JsonPropertyName("prompt_cache_hit_tokens")] int PromptCacheHitTokens = 0,
+    [property: JsonPropertyName("prompt_tokens_details")] PromptTokensDetails? PromptTokensDetails = null)
+{
+    /// <summary>Số token lấy từ bộ đệm, đọc được cả kiểu DeepSeek lẫn kiểu OpenAI.</summary>
+    [JsonIgnore] public int CacheHitTokens => PromptTokensDetails?.CachedTokens ?? PromptCacheHitTokens;
+}
+
+/// <summary>Chi tiết token đầu vào theo chuẩn OpenAI.</summary>
+public sealed record PromptTokensDetails([property: JsonPropertyName("cached_tokens")] int? CachedTokens = null);
 
 /// <param name="Usage">Số token của lượt gọi này, null nếu API không trả.</param>
 public sealed record ChatCompletion(ChatMessage Message, Usage? Usage);

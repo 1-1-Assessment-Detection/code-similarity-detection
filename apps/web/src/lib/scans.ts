@@ -1,4 +1,4 @@
-import { ApiError, NO_RESPONSE, request, toApiError } from './api'
+import { ApiError, NO_RESPONSE, request, requestFile, toApiError } from './api'
 
 const PATH = 'similarity/analyze'
 const MAX_PAGE_SIZE = 100
@@ -80,6 +80,9 @@ export const scansApi = {
     request<Comparison>(
       `${PATH}/${encodeURIComponent(id)}/compare?${new URLSearchParams({ a, b })}`,
     ),
+
+  /** Tệp ZIP gốc đã gửi lên khi quét. */
+  zip: (id: string) => requestFile(`${PATH}/${encodeURIComponent(id)}/zip`),
 
   async list(page: number, size: number | 'all'): Promise<ScanList> {
     if (size !== 'all') return listPage(page, size)

@@ -1,0 +1,54 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--size-page-select);
+  height: var(--size-control-sm);
+  padding-inline: var(--space-2h) var(--space-2);
+  border: var(--border-thin) solid var(--color-line-control);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-ink-strong);
+  font: var(--text-body);
+  white-space: nowrap;
+}
+
+.trigger > svg {
+  color: var(--color-ink-base);
+}
+
+.trigger:focus-visible,
+.trigger[data-state='open'] {
+  border-color: var(--color-primary-base);
+  outline: none;
+  box-shadow: var(--shadow-field-open);
+}
+
+.panel {
+  width: var(--size-page-menu);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-menu-sm);
+}
+
+.panel .option {
+  height: var(--size-control-sm);
+  padding-inline: var(--space-2);
+}
+
+.panel .option[data-state='checked'] {
+  color: var(--color-ink-strong);
+}
+
+/* Danh sách nằm ngoài khung phân trang nên theo bề rộng màn hình. */
+@media (width < 480px) {
+  .panel .option {
+    height: var(--size-field);
+  }
+}
+
+/* "pagination" là khung chứa của Pagination. */
+@container pagination (width < 480px) {
+  .trigger {
+    height: var(--size-field);
+  }
+}

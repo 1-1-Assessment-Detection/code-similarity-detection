@@ -17,8 +17,8 @@ public class R2Options
     public bool IsConfigured => new[] { AccountId, AccessKeyId, SecretAccessKey, Bucket }.All(v => !string.IsNullOrWhiteSpace(v));
 }
 
-/// <summary>Lưu file lên Cloudflare R2 (dùng giao thức tương thích S3).</summary>
-public sealed class R2Storage(R2Options options) : IDisposable
+/// <summary>Lưu file lên Cloudflare R2 và đọc lại (dùng giao thức tương thích S3). httpFactory chỉ dùng khi test, để không gọi mạng.</summary>
+public sealed class R2Storage(R2Options options, HttpClientFactory? httpFactory = null) : IDisposable
 {
     private readonly AmazonS3Client _client = new(
         new BasicAWSCredentials(options.AccessKeyId, options.SecretAccessKey),
@@ -28,6 +28,7 @@ public sealed class R2Storage(R2Options options) : IDisposable
             AuthenticationRegion = "auto",
             Timeout = TimeSpan.FromSeconds(15),
             MaxErrorRetry = 1,
+            HttpClientFactory = httpFactory,
             // SDK bản 4 mặc định đính thêm checksum theo kiểu R2 không nhận, chỉ bật khi bắt buộc
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
@@ -46,6 +47,20 @@ public sealed class R2Storage(R2Options options) : IDisposable
             DisablePayloadSigning = true,
             DisableDefaultChecksumValidation = true,
         }, ct);
+    }
+
+    /// <summary>Mở file để đọc dần, null = không có file. Người gọi phải đóng stream.</summary>
+    public async Task<(Stream Content, long Length)?> OpenReadAsync(string key, CancellationToken ct)
+    {
+        try
+        {
+            var file = await _client.GetObjectAsync(new GetObjectRequest { BucketName = options.Bucket, Key = key }, ct);
+            return (file.ResponseStream, file.ContentLength);
+        }
+        catch (AmazonS3Exception ex) when (ex.ErrorCode == "NoSuchKey")
+        {
+            return null;
+        }
     }
 
     /// <summary>Lưu thêm file cỡ này thì bucket có vượt mức MaxBytes không.</summary>

@@ -81,7 +81,12 @@ function ReportShell({ scanId }: { scanId: string }) {
   const disabled = !scan
   const actions = (
     <>
-      <Button variant="secondary" icon="download" disabled={disabled} onClick={sharing.download}>
+      <Button
+        variant="secondary"
+        icon={sharing.downloading ? 'loader-circle' : 'download'}
+        disabled={disabled || sharing.downloading}
+        onClick={sharing.download}
+      >
         Tải ZIP
       </Button>
       <Button variant="secondary" icon="share-2" disabled={disabled} onClick={sharing.share}>

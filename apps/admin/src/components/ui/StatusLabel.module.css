@@ -1,0 +1,28 @@
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.good {
+  color: var(--color-risk-low);
+}
+
+.neutral {
+  color: var(--color-ink-base);
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.warning {
+  color: var(--color-risk-review);
+}
+
+.bad {
+  color: var(--color-risk-critical);
+}

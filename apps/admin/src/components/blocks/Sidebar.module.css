@@ -1,0 +1,68 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-8);
+  overflow-y: auto;
+  width: var(--size-sidebar);
+  height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-bg-subtle);
+  /* Vẽ bằng bóng trong để đường kẻ không lấn vào bề rộng của các mục. */
+  box-shadow: inset calc(var(--border-thin) * -1) 0 0 0 var(--color-line-base);
+}
+
+.brand {
+  padding-inline: var(--space-2);
+}
+
+.items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rule {
+  width: 100%;
+  height: var(--border-thin);
+  border: 0;
+  background: var(--color-board-line);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.accountText {
+  flex: 1;
+  min-width: 0;
+}
+
+.accountName,
+.accountEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountName {
+  color: var(--color-board-text);
+  font: var(--text-label-strong);
+}
+
+.accountEmail {
+  color: var(--color-board-muted);
+  font: var(--text-caption);
+}

@@ -1,0 +1,39 @@
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border: var(--border-thin) solid var(--color-line-base);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-surface);
+  color: var(--color-ink-strong);
+}
+
+.button:hover {
+  border-color: var(--color-line-control);
+  background: var(--color-bg-subtle);
+}
+
+.button:focus-visible {
+  border-color: transparent;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inside);
+}
+
+.button:disabled {
+  border-color: var(--color-line-base);
+  background: var(--color-bg-subtle);
+  color: var(--color-line-control);
+}
+
+@container pagination (width < 480px) {
+  .button {
+    width: var(--size-field);
+    height: var(--size-field);
+  }
+
+  .button > svg {
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+}

@@ -1,0 +1,35 @@
+.strip {
+  display: flex;
+  padding-top: var(--space-4);
+  border-top: var(--border-thin) solid var(--color-ink-strong);
+}
+
+.stat {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline-end: var(--space-4);
+  color: var(--color-ink-base);
+  font: var(--text-label);
+}
+
+.stat + .stat {
+  padding-inline-start: var(--space-6);
+  border-left: var(--border-thin) solid var(--color-line-base);
+}
+
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  font: var(--text-body);
+}
+
+.number {
+  color: var(--color-ink-strong);
+  font: var(--text-title-section);
+  letter-spacing: var(--tracking-title-section);
+}

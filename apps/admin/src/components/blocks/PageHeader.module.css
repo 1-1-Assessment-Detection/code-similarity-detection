@@ -1,0 +1,25 @@
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  color: var(--color-ink-strong);
+  font: var(--text-title-page);
+  letter-spacing: var(--tracking-title-page);
+}
+
+.description {
+  color: var(--color-ink-base);
+  font: var(--text-body);
+}
