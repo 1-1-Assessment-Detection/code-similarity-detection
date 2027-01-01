@@ -60,3 +60,10 @@
   display: block;
   font: var(--text-code);
 }
+
+@media (width < 768px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}

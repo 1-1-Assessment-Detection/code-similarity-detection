@@ -150,3 +150,28 @@
   max-width: var(--size-empty-text);
   color: var(--color-ink-base);
 }
+
+@media (width < 768px) {
+  .stats {
+    flex-direction: column;
+  }
+
+  .stat {
+    padding: var(--space-4) 0;
+  }
+
+  .stat + .stat {
+    padding-inline-start: 0;
+    border-top: var(--border-thin) solid var(--color-line-base);
+    border-left: 0;
+  }
+
+  .chartHead {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .empty {
+    padding: var(--space-8) var(--space-6);
+  }
+}
