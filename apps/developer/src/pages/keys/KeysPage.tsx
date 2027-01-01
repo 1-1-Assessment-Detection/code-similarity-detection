@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorPanel } from '../../components/blocks/ErrorPanel'
 import { PageHeader } from '../../components/blocks/PageHeader'
 import { Bevel } from '../../components/ui/Bevel'
@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '../../components/ui/Button'
 import { TextLink } from '../../components/ui/Links'
 import { keysApi, type ApiKey } from '../../lib/keys'
 import { links } from '../../lib/links'
+import { tellOtherWindows, useOtherWindows, useWindowReturn } from '../../lib/windows'
 import { KeyNameDialog, RevokeDialog, SecretDialog } from './KeyDialogs'
 import styles from './KeysPage.module.css'
 import { KeysSkeleton, KeysTable } from './KeysTable'
@@ -23,22 +24,29 @@ export function KeysPage() {
   const [dialog, setDialog] = useState<OpenDialog>()
   const close = () => setDialog(undefined)
 
-  // Tải lại mà lỗi thì vẫn giữ danh sách đang có.
-  const load = useCallback(
-    () =>
-      keysApi.list().then(
-        (list) => {
-          setKeys(list)
-          setFailed(false)
-        },
-        () => setFailed(true),
-      ),
-    [],
-  )
+  // Tải lại mà lỗi thì vẫn giữ danh sách đang có. Nhiều lần tải chồng nhau thì chỉ lấy lần cuối.
+  const lastLoad = useRef(0)
+  const load = useCallback(() => {
+    const turn = ++lastLoad.current
+    return keysApi.list().then(
+      (list) => {
+        if (turn !== lastLoad.current) return
+        setKeys(list)
+        setFailed(false)
+      },
+      () => {
+        if (turn === lastLoad.current) setFailed(true)
+      },
+    )
+  }, [])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  // Khóa có thể vừa được tạo, đổi tên hoặc thu hồi ở nơi khác.
+  useOtherWindows('keys', () => void load())
+  useWindowReturn(() => void load())
 
   // Lỗi cũng tải lại danh sách: có thể máy chủ đã làm xong nhưng phản hồi bị mất giữa đường.
   async function create(name: string) {
@@ -46,6 +54,7 @@ export function KeysPage() {
       const { secret } = await keysApi.create(name)
       setDialog({ type: 'secret', secret })
     } finally {
+      tellOtherWindows('keys')
       void load()
     }
   }
@@ -54,6 +63,7 @@ export function KeysPage() {
     try {
       await action
     } finally {
+      tellOtherWindows('keys')
       await load()
     }
     close()
