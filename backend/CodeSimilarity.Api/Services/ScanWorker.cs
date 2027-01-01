@@ -91,7 +91,7 @@ public class ScanWorker(IServiceScopeFactory scopes, ScanQueue queue, ILogger<Sc
         var files = scan.Submissions.Select(s => new InputFile(s.ExternalId, s.SourceCode)).ToList();
 
         var output = await AnalysisPipeline.RunAsync(files, scan.TemplateCode, language,
-            sp.GetService<AiTemplateDetector>(), sp.GetRequiredService<IOptions<PairSelectionOptions>>().Value, ct);
+            sp.GetService<AiTemplateDetector>(), sp.GetRequiredService<IOptions<PairSelectionOptions>>().Value, scan.Source, ct);
 
         var now = DateTimeOffset.UtcNow;
         var subs = scan.Submissions.ToDictionary(s => s.ExternalId);

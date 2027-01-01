@@ -207,6 +207,16 @@ public class UploadCreateTests(PostgresFixture pg) : UploadTestBase(pg)
 public class UploadReadTests(PostgresFixture pg) : UploadTestBase(pg)
 {
     [Fact]
+    public async Task ZipWithoutTemplate_WarnsAboutFileNameInZip_NotTemplateCode()
+    {
+        var created = await UploadAsync(Factory().Client(), ClassZip());
+
+        var warning = Assert.Single(created.GetProperty("warnings").EnumerateArray()).GetString()!;
+        Assert.StartsWith("Zip không có file template (đặt tên template.cpp hoặc template.py).", warning);
+        Assert.DoesNotContain("template_code", warning);
+    }
+
+    [Fact]
     public async Task Reopen_WithLowerThreshold_ShowsFilteredPairs_GroupsWarningsSkipped()
     {
         var client = Factory().Client();
